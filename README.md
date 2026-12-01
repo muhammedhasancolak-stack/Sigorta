@@ -1,2 +1,126 @@
-# Sigorta-
-Nesne  Yönelimli Programlama Dersi Proje : Sigorta Poliçe Yönetimi 
+# 🛡️ Sigorta Poliçe Yönetimi
+
+**Nesne Yönelimli Programlama – Dönem Projesi**
+**Öğrenci:** Muhammet Hasan Ali ÇOLAK · 363425016
+
+Kasko, trafik ve konut poliçelerinin **prim hesabını**, **müşteri** ve **hasar** kayıtlarını yöneten
+C# Windows Forms uygulaması. Proje; sınıf, kurucu, yıkıcı, kalıtım, çok şekillilik ve operatör yeniden
+tanımlama konularını **SQL Server + DataGridView** ile birlikte uygular.
+Ek olarak **telefon kamerasıyla hasar fotoğrafı yükleme** ve **yapay zeka ile hasar ön analizi** içerir.
+
+| | |
+|---|---|
+| **Dil / Platform** | C# · .NET Framework 4.8 · Windows Forms |
+| **Veritabanı** | Microsoft SQL Server (`SigortaDB`) |
+| **IDE** | Visual Studio |
+
+---
+
+## 📅 Haftalık İlerleme
+
+| Hafta | Konu | Teslim | Durum |
+|---|---|---|---|
+| **1** | Analiz, sınıf diyagramı, veritabanı tasarımı | Sınıf diyagramı + SQL script + boş proje iskeleti | ✅ Tamamlandı |
+| 2 | Sınıflar, kurucular, veri erişimi | `VeriTabani` sınıfı, müşteri ve poliçe CRUD ekranları (DataGridView) | ⏳ |
+| 3 | Kalıtım ve çok şekillilik | `Police` → `KaskoPolice` / `TrafikPolice` / `KonutPolice`, `virtual PrimHesapla()` | ⏳ |
+| 4 | Operatörler ve kaynak temizliği | `Prim` operatörleri, `IDisposable`/yıkıcı + log, hasar onay/red ekranı | ⏳ |
+| 5 | İş kuralları, raporlar, filtreleme + **yapay zeka ve telefon** | Raporlar, arama/filtre, doğrulamalar | ⏳ |
+| 6 | Test, dokümantasyon, sunum | Test senaryoları, rapor, demo | ⏳ |
+
+---
+
+## ✅ Hafta 1 Teslimleri
+
+| Teslim | Dosya |
+|---|---|
+| Gereksinim özeti (roller, akış, ekranlar, iş kuralları) | [`docs/01-Gereksinim-Analizi.md`](docs/01-Gereksinim-Analizi.md) |
+| Sınıf diyagramı + OOP konu–sınıf tablosu | [`docs/02-Sinif-Diyagrami.md`](docs/02-Sinif-Diyagrami.md) |
+| ER diyagramı (PK/FK) | [`docs/03-ER-Diyagrami.md`](docs/03-ER-Diyagrami.md) |
+| SQL scripti (7 tablo, 7 FK, örnek veriler) | [`Veritabani/SigortaDB.sql`](Veritabani/SigortaDB.sql) |
+| Visual Studio çözümü (`Models`, `Data`, `Forms`) | [`SigortaPoliceYonetimi.sln`](SigortaPoliceYonetimi.sln) |
+
+### Roller ve akış
+
+- **Acente** → müşteri kaydı, poliçe düzenleme, ödeme alma
+- **Hasar uzmanı** → hasar inceleme, onay / red
+- **Yönetici** → raporlar, kullanıcılar, loglar
+
+```
+Müşteri → Poliçe düzenle (prim hesapla) → Ödeme → Hasar kaydı → Telefondan fotoğraf → Yapay zeka analizi → Uzman onay/red
+```
+
+### Sınıf hiyerarşisi (özet)
+
+```mermaid
+classDiagram
+    Police <|-- KaskoPolice
+    Police <|-- TrafikPolice
+    Police <|-- KonutPolice
+    Musteri "1" --> "0..*" Police
+    Police "1" --> "0..*" Hasar
+    Police ..> Prim
+    class Police {
+        <<abstract>>
+        +virtual PrimHesapla() Prim
+        +virtual HasarKarsilanirMi(Prim tutar) bool
+        +virtual BilgiYaz() string
+    }
+    class Prim {
+        +decimal Tutar
+        +Operatorler() toplama cikarma carpma karsilastirma
+    }
+```
+
+Ayrıntılı diyagram için: [`docs/02-Sinif-Diyagrami.md`](docs/02-Sinif-Diyagrami.md)
+
+### Veritabanı (özet)
+
+```mermaid
+erDiagram
+    Kullanicilar ||--o{ Policeler : duzenler
+    Musteriler   ||--o{ Policeler : sahiptir
+    Policeler    ||--o{ Hasarlar : icerir
+    Policeler    ||--o{ Odemeler : odenir
+    Hasarlar     ||--o{ HasarFotograflari : fotograflari
+    Kullanicilar ||--o{ Hasarlar : degerlendirir
+    Kullanicilar ||--o{ Loglar : islem
+```
+
+Örnek veriler: **6 müşteri**, **10 poliçe** (4 kasko, 3 trafik, 3 konut), **4 hasar**, 14 ödeme, 3 kullanıcı.
+
+---
+
+## 🤖 Yapay Zeka ve 📱 Telefon Özellikleri (planlanan)
+
+| Özellik | Açıklama |
+|---|---|
+| **Telefondan hasar fotoğrafı** | Uygulama bir QR kod gösterir; telefonla okutulunca açılan sayfada kamera ile fotoğraf çekilip doğrudan ilgili hasar kaydına yüklenir. |
+| **Yapay zeka hasar analizi** | Fotoğraftan hasar türü, şiddeti (Hafif / Orta / Ağır) ve tahmini tutar önerilir; hasar uzmanı son kararı verir. |
+| **Yapay zeka poliçe önerisi** | Müşteri bilgilerine göre uygun poliçe ve teminat önerisi. |
+
+---
+
+## 🚀 Kurulum
+
+1. **Veritabanı:** `Veritabani/SigortaDB.sql` dosyasını SQL Server Management Studio'da açıp çalıştırın (F5).
+2. **Bağlantı dizesi:** `SigortaPoliceYonetimi/App.config` içindeki `Data Source` değerini kendi sunucunuza göre düzenleyin
+   (`.\SQLEXPRESS` veya `(localdb)\MSSQLLocalDB`).
+3. **Çalıştırma:** `SigortaPoliceYonetimi.sln` dosyasını Visual Studio ile açıp **F5**'e basın.
+
+Demo kullanıcıları (şifre: `1234`): `acente`, `uzman`, `yonetici`
+
+---
+
+## 📁 Klasör Yapısı
+
+```
+├── docs/                         Analiz ve diyagramlar
+├── Veritabani/SigortaDB.sql      Veritabanı scripti
+├── SigortaPoliceYonetimi.sln     Visual Studio çözümü
+└── SigortaPoliceYonetimi/
+    ├── Models/                   Varlık sınıfları (Police, Musteri, Hasar, Prim...)   → Hafta 2-4
+    ├── Data/                     VeriTabani (veri erişim) sınıfı                      → Hafta 2
+    ├── Forms/                    Windows Forms ekranları
+    ├── App.config                Bağlantı dizesi
+    └── Program.cs
+```
