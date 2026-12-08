@@ -26,7 +26,7 @@ namespace SigortaPoliceYonetimi.Forms
             {
                 baglanti = ex.Message;
             }
-            lblDurum.Text = baglanti + "  |  Sürüm 0.2 (Hafta 2)";
+            lblDurum.Text = baglanti + "  |  Sürüm 0.3 (Hafta 3)";
         }
 
         private void mnuMusteriler_Click(object sender, EventArgs e)
@@ -38,6 +38,18 @@ namespace SigortaPoliceYonetimi.Forms
         private void mnuPoliceListesi_Click(object sender, EventArgs e)
         {
             using (PoliceListeForm frm = new PoliceListeForm())
+                frm.ShowDialog(this);
+        }
+
+        private void mnuYeniPolice_Click(object sender, EventArgs e)
+        {
+            using (PoliceDetayForm frm = new PoliceDetayForm())
+                frm.ShowDialog(this);
+        }
+
+        private void mnuPrimListesi_Click(object sender, EventArgs e)
+        {
+            using (PrimListesiForm frm = new PrimListesiForm())
                 frm.ShowDialog(this);
         }
 

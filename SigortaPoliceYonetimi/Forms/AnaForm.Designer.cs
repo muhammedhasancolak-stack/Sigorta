@@ -35,6 +35,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.mnuPoliceler = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuPoliceListesi = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuYeniPolice = new System.Windows.Forms.ToolStripMenuItem();
+            this.mnuPrimListesi = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuHasarlar = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuOdemeler = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuRaporlar = new System.Windows.Forms.ToolStripMenuItem();
@@ -91,7 +92,8 @@ namespace SigortaPoliceYonetimi.Forms
             //
             this.mnuPoliceler.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.mnuPoliceListesi,
-            this.mnuYeniPolice});
+            this.mnuYeniPolice,
+            this.mnuPrimListesi});
             this.mnuPoliceler.Name = "mnuPoliceler";
             this.mnuPoliceler.Size = new System.Drawing.Size(64, 20);
             this.mnuPoliceler.Text = "&Poliçeler";
@@ -110,7 +112,14 @@ namespace SigortaPoliceYonetimi.Forms
             this.mnuYeniPolice.Size = new System.Drawing.Size(180, 22);
             this.mnuYeniPolice.Tag = "3";
             this.mnuYeniPolice.Text = "Yeni Poliçe";
-            this.mnuYeniPolice.Click += new System.EventHandler(this.HenuzHazirDegil_Click);
+            this.mnuYeniPolice.Click += new System.EventHandler(this.mnuYeniPolice_Click);
+            //
+            // mnuPrimListesi
+            //
+            this.mnuPrimListesi.Name = "mnuPrimListesi";
+            this.mnuPrimListesi.Size = new System.Drawing.Size(240, 22);
+            this.mnuPrimListesi.Text = "Prim Listesi (Çok Şekillilik)";
+            this.mnuPrimListesi.Click += new System.EventHandler(this.mnuPrimListesi_Click);
             //
             // mnuHasarlar
             //
@@ -224,6 +233,7 @@ namespace SigortaPoliceYonetimi.Forms
         private System.Windows.Forms.ToolStripMenuItem mnuPoliceler;
         private System.Windows.Forms.ToolStripMenuItem mnuPoliceListesi;
         private System.Windows.Forms.ToolStripMenuItem mnuYeniPolice;
+        private System.Windows.Forms.ToolStripMenuItem mnuPrimListesi;
         private System.Windows.Forms.ToolStripMenuItem mnuHasarlar;
         private System.Windows.Forms.ToolStripMenuItem mnuOdemeler;
         private System.Windows.Forms.ToolStripMenuItem mnuRaporlar;

@@ -55,13 +55,25 @@ namespace SigortaPoliceYonetimi.Forms
 
         private void btnYeni_Click(object sender, EventArgs e)
         {
-            MessageBox.Show("Poliçe oluşturma formu 3. haftada (kalıtım ve çok şekillilik) eklenecektir.",
-                "Geliştirme aşamasında", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            using (PoliceDetayForm frm = new PoliceDetayForm())
+            {
+                if (frm.ShowDialog(this) == DialogResult.OK) Listele();
+            }
         }
 
         private void btnDuzenle_Click(object sender, EventArgs e)
         {
-            btnYeni_Click(sender, e);
+            int? id = SeciliPoliceId();
+            if (id == null)
+            {
+                MessageBox.Show("Lütfen bir poliçe seçin.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            using (PoliceDetayForm frm = new PoliceDetayForm(id.Value))
+            {
+                if (frm.ShowDialog(this) == DialogResult.OK) Listele();
+            }
         }
 
         private void btnSil_Click(object sender, EventArgs e)

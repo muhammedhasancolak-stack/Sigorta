@@ -1,11 +1,17 @@
 using System;
+using System.Collections.Generic;
 using System.Data;
+using System.Data.SqlClient;
+using SigortaPoliceYonetimi.Models;
 
 namespace SigortaPoliceYonetimi.Data
 {
-    /// <summary>Policeler tablosu için listeleme ve silme işlemleri.</summary>
+    /// <summary>Policeler tablosu için listeleme, ekleme, güncelleme ve silme işlemleri.</summary>
     public class PoliceIslemleri
     {
+        /// <summary>Giriş ekranı eklenene kadar poliçeleri "acente" kullanıcısı (Id = 1) düzenler.</summary>
+        public const int VarsayilanKullaniciId = 1;
+
         private readonly VeriTabani vt = new VeriTabani();
 
         /// <summary>Türe ve arama metnine (poliçe no, müşteri, TC, plaka/adres) göre poliçe listesi.</summary>
@@ -31,6 +37,95 @@ namespace SigortaPoliceYonetimi.Data
         }
 
         /// <summary>
+        /// Tüm poliçeleri nesne olarak getirir. Liste taban sınıf tipindedir (List&lt;Police&gt;),
+        /// içindeki her eleman PoliceFabrikasi ile doğru alt sınıftan üretilir.
+        /// </summary>
+        public List<Police> TumunuGetir()
+        {
+            DataTable t = vt.ExecuteQuery(@"
+                SELECT p.*, m.Ad + N' ' + m.Soyad AS MusteriAdi
+                FROM   Policeler p
+                JOIN   Musteriler m ON m.MusteriId = p.MusteriId
+                ORDER BY p.Tur, p.PoliceNo");
+
+            List<Police> liste = new List<Police>();
+            foreach (DataRow r in t.Rows)
+                liste.Add(PoliceFabrikasi.Olustur(r));
+            return liste;
+        }
+
+        public Police Getir(int policeId)
+        {
+            DataTable t = vt.ExecuteQuery(@"
+                SELECT p.*, m.Ad + N' ' + m.Soyad AS MusteriAdi
+                FROM   Policeler p
+                JOIN   Musteriler m ON m.MusteriId = p.MusteriId
+                WHERE  p.PoliceId = @id", VeriTabani.Parametre("@id", policeId));
+
+            return t.Rows.Count == 0 ? null : PoliceFabrikasi.Olustur(t.Rows[0]);
+        }
+
+        /// <summary>Türe göre sıradaki poliçe numarası: KSK-2026-0005 gibi.</summary>
+        public string YeniPoliceNo(string tur)
+        {
+            string onEk;
+            switch (tur)
+            {
+                case "Kasko": onEk = "KSK"; break;
+                case "Trafik": onEk = "TRF"; break;
+                case "Konut": onEk = "KNT"; break;
+                default: throw new ArgumentException("Bilinmeyen poliçe türü: " + tur);
+            }
+
+            string kalip = onEk + "-" + DateTime.Today.Year + "-";
+            object son = vt.ExecuteScalar(
+                "SELECT MAX(PoliceNo) FROM Policeler WHERE PoliceNo LIKE @kalip + N'%'",
+                VeriTabani.Parametre("@kalip", kalip));
+
+            int sira = 1;
+            if (son != null && son != DBNull.Value)
+            {
+                int eski;
+                if (int.TryParse(son.ToString().Substring(kalip.Length), out eski))
+                    sira = eski + 1;
+            }
+            return kalip + sira.ToString("0000");
+        }
+
+        public int Ekle(Police p)
+        {
+            object yeniId = vt.ExecuteScalar(@"
+                INSERT INTO Policeler
+                    (PoliceNo, MusteriId, KullaniciId, Tur, BaslangicTarihi, BitisTarihi, TeminatTutari, PrimTutari, Durum,
+                     Plaka, MarkaModel, ModelYili, AracDegeri, HasarsizlikYili, AracTuru,
+                     KonutAdresi, Metrekare, DepremBolgesi, BinaYasi)
+                VALUES
+                    (@no, @musteri, @kullanici, @tur, @bas, @bit, @teminat, @prim, @durum,
+                     @plaka, @marka, @modelYili, @aracDegeri, @hasarsizlik, @aracTuru,
+                     @adres, @m2, @deprem, @binaYasi);
+                SELECT CAST(SCOPE_IDENTITY() AS INT);",
+                Parametreler(p).ToArray());
+
+            p.PoliceId = Convert.ToInt32(yeniId);
+            return p.PoliceId;
+        }
+
+        public void Guncelle(Police p)
+        {
+            List<SqlParameter> prm = Parametreler(p);
+            prm.Add(VeriTabani.Parametre("@id", p.PoliceId));
+
+            vt.ExecuteNonQuery(@"
+                UPDATE Policeler SET
+                    PoliceNo = @no, MusteriId = @musteri, Tur = @tur,
+                    BaslangicTarihi = @bas, BitisTarihi = @bit, TeminatTutari = @teminat, PrimTutari = @prim, Durum = @durum,
+                    Plaka = @plaka, MarkaModel = @marka, ModelYili = @modelYili, AracDegeri = @aracDegeri,
+                    HasarsizlikYili = @hasarsizlik, AracTuru = @aracTuru,
+                    KonutAdresi = @adres, Metrekare = @m2, DepremBolgesi = @deprem, BinaYasi = @binaYasi
+                WHERE PoliceId = @id", prm.ToArray());
+        }
+
+        /// <summary>
         /// Poliçeyi siler. Hasar veya ödeme kaydı olan poliçe silinemez (iptal edilmelidir).
         /// </summary>
         public void Sil(int policeId)
@@ -45,6 +140,39 @@ namespace SigortaPoliceYonetimi.Data
                     "Bu poliçeye bağlı hasar veya ödeme kaydı var; silinemez. Poliçeyi iptal edebilirsiniz.");
 
             vt.ExecuteNonQuery("DELETE FROM Policeler WHERE PoliceId = @id", VeriTabani.Parametre("@id", policeId));
+        }
+
+        /// <summary>Ortak alanlar + nesnenin gerçek türüne göre türe özel alanlar.</summary>
+        private static List<SqlParameter> Parametreler(Police p)
+        {
+            List<SqlParameter> prm = new List<SqlParameter>
+            {
+                VeriTabani.Parametre("@no", p.PoliceNo),
+                VeriTabani.Parametre("@musteri", p.MusteriId),
+                VeriTabani.Parametre("@kullanici", VarsayilanKullaniciId),
+                VeriTabani.Parametre("@tur", p.Tur),
+                VeriTabani.Parametre("@bas", p.BaslangicTarihi),
+                VeriTabani.Parametre("@bit", p.BitisTarihi),
+                VeriTabani.Parametre("@teminat", p.TeminatTutari),
+                VeriTabani.Parametre("@prim", p.PrimHesapla()),     // çok şekilli çağrı
+                VeriTabani.Parametre("@durum", p.Durum)
+            };
+
+            KaskoPolice kasko = p as KaskoPolice;
+            TrafikPolice trafik = p as TrafikPolice;
+            KonutPolice konut = p as KonutPolice;
+
+            prm.Add(VeriTabani.Parametre("@plaka", kasko != null ? kasko.Plaka : trafik != null ? trafik.Plaka : null));
+            prm.Add(VeriTabani.Parametre("@marka", kasko != null ? kasko.MarkaModel : null));
+            prm.Add(VeriTabani.Parametre("@modelYili", kasko != null ? (object)kasko.ModelYili : null));
+            prm.Add(VeriTabani.Parametre("@aracDegeri", kasko != null ? (object)kasko.AracDegeri : null));
+            prm.Add(VeriTabani.Parametre("@hasarsizlik", kasko != null ? (object)kasko.HasarsizlikYili : null));
+            prm.Add(VeriTabani.Parametre("@aracTuru", trafik != null ? trafik.AracTuru : null));
+            prm.Add(VeriTabani.Parametre("@adres", konut != null ? konut.KonutAdresi : null));
+            prm.Add(VeriTabani.Parametre("@m2", konut != null ? (object)konut.Metrekare : null));
+            prm.Add(VeriTabani.Parametre("@deprem", konut != null ? (object)konut.DepremBolgesi : null));
+            prm.Add(VeriTabani.Parametre("@binaYasi", konut != null ? (object)konut.BinaYasi : null));
+            return prm;
         }
     }
 }

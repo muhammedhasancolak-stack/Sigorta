@@ -21,8 +21,8 @@ Ek olarak **telefon kamerasıyla hasar fotoğrafı yükleme** ve **yapay zeka il
 | Hafta | Konu | Teslim | Durum |
 |---|---|---|---|
 | **1** | Analiz, sınıf diyagramı, veritabanı tasarımı | Sınıf diyagramı + SQL script + boş proje iskeleti | ✅ Tamamlandı |
-| 2 | Sınıflar, kurucular, veri erişimi | `VeriTabani` sınıfı, müşteri ve poliçe CRUD ekranları (DataGridView) | ⏳ |
-| 3 | Kalıtım ve çok şekillilik | `Police` → `KaskoPolice` / `TrafikPolice` / `KonutPolice`, `virtual PrimHesapla()` | ⏳ |
+| **2** | Sınıflar, kurucular, veri erişimi | `VeriTabani` sınıfı, müşteri ve poliçe CRUD ekranları (DataGridView) | ✅ Tamamlandı |
+| **3** | Kalıtım ve çok şekillilik | `Police` → `KaskoPolice` / `TrafikPolice` / `KonutPolice`, `virtual PrimHesapla()` | ✅ Tamamlandı |
 | 4 | Operatörler ve kaynak temizliği | `Prim` operatörleri, `IDisposable`/yıkıcı + log, hasar onay/red ekranı | ⏳ |
 | 5 | İş kuralları, raporlar, filtreleme + **yapay zeka ve telefon** | Raporlar, arama/filtre, doğrulamalar | ⏳ |
 | 6 | Test, dokümantasyon, sunum | Test senaryoları, rapor, demo | ⏳ |
@@ -87,6 +87,31 @@ erDiagram
 ```
 
 Örnek veriler: **6 müşteri**, **10 poliçe** (4 kasko, 3 trafik, 3 konut), **4 hasar**, 14 ödeme, 3 kullanıcı.
+
+---
+
+## ✅ Hafta 2 – Sınıflar, kurucular ve veri erişimi
+
+| Madde | Nerede? |
+|---|---|
+| `VeriTabani` sınıfı: bağlantı dizesi, parametreli `ExecuteQuery` / `ExecuteNonQuery` / `ExecuteScalar` | [`Data/VeriTabani.cs`](SigortaPoliceYonetimi/Data/VeriTabani.cs) |
+| `Musteri` sınıfı: aşırı yüklenmiş kurucular `Musteri(ad, soyad, tc)` ve `Musteri(ad, soyad, tc, telefon, adres)`; geçersiz veride `ArgumentException` (TC algoritması, telefon, e-posta) | [`Models/Musteri.cs`](SigortaPoliceYonetimi/Models/Musteri.cs) |
+| Müşteri yönetim formu: DataGridView ile listeleme + ad/TC araması, ayrı ekleme/güncelleme formu, silme | `Forms/MusteriListeForm`, `Forms/MusteriDetayForm` |
+| Poliçe listeleme formu: DataGridView, türe göre filtre, arama, silme | `Forms/PoliceListeForm` |
+
+## ✅ Hafta 3 – Kalıtım ve çok şekillilik
+
+| Madde | Nerede? |
+|---|---|
+| `Police` taban sınıfı ve 3 türetilmiş sınıf | [`Models/Police.cs`](SigortaPoliceYonetimi/Models/Police.cs), `KaskoPolice.cs`, `TrafikPolice.cs`, `KonutPolice.cs` |
+| `virtual PrimHesapla()`, `virtual HasarKarsilanirMi()`, `virtual BilgiYaz()` → alt sınıflarda `override` | Kasko: araç değeri × %2,5, hasarsızlık indirimi · Trafik: araç türüne göre · Konut: m² × deprem katsayısı, eski bina eki, muafiyet |
+| Her poliçe türü için kurucuda zorunlu alan kontrolü (plaka, araç değeri, m², deprem bölgesi, tarih sırası...) | Alt sınıf kurucuları |
+| Veritabanındaki `Tur` değerine göre doğru nesneyi üreten fabrika metodu | [`Models/PoliceFabrikasi.cs`](SigortaPoliceYonetimi/Models/PoliceFabrikasi.cs) |
+| Poliçe oluşturma/düzenleme formu: türe göre alanlar, çok şekilli prim hesabı | `Forms/PoliceDetayForm` |
+| `List<Police>` üzerinde döngüyle çok şekilli prim ve hasar kontrolü | `Forms/PrimListesiForm` (menü: Poliçeler → Prim Listesi) |
+
+> Not: Giriş ekranı henüz olmadığı için yeni poliçeler "acente" kullanıcısı (Id = 1) adına kaydedilir.
+> Prim tutarları şimdilik `decimal`; Hafta 4'te `Prim` değer sınıfına (operatörlerle) taşınacak.
 
 ---
 

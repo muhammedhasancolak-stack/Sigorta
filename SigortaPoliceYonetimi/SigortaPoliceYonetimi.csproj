@@ -72,6 +72,23 @@
     <Compile Include="Data\MusteriIslemleri.cs" />
     <Compile Include="Data\PoliceIslemleri.cs" />
     <Compile Include="Models\Musteri.cs" />
+    <Compile Include="Models\Police.cs" />
+    <Compile Include="Models\KaskoPolice.cs" />
+    <Compile Include="Models\TrafikPolice.cs" />
+    <Compile Include="Models\KonutPolice.cs" />
+    <Compile Include="Models\PoliceFabrikasi.cs" />
+    <Compile Include="Forms\PoliceDetayForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\PoliceDetayForm.Designer.cs">
+      <DependentUpon>PoliceDetayForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\PrimListesiForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\PrimListesiForm.Designer.cs">
+      <DependentUpon>PrimListesiForm.cs</DependentUpon>
+    </Compile>
   </ItemGroup>
   <ItemGroup>
     <None Include="App.config" />
