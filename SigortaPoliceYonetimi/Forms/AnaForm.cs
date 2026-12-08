@@ -1,5 +1,6 @@
 using System;
 using System.Windows.Forms;
+using SigortaPoliceYonetimi.Data;
 
 namespace SigortaPoliceYonetimi.Forms
 {
@@ -16,7 +17,28 @@ namespace SigortaPoliceYonetimi.Forms
 
         private void AnaForm_Load(object sender, EventArgs e)
         {
-            lblDurum.Text = "Hazır  |  Sürüm 0.1 (Hafta 1 – proje iskeleti)";
+            string baglanti;
+            try
+            {
+                baglanti = new VeriTabani().BaglantiyiTest() ? "Veritabanı bağlı" : "Veritabanına bağlanılamadı (App.config'i kontrol edin)";
+            }
+            catch (Exception ex)
+            {
+                baglanti = ex.Message;
+            }
+            lblDurum.Text = baglanti + "  |  Sürüm 0.2 (Hafta 2)";
+        }
+
+        private void mnuMusteriler_Click(object sender, EventArgs e)
+        {
+            using (MusteriListeForm frm = new MusteriListeForm())
+                frm.ShowDialog(this);
+        }
+
+        private void mnuPoliceListesi_Click(object sender, EventArgs e)
+        {
+            using (PoliceListeForm frm = new PoliceListeForm())
+                frm.ShowDialog(this);
         }
 
         /// <summary>

@@ -85,7 +85,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.mnuMusteriler.Size = new System.Drawing.Size(71, 20);
             this.mnuMusteriler.Tag = "2";
             this.mnuMusteriler.Text = "&Müşteriler";
-            this.mnuMusteriler.Click += new System.EventHandler(this.HenuzHazirDegil_Click);
+            this.mnuMusteriler.Click += new System.EventHandler(this.mnuMusteriler_Click);
             //
             // mnuPoliceler
             //
@@ -102,7 +102,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.mnuPoliceListesi.Size = new System.Drawing.Size(180, 22);
             this.mnuPoliceListesi.Tag = "2";
             this.mnuPoliceListesi.Text = "Poliçe Listesi";
-            this.mnuPoliceListesi.Click += new System.EventHandler(this.HenuzHazirDegil_Click);
+            this.mnuPoliceListesi.Click += new System.EventHandler(this.mnuPoliceListesi_Click);
             //
             // mnuYeniPolice
             //

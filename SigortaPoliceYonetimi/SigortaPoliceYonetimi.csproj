@@ -50,13 +50,31 @@
     <Compile Include="Forms\AnaForm.Designer.cs">
       <DependentUpon>AnaForm.cs</DependentUpon>
     </Compile>
+    <Compile Include="Forms\MusteriListeForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\MusteriListeForm.Designer.cs">
+      <DependentUpon>MusteriListeForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\MusteriDetayForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\MusteriDetayForm.Designer.cs">
+      <DependentUpon>MusteriDetayForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\PoliceListeForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\PoliceListeForm.Designer.cs">
+      <DependentUpon>PoliceListeForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Data\VeriTabani.cs" />
+    <Compile Include="Data\MusteriIslemleri.cs" />
+    <Compile Include="Data\PoliceIslemleri.cs" />
+    <Compile Include="Models\Musteri.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="App.config" />
-  </ItemGroup>
-  <ItemGroup>
-    <Folder Include="Models\" />
-    <Folder Include="Data\" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>
