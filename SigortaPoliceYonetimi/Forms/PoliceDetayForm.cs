@@ -166,7 +166,7 @@ namespace SigortaPoliceYonetimi.Forms
         /// <summary>Çok şekillilik: hangi alt sınıf olursa olsun aynı çağrı, farklı hesap.</summary>
         private void PrimiGoster(Police p)
         {
-            lblPrim.Text = p.PrimHesapla().ToString("N2") + " TL";
+            lblPrim.Text = p.PrimHesapla().ToString();
             txtBilgi.Text = p.BilgiYaz();
         }
 
@@ -193,7 +193,7 @@ namespace SigortaPoliceYonetimi.Forms
                 if (policeId == 0) policeIslemleri.Ekle(p);
                 else policeIslemleri.Guncelle(p);
 
-                MessageBox.Show(p.PoliceNo + " kaydedildi.\nPrim: " + p.PrimHesapla().ToString("N2") + " TL",
+                MessageBox.Show(p.PoliceNo + " kaydedildi.\nPrim: " + p.PrimHesapla(),
                     "Kaydedildi", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 DialogResult = DialogResult.OK;
                 Close();

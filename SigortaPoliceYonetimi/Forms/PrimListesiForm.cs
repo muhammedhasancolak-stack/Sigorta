@@ -48,23 +48,25 @@ namespace SigortaPoliceYonetimi.Forms
             tablo.Columns.Add("Hasar Karşılanır mı?");
             tablo.Columns.Add("Bilgi");
 
-            Dictionary<string, decimal> turToplamlari = new Dictionary<string, decimal>();
-            decimal genelToplam = 0;
+            Dictionary<string, Prim> turToplamlari = new Dictionary<string, Prim>();
+            Prim genelToplam = Prim.Sifir;
+            Prim hasar = new Prim(hasarTutari);
 
             foreach (Police p in policeler)
             {
                 // Aynı satırlar her nesne için çalışır; hangi PrimHesapla / HasarKarsilanirMi / BilgiYaz
                 // metodunun çalışacağına nesnenin gerçek türü karar verir (override).
-                decimal prim = p.PrimHesapla();
-                bool karsilanir = p.HasarKarsilanirMi(hasarTutari);
+                Prim prim = p.PrimHesapla();
+                bool karsilanir = p.HasarKarsilanirMi(hasar);
 
                 tablo.Rows.Add(p.PoliceNo, p.Tur + " (" + p.GetType().Name + ")", p.MusteriAdi,
-                    prim, p.KayitliPrim, karsilanir ? "Evet" : "Hayır", p.BilgiYaz());
+                    prim.Tutar, p.KayitliPrim, karsilanir ? "Evet" : "Hayır", p.BilgiYaz());
 
-                decimal eski;
-                turToplamlari.TryGetValue(p.Tur, out eski);
-                turToplamlari[p.Tur] = eski + prim;
-                genelToplam += prim;
+                Prim eski;
+                if (!turToplamlari.TryGetValue(p.Tur, out eski))
+                    eski = Prim.Sifir;
+                turToplamlari[p.Tur] = eski + prim;      // Prim + operatörü
+                genelToplam = genelToplam + prim;
             }
 
             dgvPrimler.DataSource = tablo;
@@ -72,10 +74,10 @@ namespace SigortaPoliceYonetimi.Forms
             dgvPrimler.Columns["Kayıtlı Prim"].DefaultCellStyle.Format = "N2";
 
             List<string> parcalar = new List<string>();
-            foreach (KeyValuePair<string, decimal> t in turToplamlari)
-                parcalar.Add(t.Key + ": " + t.Value.ToString("N2") + " TL");
+            foreach (KeyValuePair<string, Prim> t in turToplamlari)
+                parcalar.Add(t.Key + ": " + t.Value);
             lblOzet.Text = policeler.Count + " poliçe  |  " + string.Join("  |  ", parcalar)
-                         + "  |  Toplam: " + genelToplam.ToString("N2") + " TL";
+                         + "  |  Toplam: " + genelToplam;
         }
 
         private void nudHasarTutari_ValueChanged(object sender, EventArgs e)

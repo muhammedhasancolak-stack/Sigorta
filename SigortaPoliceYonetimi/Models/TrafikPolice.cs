@@ -47,9 +47,9 @@ namespace SigortaPoliceYonetimi.Models
         }
 
         /// <summary>Araç türünün taban primi.</summary>
-        public override decimal PrimHesapla()
+        public override Prim PrimHesapla()
         {
-            return TabanPrimler[AracTuru];
+            return new Prim(TabanPrimler[AracTuru]);
         }
 
         public override string BilgiYaz()

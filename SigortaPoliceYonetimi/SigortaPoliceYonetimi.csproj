@@ -77,6 +77,7 @@
     <Compile Include="Models\TrafikPolice.cs" />
     <Compile Include="Models\KonutPolice.cs" />
     <Compile Include="Models\PoliceFabrikasi.cs" />
+    <Compile Include="Models\Prim.cs" />
     <Compile Include="Forms\PoliceDetayForm.cs">
       <SubType>Form</SubType>
     </Compile>

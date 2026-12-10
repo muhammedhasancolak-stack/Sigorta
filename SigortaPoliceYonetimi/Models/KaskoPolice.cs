@@ -47,10 +47,10 @@ namespace SigortaPoliceYonetimi.Models
         }
 
         /// <summary>Araç değeri × %2,5; her hasarsız yıl için %10 indirim (en fazla %50).</summary>
-        public override decimal PrimHesapla()
+        public override Prim PrimHesapla()
         {
             decimal indirim = Math.Min(HasarsizlikYili * YillikHasarsizlikIndirimi, EnFazlaIndirim);
-            return Math.Round(AracDegeri * TemelOran * (1 - indirim), 2);
+            return new Prim(AracDegeri) * TemelOran * (1 - indirim);
         }
 
         public override string BilgiYaz()

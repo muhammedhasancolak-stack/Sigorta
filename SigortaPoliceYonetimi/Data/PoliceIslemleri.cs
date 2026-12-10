@@ -154,7 +154,7 @@ namespace SigortaPoliceYonetimi.Data
                 VeriTabani.Parametre("@bas", p.BaslangicTarihi),
                 VeriTabani.Parametre("@bit", p.BitisTarihi),
                 VeriTabani.Parametre("@teminat", p.TeminatTutari),
-                VeriTabani.Parametre("@prim", p.PrimHesapla()),     // çok şekilli çağrı
+                VeriTabani.Parametre("@prim", p.PrimHesapla().Tutar),     // çok şekilli çağrı
                 VeriTabani.Parametre("@durum", p.Durum)
             };
 

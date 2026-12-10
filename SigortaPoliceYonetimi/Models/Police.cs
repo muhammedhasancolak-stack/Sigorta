@@ -78,18 +78,24 @@ namespace SigortaPoliceYonetimi.Models
         /// Poliçe primini hesaplar. Taban sınıfta genel bir oran (teminatın binde 5'i) kullanılır;
         /// her poliçe türü kendi kuralıyla override eder.
         /// </summary>
-        public virtual decimal PrimHesapla()
+        public virtual Prim PrimHesapla()
         {
-            return Math.Round(TeminatTutari * 0.005m, 2);
+            return Teminat * 0.005m;
+        }
+
+        /// <summary>Teminat tutarı; operatörlerle kullanılabilsin diye Prim değer sınıfı olarak.</summary>
+        public Prim Teminat
+        {
+            get { return new Prim(TeminatTutari); }
         }
 
         /// <summary>
         /// Bildirilen hasar tutarının bu poliçe tarafından karşılanıp karşılanmayacağını söyler.
         /// Varsayılan kural: poliçe geçerli olmalı ve tutar teminatı aşmamalı.
         /// </summary>
-        public virtual bool HasarKarsilanirMi(decimal hasarTutari)
+        public virtual bool HasarKarsilanirMi(Prim hasarTutari)
         {
-            return GecerliMi() && hasarTutari > 0 && hasarTutari <= TeminatTutari;
+            return GecerliMi() && hasarTutari > Prim.Sifir && hasarTutari <= Teminat;   // Prim operatörleri
         }
 
         /// <summary>Poliçenin özet bilgisini metin olarak döndürür. Alt sınıflar türe özel bilgileri ekler.</summary>

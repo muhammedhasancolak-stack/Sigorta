@@ -50,18 +50,18 @@ namespace SigortaPoliceYonetimi.Models
         }
 
         /// <summary>m² × 12 TL × deprem katsayısı; bina 20 yaş ve üzeriyse %15 ek.</summary>
-        public override decimal PrimHesapla()
+        public override Prim PrimHesapla()
         {
-            decimal prim = Metrekare * MetrekareBirimFiyat * DepremKatsayisi;
+            Prim prim = new Prim(Metrekare * MetrekareBirimFiyat) * DepremKatsayisi;
             if (BinaYasi >= EskiBinaYasi)
-                prim *= 1 + EskiBinaEkOrani;
-            return Math.Round(prim, 2);
+                prim = prim * (1 + EskiBinaEkOrani);
+            return prim;
         }
 
         /// <summary>Konutta muafiyet vardır: teminatın %2'sinin altındaki küçük hasarlar karşılanmaz.</summary>
-        public override bool HasarKarsilanirMi(decimal hasarTutari)
+        public override bool HasarKarsilanirMi(Prim hasarTutari)
         {
-            return base.HasarKarsilanirMi(hasarTutari) && hasarTutari >= TeminatTutari * MuafiyetOrani;
+            return base.HasarKarsilanirMi(hasarTutari) && hasarTutari >= Teminat * MuafiyetOrani;
         }
 
         public override string BilgiYaz()

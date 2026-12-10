@@ -14,3 +14,7 @@ Projede yapılan her anlamlı adım buraya eklenir (en yeni en altta).
 | 10 Ara | `SigortaDB` oluşturuldu (7 tablo, örnek veriler); uygulamanın bağlantısı test edildi, uygulama açıldı | `Veritabani/SigortaDB.sql` |
 | 10 Ara | Hocanın planı ve görselleri repoya taşındı | `docs/hoca/` |
 | 10 Ara | Proje kuralları, plan, tasarım ve bu günlük oluşturuldu | `CLAUDE.md`, `docs/PLAN.md`, `docs/DESIGN.md`, `docs/GUNLUK.md` |
+| 10 Ara | `v2` branch'i GitHub'a gönderildi (push) | `origin/v2` |
+| 10 Ara | Hafta 4: `Prim` değer sınıfı (`+`, `-`, `*`, `<`, `>`, `<=`, `>=`, `==`, `!=`, iki kurucu, negatif tutar engeli) | `Models/Prim.cs` |
+| 10 Ara | `PrimHesapla()` artık `Prim` döndürüyor; `HasarKarsilanirMi(Prim)` teminatla `<=` / `>=` ile karşılaştırıyor; prim listesindeki toplamlar `+` ile | `Models/*Police.cs`, `Forms/PrimListesiForm.cs` |
+| 10 Ara | Test: operatörler ve 3 poliçe türünün primi örnek verilerle doğrulandı (21.000 / 6.000 / 1.966,50 TL) | PowerShell testi |
