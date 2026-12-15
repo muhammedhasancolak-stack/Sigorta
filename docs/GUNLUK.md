@@ -43,3 +43,5 @@ Projede yapılan her anlamlı adım buraya eklenir (en yeni en altta).
 | 15 Ara | Prim hesapları tarifeye bağlandı: Kasko (oran + hasarsızlık kademesi), Trafik (tavan × il × basamak, yeni aşırı yüklenmiş kurucu), Konut (DASK bedeli = teminat, binde oran, 2000 öncesi sürprim) | `Models/Tarife.cs`, `*Police.cs`, `PoliceFabrikasi` |
 | 15 Ara | Poliçe ekranına il, basamak, yapı tarzı; türler ve seçenekler tablolardan doluyor; yönetici için Tarifeler ekranı | `PoliceDetayForm`, `PoliceListeForm`, `Forms/TarifeForm` |
 | 15 Ara | Örnek veriler yeni tarifeyle yeniden hesaplandı (primler = ödemeler); test: 25 test geçti, 10 poliçenin kod primi kayıtlı primle aynı; veritabanı sıfırlandı | `SigortaDB.sql`, C# test programı |
+| 15 Ara | `gmail-giris` ve `piyasa-degerleri`, `v2` ve `main`'e fast-forward ile merge edildi ve GitHub'a gönderildi | `main` = `v2` |
+| 15 Ara | Masaüstü kısayolunun sürümü yeni veritabanı yapısıyla uyumlu olacak şekilde yeniden derlendi (Sürüm 0.6) | `Masaüstü\Sigorta360\` |
