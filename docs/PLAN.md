@@ -44,7 +44,7 @@ Hocanın 6 haftalık planı: [`hoca/proje-plani.md`](hoca/proje-plani.md). Hafta
 
 ## Teslimden sonra (sırasıyla)
 1. Yapay zeka özelliği (hoca 1 tane istiyor): hasar fotoğrafı ön analizi; veritabanında alanları hazır (`Hasarlar.Yz*`). Başka bir YZ fikri de olabilir.
-2. ~~Gmail ile giriş~~ ✅ kod hazır (`gmail-giris`), Google Cloud Client ID bekliyor
+2. ~~Gmail ile giriş~~ ✅ çalışıyor (Google Cloud projesi `sigorta360`, test modunda)
 3. Parmak izi ile giriş
 4. Ayrı admin paneli
 5. Hasar uzmanının sahada telefon kullanması

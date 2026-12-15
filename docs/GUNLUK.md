@@ -45,3 +45,5 @@ Projede yapılan her anlamlı adım buraya eklenir (en yeni en altta).
 | 15 Ara | Örnek veriler yeni tarifeyle yeniden hesaplandı (primler = ödemeler); test: 25 test geçti, 10 poliçenin kod primi kayıtlı primle aynı; veritabanı sıfırlandı | `SigortaDB.sql`, C# test programı |
 | 15 Ara | `gmail-giris` ve `piyasa-degerleri`, `v2` ve `main`'e fast-forward ile merge edildi ve GitHub'a gönderildi | `main` = `v2` |
 | 15 Ara | Masaüstü kısayolunun sürümü yeni veritabanı yapısıyla uyumlu olacak şekilde yeniden derlendi (Sürüm 0.6) | `Masaüstü\Sigorta360\` |
+| 15 Ara | Google Cloud kurulumu (tarayıcıdan birlikte): `sigorta360` projesi, OAuth onay ekranı (harici, test modu, test kullanıcısı eklendi), masaüstü Client ID; bilgiler `GoogleGiris.config`'te (git dışı) | Google Cloud Console |
+| 15 Ara | Gerçek Google ile giriş denendi: bağlı olmayan hesap reddedildi, Dosya → "Google Hesabımı Bağla" sonrası şifresiz giriş çalıştı | Masaüstü sürümü |
