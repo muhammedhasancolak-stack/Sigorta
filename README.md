@@ -13,6 +13,8 @@ Ek olarak **telefon kamerasıyla hasar fotoğrafı yükleme** ve **yapay zeka il
 | **Dil / Platform** | C# · .NET Framework 4.8 · Windows Forms |
 | **Veritabanı** | Microsoft SQL Server (`SigortaDB`) |
 | **IDE** | Visual Studio |
+| **Uygulama adı** | Sigorta360 (geçici ad) |
+| **Güncel sürüm** | `v2` branch'i – Sürüm 0.5 (Hafta 5) · `main` branch'inde v1 (Hafta 1–3) korunur |
 
 ---
 
@@ -24,7 +26,7 @@ Ek olarak **telefon kamerasıyla hasar fotoğrafı yükleme** ve **yapay zeka il
 | **2** | Sınıflar, kurucular, veri erişimi | `VeriTabani` sınıfı, müşteri ve poliçe CRUD ekranları (DataGridView) | ✅ Tamamlandı |
 | **3** | Kalıtım ve çok şekillilik | `Police` → `KaskoPolice` / `TrafikPolice` / `KonutPolice`, `virtual PrimHesapla()` | ✅ Tamamlandı |
 | **4** | Operatörler ve kaynak temizliği | `Prim` operatörleri, `IDisposable`/yıkıcı + log, hasar onay/red ekranı | ✅ Tamamlandı (v2) |
-| 5 | İş kuralları, raporlar, filtreleme + **yapay zeka ve telefon** | Raporlar, arama/filtre, doğrulamalar | 🔄 Giriş ekranı ve rol bazlı menü hazır |
+| **5** | İş kuralları, raporlar, filtreleme + **yapay zeka ve telefon** | Raporlar, arama/filtre, doğrulamalar | ✅ Tamamlandı (v2) · telefon ve yapay zeka sonraki adımda |
 | 6 | Test, dokümantasyon, sunum | Test senaryoları, rapor, demo | ⏳ |
 
 ---
@@ -121,11 +123,22 @@ erDiagram
 | Giriş ekranı (SHA-256 şifre) ve rol bazlı menü (acente, hasar uzmanı, yönetici) | `Forms/GirisForm`, [`Models/Kullanici.cs`](SigortaPoliceYonetimi/Models/Kullanici.cs) |
 | "Ferah turkuaz" tema tüm formlarda | [`Forms/Tema.cs`](SigortaPoliceYonetimi/Forms/Tema.cs), [`docs/DESIGN.md`](docs/DESIGN.md) |
 
+## ✅ Hafta 5 – İş kuralları ve raporlar (v2)
+
+| Madde | Nerede? |
+|---|---|
+| Raporlar ekranı (menü: Raporlar, yönetici): üç sekme, her biri DataGridView | `Forms/RaporForm` |
+| Müşteri bazlı poliçe ve prim raporu: poliçe sayısı, toplam prim, ödenen, kalan; seçilen müşterinin poliçeleri. Müşterinin primleri `Prim` `+` operatörüyle toplanır | [`Data/RaporIslemleri.cs`](SigortaPoliceYonetimi/Data/RaporIslemleri.cs) |
+| Bitişi yaklaşan poliçeler: gün sayısı seçilebilir, süresi dolup yenilenmeyenler ayrıca gösterilir, kalan güne göre renk | `RaporIslemleri.BitisiYaklasanlar` |
+| Hasar oranı raporu: türe göre onaylanan hasar ÷ toplam prim, genel toplam | `RaporIslemleri.HasarOraniRaporu` |
+| Tür, müşteri ve tarihe göre filtre: poliçe listesine bitiş tarihi aralığı eklendi (aşırı yüklenmiş `Listele`) | `Forms/PoliceListeForm`, `PoliceIslemleri.Listele` |
+| Doğrulama: bitiş tarihi başlangıçtan önce olamaz, TC algoritma kontrolü, ters tarih aralığı engeli | `Police.TarihleriAyarla`, `Musteri.TcGecerliMi` |
+
 Ayrıntılı ilerleme: [`docs/GUNLUK.md`](docs/GUNLUK.md) · Plan: [`docs/PLAN.md`](docs/PLAN.md)
 
 ---
 
-## 🤖 Yapay Zeka ve 📱 Telefon Özellikleri (planlanan)
+## 🤖 Yapay Zeka ve 📱 Telefon Özellikleri (sıradaki adım)
 
 | Özellik | Açıklama |
 |---|---|
@@ -142,20 +155,28 @@ Ayrıntılı ilerleme: [`docs/GUNLUK.md`](docs/GUNLUK.md) · Plan: [`docs/PLAN.m
    (`.\SQLEXPRESS` veya `(localdb)\MSSQLLocalDB`).
 3. **Çalıştırma:** `SigortaPoliceYonetimi.sln` dosyasını Visual Studio ile açıp **F5**'e basın.
 
-Demo kullanıcıları (şifre: `1234`): `acente`, `uzman`, `yonetici`
+Demo kullanıcıları (şifre: `1234`):
+
+| Kullanıcı | Rol | Görebildikleri |
+|---|---|---|
+| `acente` | Acente | Müşteriler, poliçeler (ekle/düzenle/sil/iptal), hasar bildirimi |
+| `uzman` | Hasar uzmanı | Poliçe listesi (salt okunur), hasar onay/red |
+| `yonetici` | Yönetici | Tüm ekranlar ve raporlar |
 
 ---
 
 ## 📁 Klasör Yapısı
 
 ```
-├── docs/                         Analiz ve diyagramlar
+├── CLAUDE.md                     Proje kuralları (hocanın asgari koşulları dahil)
+├── docs/                         Analiz, diyagramlar, plan, tasarım, aktivite günlüğü
+│   └── hoca/                     Hocanın proje planı
 ├── Veritabani/SigortaDB.sql      Veritabanı scripti
 ├── SigortaPoliceYonetimi.sln     Visual Studio çözümü
 └── SigortaPoliceYonetimi/
-    ├── Models/                   Varlık sınıfları (Police, Musteri, Hasar, Prim...)   → Hafta 2-4
-    ├── Data/                     VeriTabani (veri erişim) sınıfı                      → Hafta 2
-    ├── Forms/                    Windows Forms ekranları
+    ├── Models/                   Police (+3 alt sınıf), Musteri, Prim, Hasar, Kullanici/Oturum
+    ├── Data/                     VeriTabani, *Islemleri sınıfları, LogYazici (IDisposable), RaporIslemleri
+    ├── Forms/                    Windows Forms ekranları + Tema (turkuaz)
     ├── App.config                Bağlantı dizesi
-    └── Program.cs
+    └── Program.cs                Giriş ekranı → ana menü
 ```

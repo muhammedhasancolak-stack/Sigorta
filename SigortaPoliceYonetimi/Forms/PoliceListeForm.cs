@@ -20,6 +20,11 @@ namespace SigortaPoliceYonetimi.Forms
             // Hasar uzmanı poliçeleri yalnızca görüntüler.
             bool acente = Oturum.Aktif == null || Oturum.Yetkili(KullaniciRolu.Acente);
             btnYeni.Visible = btnDuzenle.Visible = btnSil.Visible = btnIptal.Visible = acente;
+
+            // Tarih filtresi varsayılan olarak bu yıl; kutu işaretlenince uygulanır.
+            dtpBas.Value = new DateTime(DateTime.Today.Year, 1, 1);
+            dtpSon.Value = new DateTime(DateTime.Today.Year, 12, 31);
+            dtpBas.Enabled = dtpSon.Enabled = false;
         }
 
         /// <summary>Seçili poliçeyi kapatır (iptal). İşlem IDisposable LogYazici ile loglanır.</summary>
@@ -67,11 +72,19 @@ namespace SigortaPoliceYonetimi.Forms
             try
             {
                 string tur = cmbTur.SelectedIndex <= 0 ? "" : cmbTur.SelectedItem.ToString();
-                dgvPoliceler.DataSource = islemler.Listele(tur, txtAra.Text);
+                dtpBas.Enabled = dtpSon.Enabled = chkTarih.Checked;
+                if (chkTarih.Checked)
+                    dgvPoliceler.DataSource = islemler.Listele(tur, txtAra.Text, dtpBas.Value, dtpSon.Value);
+                else
+                    dgvPoliceler.DataSource = islemler.Listele(tur, txtAra.Text);
                 dgvPoliceler.Columns["PoliceId"].Visible = false;
                 dgvPoliceler.Columns["Prim"].DefaultCellStyle.Format = "N2";
                 dgvPoliceler.Columns["Teminat"].DefaultCellStyle.Format = "N0";
                 lblKayitSayisi.Text = dgvPoliceler.Rows.Count + " poliçe";
+            }
+            catch (ArgumentException ex)
+            {
+                lblKayitSayisi.Text = ex.Message;   // ör. ters tarih aralığı: listeyi bozmadan uyar
             }
             catch (Exception ex)
             {

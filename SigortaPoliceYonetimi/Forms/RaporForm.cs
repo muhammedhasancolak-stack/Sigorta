@@ -1,0 +1,194 @@
+using System;
+using System.Data;
+using System.Windows.Forms;
+using SigortaPoliceYonetimi.Data;
+using SigortaPoliceYonetimi.Models;
+
+namespace SigortaPoliceYonetimi.Forms
+{
+    /// <summary>
+    /// Raporlar: müşteri bazlı poliçe ve prim, bitişi yaklaşan poliçeler, hasar oranı.
+    /// Her rapor ayrı sekmede DataGridView ile gösterilir.
+    /// </summary>
+    public partial class RaporForm : Form
+    {
+        private readonly RaporIslemleri raporlar = new RaporIslemleri();
+        private bool yuklendi;
+
+        public RaporForm()
+        {
+            InitializeComponent();
+            Tema.Uygula(this);
+            lblHasarAciklama.ForeColor = Tema.IkincilMetin;
+            // Tablo ekrana çizildikten sonra seçili ilk müşterinin poliçelerini göster.
+            Shown += (s, e) => SeciliMusteriPoliceleri();
+        }
+
+        private void RaporForm_Load(object sender, EventArgs e)
+        {
+            yuklendi = true;
+            TumunuYenile();
+        }
+
+        private void TumunuYenile()
+        {
+            MusteriRaporu();
+            BitisRaporu();
+            HasarOraniRaporu();
+        }
+
+        // ---------------- Müşteri bazlı prim ----------------
+
+        private void MusteriRaporu()
+        {
+            try
+            {
+                DataTable t = raporlar.MusteriPrimRaporu(txtMusteriAra.Text);
+                dgvMusteriler.DataSource = t;
+                dgvMusteriler.Columns["MusteriId"].Visible = false;
+                ParaSutunlari(dgvMusteriler, "Toplam Prim", "Ödenen", "Kalan");
+
+                Prim toplam = Prim.Sifir, kalan = Prim.Sifir;
+                foreach (DataRow r in t.Rows)
+                {
+                    toplam = toplam + new Prim(Convert.ToDecimal(r["Toplam Prim"]));
+                    kalan = kalan + new Prim(Convert.ToDecimal(r["Kalan"]));
+                }
+                lblMusteriOzet.Text = t.Rows.Count + " müşteri  |  Toplam prim: " + toplam + "  |  Tahsil edilecek: " + kalan;
+                SeciliMusteriPoliceleri();
+            }
+            catch (Exception ex)
+            {
+                Hata(ex);
+            }
+        }
+
+        private void SeciliMusteriPoliceleri()
+        {
+            if (dgvMusteriler.CurrentRow == null)
+            {
+                dgvMusteriPoliceleri.DataSource = null;
+                lblMusteriDetay.Text = "  Müşteri seçilmedi";
+                return;
+            }
+
+            int id = Convert.ToInt32(dgvMusteriler.CurrentRow.Cells["MusteriId"].Value);
+            dgvMusteriPoliceleri.DataSource = raporlar.MusteriPoliceleri(id);
+            ParaSutunlari(dgvMusteriPoliceleri, "Prim", "Ödenen");
+            lblMusteriDetay.Text = "  " + dgvMusteriler.CurrentRow.Cells["Müşteri"].Value + " – poliçeleri";
+        }
+
+        private void txtMusteriAra_TextChanged(object sender, EventArgs e)
+        {
+            if (yuklendi) MusteriRaporu();
+        }
+
+        private void dgvMusteriler_SelectionChanged(object sender, EventArgs e)
+        {
+            if (yuklendi) SeciliMusteriPoliceleri();
+        }
+
+        // ---------------- Bitişi yaklaşan ----------------
+
+        private void BitisRaporu()
+        {
+            try
+            {
+                DataTable t = raporlar.BitisiYaklasanlar((int)nudGun.Value, chkDolmus.Checked);
+                dgvBitis.DataSource = t;
+                ParaSutunlari(dgvBitis, "Prim");
+                lblBitisOzet.Text = t.Rows.Count + " poliçe";
+            }
+            catch (Exception ex)
+            {
+                Hata(ex);
+            }
+        }
+
+        private void BitisFiltre_Changed(object sender, EventArgs e)
+        {
+            if (yuklendi) BitisRaporu();
+        }
+
+        /// <summary>Kalan güne göre renk: geçmiş gri, 7 gün kırmızı, 15 gün turuncu.</summary>
+        private void dgvBitis_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (e.RowIndex < 0 || dgvBitis.Columns[e.ColumnIndex].Name != "Kalan Gün" || e.Value == null) return;
+            int kalan = Convert.ToInt32(e.Value);
+            if (kalan < 0)
+            {
+                e.Value = "Süresi doldu (" + (-kalan) + " gün önce)";
+                e.FormattingApplied = true;
+                e.CellStyle.ForeColor = Tema.IkincilMetin;
+            }
+            else
+            {
+                e.CellStyle.ForeColor = kalan <= 7 ? Tema.Hata : kalan <= 15 ? Tema.Uyari : Tema.Metin;
+                e.CellStyle.Font = new System.Drawing.Font("Segoe UI Semibold", 9F);
+            }
+        }
+
+        // ---------------- Hasar oranı ----------------
+
+        private void HasarOraniRaporu()
+        {
+            try
+            {
+                DataTable t = raporlar.HasarOraniRaporu();
+                dgvHasarOrani.DataSource = t;
+                ParaSutunlari(dgvHasarOrani, "Toplam Prim", "Talep Tutarı", "Ödenen Hasar");
+                dgvHasarOrani.Columns["Hasar Oranı (%)"].DefaultCellStyle.Format = "N1";
+                dgvHasarOrani.Columns["Hasar Oranı (%)"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+
+                DataRow toplam = t.Rows[t.Rows.Count - 1];
+                lblHasarOzet.Text = "Genel hasar oranı: %" + Convert.ToDecimal(toplam["Hasar Oranı (%)"]).ToString("N1")
+                    + "   (100 TL primin " + Convert.ToDecimal(toplam["Hasar Oranı (%)"]).ToString("N1") + " TL'si hasar olarak ödendi)";
+            }
+            catch (Exception ex)
+            {
+                Hata(ex);
+            }
+        }
+
+        /// <summary>TOPLAM satırı kalın; oranı %100'ü aşan tür kırmızı (zarar).</summary>
+        private void dgvHasarOrani_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (e.RowIndex < 0) return;
+            DataGridViewRow satir = dgvHasarOrani.Rows[e.RowIndex];
+            if (satir.Cells["Tür"].Value != null && satir.Cells["Tür"].Value.ToString() == "TOPLAM")
+                e.CellStyle.Font = new System.Drawing.Font("Segoe UI Semibold", 9F);
+
+            if (dgvHasarOrani.Columns[e.ColumnIndex].Name == "Hasar Oranı (%)" && e.Value != null && e.Value != DBNull.Value)
+            {
+                decimal oran = Convert.ToDecimal(e.Value);
+                e.CellStyle.ForeColor = oran > 100 ? Tema.Hata : oran > 70 ? Tema.Uyari : Tema.Basari;
+            }
+        }
+
+        // ---------------- Ortak ----------------
+
+        private static void ParaSutunlari(DataGridView g, params string[] sutunlar)
+        {
+            foreach (string s in sutunlar)
+            {
+                g.Columns[s].DefaultCellStyle.Format = "N2";
+                g.Columns[s].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+            }
+        }
+
+        private static void Hata(Exception ex)
+        {
+            MessageBox.Show("Rapor hazırlanamadı:\n" + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+
+        private void btnYenile_Click(object sender, EventArgs e)
+        {
+            TumunuYenile();
+        }
+
+        private void btnKapat_Click(object sender, EventArgs e)
+        {
+            Close();
+        }
+    }
+}

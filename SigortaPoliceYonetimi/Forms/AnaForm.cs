@@ -36,7 +36,7 @@ namespace SigortaPoliceYonetimi.Forms
 
             YetkileriUygula();
             string kullanici = Oturum.Aktif == null ? "Giriş yapılmadı" : Oturum.Aktif.ToString();
-            lblDurum.Text = "Kullanıcı: " + kullanici + "  |  " + baglanti + "  |  Sürüm 0.4 (Hafta 4)";
+            lblDurum.Text = "Kullanıcı: " + kullanici + "  |  " + baglanti + "  |  Sürüm 0.5 (Hafta 5)";
             if (Oturum.Aktif != null)
                 lblAltBaslik.Text = "Hoş geldiniz, " + Oturum.Aktif.AdSoyad + " · " + Oturum.Aktif.RolAdi;
         }
@@ -81,6 +81,12 @@ namespace SigortaPoliceYonetimi.Forms
         private void mnuHasarlar_Click(object sender, EventArgs e)
         {
             using (HasarListeForm frm = new HasarListeForm())
+                frm.ShowDialog(this);
+        }
+
+        private void mnuRaporlar_Click(object sender, EventArgs e)
+        {
+            using (RaporForm frm = new RaporForm())
                 frm.ShowDialog(this);
         }
 

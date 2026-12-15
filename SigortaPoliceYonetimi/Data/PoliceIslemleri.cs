@@ -42,6 +42,18 @@ namespace SigortaPoliceYonetimi.Data
         /// <summary>Türe ve arama metnine (poliçe no, müşteri, TC, plaka/adres) göre poliçe listesi.</summary>
         public DataTable Listele(string tur, string arama)
         {
+            return Listele(tur, arama, null, null);
+        }
+
+        /// <summary>
+        /// Tür, arama metni (müşteri dahil) ve bitiş tarihi aralığına göre poliçe listesi (aşırı yüklenmiş).
+        /// Tarih verilmezse o sınır uygulanmaz.
+        /// </summary>
+        public DataTable Listele(string tur, string arama, DateTime? bitisBaslangic, DateTime? bitisSon)
+        {
+            if (bitisBaslangic.HasValue && bitisSon.HasValue && bitisSon.Value.Date < bitisBaslangic.Value.Date)
+                throw new ArgumentException("Tarih aralığında bitiş tarihi başlangıçtan önce olamaz.");
+
             const string sql = @"
                 SELECT PoliceId, PoliceNo AS [Poliçe No], Tur AS [Tür], Musteri AS [Müşteri],
                        TcKimlikNo AS [TC Kimlik No], SigortaKonusu AS [Sigorta Konusu],
@@ -54,11 +66,15 @@ namespace SigortaPoliceYonetimi.Data
                         OR Musteri       LIKE N'%' + @arama + N'%'
                         OR TcKimlikNo    LIKE @arama + N'%'
                         OR SigortaKonusu LIKE N'%' + @arama + N'%')
+                  AND  (@bas IS NULL OR BitisTarihi >= @bas)
+                  AND  (@son IS NULL OR BitisTarihi <= @son)
                 ORDER BY BitisTarihi";
 
             return vt.ExecuteQuery(sql,
                 VeriTabani.Parametre("@tur", tur ?? ""),
-                VeriTabani.Parametre("@arama", (arama ?? "").Trim()));
+                VeriTabani.Parametre("@arama", (arama ?? "").Trim()),
+                VeriTabani.Parametre("@bas", bitisBaslangic.HasValue ? (object)bitisBaslangic.Value.Date : null),
+                VeriTabani.Parametre("@son", bitisSon.HasValue ? (object)bitisSon.Value.Date : null));
         }
 
         /// <summary>

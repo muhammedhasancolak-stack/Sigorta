@@ -27,10 +27,10 @@ Hocanın 6 haftalık planı: [`hoca/proje-plani.md`](hoca/proje-plani.md). Hafta
 
 ### Hafta 5 – İş kuralları ve raporlar
 - [x] Giriş ekranı ve rol bazlı menü (turkuaz tema da uygulandı)
-- [ ] Müşteri bazlı poliçe ve prim raporu; bitişi yaklaşan poliçeler
-- [ ] Hasar oranı raporu
-- [ ] Tür, müşteri ve tarihe göre arama/filtre
-- [ ] Doğrulama: bitiş tarihi başlangıçtan önce olamaz, geçersiz TC
+- [x] Müşteri bazlı poliçe ve prim raporu; bitişi yaklaşan poliçeler (`RaporForm`)
+- [x] Hasar oranı raporu
+- [x] Tür, müşteri ve tarihe göre arama/filtre (poliçe listesine tarih aralığı)
+- [x] Doğrulama: bitiş tarihi başlangıçtan önce olamaz, geçersiz TC
 
 ### Telefon bağlantısı (MVP)
 - [ ] QR ile giriş

@@ -24,3 +24,8 @@ Projede yapılan her anlamlı adım buraya eklenir (en yeni en altta).
 | 15 Ara | Giriş ekranı (SHA-256), oturum, rol bazlı menü, "Oturumu Kapat"; giriş/çıkış loglanıyor | `Forms/GirisForm`, `Models/Kullanici.cs`, `Data/KullaniciIslemleri.cs`, `Program.cs` |
 | 15 Ara | Turkuaz tema tüm formlara uygulandı | `Forms/Tema.cs` |
 | 15 Ara | Test: 31 uçtan uca test geçti (giriş, hasar bildirimi/karar, iptal, fotoğraf, yıkıcı); ekran görüntüleri kontrol edildi; veritabanı demo verisine sıfırlandı | C# test programı |
+| 15 Ara | Hafta 4 commit'i GitHub'a gönderildi | `origin/v2` |
+| 15 Ara | Hafta 5: Raporlar ekranı – müşteri bazlı prim (Prim `+` ile), bitişi yaklaşan poliçeler, hasar oranı | `Data/RaporIslemleri.cs`, `Forms/RaporForm` |
+| 15 Ara | Hafta 5: poliçe listesine bitiş tarihi aralığı filtresi (aşırı yüklenmiş `Listele`) | `Forms/PoliceListeForm`, `Data/PoliceIslemleri.cs` |
+| 15 Ara | Test: rapor tutarları elle hesapla karşılaştırıldı (Kasko hasar oranı %64,1, genel %52,5), filtreler ve doğrulamalar denendi; ekranlar kontrol edildi | C# test programı |
+| 15 Ara | README güncellendi: Hafta 4–5 bölümleri, kullanıcı/rol tablosu, klasör yapısı | `README.md` |

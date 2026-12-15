@@ -84,6 +84,13 @@
     <Compile Include="Data\LogYazici.cs" />
     <Compile Include="Data\KullaniciIslemleri.cs" />
     <Compile Include="Data\HasarIslemleri.cs" />
+    <Compile Include="Data\RaporIslemleri.cs" />
+    <Compile Include="Forms\RaporForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\RaporForm.Designer.cs">
+      <DependentUpon>RaporForm.cs</DependentUpon>
+    </Compile>
     <Compile Include="Forms\Tema.cs" />
     <Compile Include="Forms\GirisForm.cs">
       <SubType>Form</SubType>

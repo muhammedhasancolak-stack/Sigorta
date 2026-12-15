@@ -152,7 +152,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.mnuRaporlar.Size = new System.Drawing.Size(63, 20);
             this.mnuRaporlar.Tag = "5";
             this.mnuRaporlar.Text = "&Raporlar";
-            this.mnuRaporlar.Click += new System.EventHandler(this.HenuzHazirDegil_Click);
+            this.mnuRaporlar.Click += new System.EventHandler(this.mnuRaporlar_Click);
             //
             // mnuYardim
             //

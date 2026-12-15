@@ -22,6 +22,10 @@ namespace SigortaPoliceYonetimi.Forms
             this.cmbTur = new System.Windows.Forms.ComboBox();
             this.lblAra = new System.Windows.Forms.Label();
             this.txtAra = new System.Windows.Forms.TextBox();
+            this.chkTarih = new System.Windows.Forms.CheckBox();
+            this.dtpBas = new System.Windows.Forms.DateTimePicker();
+            this.lblTire = new System.Windows.Forms.Label();
+            this.dtpSon = new System.Windows.Forms.DateTimePicker();
             this.btnYeni = new System.Windows.Forms.Button();
             this.btnDuzenle = new System.Windows.Forms.Button();
             this.btnSil = new System.Windows.Forms.Button();
@@ -41,13 +45,17 @@ namespace SigortaPoliceYonetimi.Forms
             this.pnlUst.Controls.Add(this.cmbTur);
             this.pnlUst.Controls.Add(this.lblAra);
             this.pnlUst.Controls.Add(this.txtAra);
+            this.pnlUst.Controls.Add(this.chkTarih);
+            this.pnlUst.Controls.Add(this.dtpBas);
+            this.pnlUst.Controls.Add(this.lblTire);
+            this.pnlUst.Controls.Add(this.dtpSon);
             this.pnlUst.Controls.Add(this.btnYeni);
             this.pnlUst.Controls.Add(this.btnDuzenle);
             this.pnlUst.Controls.Add(this.btnSil);
             this.pnlUst.Dock = System.Windows.Forms.DockStyle.Top;
             this.pnlUst.Location = new System.Drawing.Point(0, 0);
             this.pnlUst.Name = "pnlUst";
-            this.pnlUst.Size = new System.Drawing.Size(1084, 50);
+            this.pnlUst.Size = new System.Drawing.Size(1084, 84);
             this.pnlUst.TabIndex = 0;
             //
             // lblTur
@@ -84,6 +92,41 @@ namespace SigortaPoliceYonetimi.Forms
             this.txtAra.Size = new System.Drawing.Size(220, 20);
             this.txtAra.TabIndex = 3;
             this.txtAra.TextChanged += new System.EventHandler(this.Filtre_Changed);
+            //
+            // chkTarih
+            //
+            this.chkTarih.AutoSize = true;
+            this.chkTarih.Location = new System.Drawing.Point(15, 54);
+            this.chkTarih.Name = "chkTarih";
+            this.chkTarih.TabIndex = 7;
+            this.chkTarih.Text = "Bitiş tarihi aralığı:";
+            this.chkTarih.UseVisualStyleBackColor = true;
+            this.chkTarih.CheckedChanged += new System.EventHandler(this.Filtre_Changed);
+            //
+            // dtpBas
+            //
+            this.dtpBas.Format = System.Windows.Forms.DateTimePickerFormat.Short;
+            this.dtpBas.Location = new System.Drawing.Point(140, 52);
+            this.dtpBas.Name = "dtpBas";
+            this.dtpBas.Size = new System.Drawing.Size(110, 20);
+            this.dtpBas.TabIndex = 8;
+            this.dtpBas.ValueChanged += new System.EventHandler(this.Filtre_Changed);
+            //
+            // lblTire
+            //
+            this.lblTire.AutoSize = true;
+            this.lblTire.Location = new System.Drawing.Point(256, 56);
+            this.lblTire.Name = "lblTire";
+            this.lblTire.Text = "–";
+            //
+            // dtpSon
+            //
+            this.dtpSon.Format = System.Windows.Forms.DateTimePickerFormat.Short;
+            this.dtpSon.Location = new System.Drawing.Point(272, 52);
+            this.dtpSon.Name = "dtpSon";
+            this.dtpSon.Size = new System.Drawing.Size(110, 20);
+            this.dtpSon.TabIndex = 9;
+            this.dtpSon.ValueChanged += new System.EventHandler(this.Filtre_Changed);
             //
             // btnYeni
             //
@@ -126,7 +169,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.dgvPoliceler.BackgroundColor = System.Drawing.Color.White;
             this.dgvPoliceler.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             this.dgvPoliceler.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.dgvPoliceler.Location = new System.Drawing.Point(0, 50);
+            this.dgvPoliceler.Location = new System.Drawing.Point(0, 84);
             this.dgvPoliceler.MultiSelect = false;
             this.dgvPoliceler.Name = "dgvPoliceler";
             this.dgvPoliceler.ReadOnly = true;
@@ -205,6 +248,10 @@ namespace SigortaPoliceYonetimi.Forms
         private System.Windows.Forms.ComboBox cmbTur;
         private System.Windows.Forms.Label lblAra;
         private System.Windows.Forms.TextBox txtAra;
+        private System.Windows.Forms.CheckBox chkTarih;
+        private System.Windows.Forms.DateTimePicker dtpBas;
+        private System.Windows.Forms.Label lblTire;
+        private System.Windows.Forms.DateTimePicker dtpSon;
         private System.Windows.Forms.Button btnYeni;
         private System.Windows.Forms.Button btnDuzenle;
         private System.Windows.Forms.Button btnSil;
