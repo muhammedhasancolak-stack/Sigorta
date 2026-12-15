@@ -27,6 +27,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.lblHata = new System.Windows.Forms.Label();
             this.btnGiris = new System.Windows.Forms.Button();
             this.btnVazgec = new System.Windows.Forms.Button();
+            this.btnGoogle = new System.Windows.Forms.Button();
             this.lblIpucu = new System.Windows.Forms.Label();
             this.pnlBaslik.SuspendLayout();
             this.SuspendLayout();
@@ -125,12 +126,22 @@ namespace SigortaPoliceYonetimi.Forms
             this.btnVazgec.UseVisualStyleBackColor = true;
             this.btnVazgec.Click += new System.EventHandler(this.btnVazgec_Click);
             //
+            // btnGoogle
+            //
+            this.btnGoogle.Location = new System.Drawing.Point(50, 296);
+            this.btnGoogle.Name = "btnGoogle";
+            this.btnGoogle.Size = new System.Drawing.Size(300, 36);
+            this.btnGoogle.TabIndex = 8;
+            this.btnGoogle.Text = "Google ile giriş yap";
+            this.btnGoogle.UseVisualStyleBackColor = true;
+            this.btnGoogle.Click += new System.EventHandler(this.btnGoogle_Click);
+            //
             // lblIpucu
             //
-            this.lblIpucu.Location = new System.Drawing.Point(20, 302);
+            this.lblIpucu.Location = new System.Drawing.Point(20, 342);
             this.lblIpucu.Name = "lblIpucu";
             this.lblIpucu.Size = new System.Drawing.Size(360, 32);
-            this.lblIpucu.TabIndex = 8;
+            this.lblIpucu.TabIndex = 9;
             this.lblIpucu.Text = "Demo kullanıcıları: acente · uzman · yonetici   (şifre: 1234)";
             this.lblIpucu.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             //
@@ -140,7 +151,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.CancelButton = this.btnVazgec;
-            this.ClientSize = new System.Drawing.Size(400, 344);
+            this.ClientSize = new System.Drawing.Size(400, 384);
             this.Controls.Add(this.pnlBaslik);
             this.Controls.Add(this.lblKullanici);
             this.Controls.Add(this.txtKullanici);
@@ -149,6 +160,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.Controls.Add(this.lblHata);
             this.Controls.Add(this.btnGiris);
             this.Controls.Add(this.btnVazgec);
+            this.Controls.Add(this.btnGoogle);
             this.Controls.Add(this.lblIpucu);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;
             this.MaximizeBox = false;
@@ -174,6 +186,7 @@ namespace SigortaPoliceYonetimi.Forms
         private System.Windows.Forms.Label lblHata;
         private System.Windows.Forms.Button btnGiris;
         private System.Windows.Forms.Button btnVazgec;
+        private System.Windows.Forms.Button btnGoogle;
         private System.Windows.Forms.Label lblIpucu;
     }
 }

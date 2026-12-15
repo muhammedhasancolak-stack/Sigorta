@@ -59,5 +59,58 @@ namespace SigortaPoliceYonetimi.Forms
         {
             DialogResult = DialogResult.Cancel;
         }
+
+        /// <summary>Tarayıcıda Google girişi açılır; dönen Gmail adresi bir kullanıcıya bağlıysa oturum açılır.</summary>
+        private async void btnGoogle_Click(object sender, EventArgs e)
+        {
+            lblHata.Text = "";
+            if (!GoogleGiris.Ayarli)
+            {
+                MessageBox.Show("Google ile giriş henüz ayarlanmamış.\n\nUygulama klasöründeki GoogleGiris.config dosyasına "
+                    + "Google Cloud'dan alınan Client ID yazılmalıdır (docs/GOOGLE_GIRIS.md).",
+                    "Google ile giriş", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            btnGoogle.Enabled = btnGiris.Enabled = false;
+            btnGoogle.Text = "Tarayıcıda Google girişi bekleniyor…";
+            try
+            {
+                string eposta = await new GoogleGiris().EpostaAlAsync(TimeSpan.FromMinutes(2));
+                Activate();   // tarayıcıdan uygulamaya geri dön
+
+                Kullanici k = islemler.GoogleIleGiris(eposta);
+                if (k == null)
+                {
+                    lblHata.Text = "Bu Google hesabı bir kullanıcıya bağlı değil.";
+                    MessageBox.Show(eposta + " hesabı henüz bir kullanıcıya bağlanmamış.\n\n"
+                        + "Önce kullanıcı adı ve şifreyle giriş yapıp Dosya → \"Google Hesabımı Bağla\" menüsünü kullanın.",
+                        "Google ile giriş", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+                DialogResult = DialogResult.OK;
+            }
+            catch (OperationCanceledException)
+            {
+                lblHata.Text = "Google girişi iptal edildi.";
+            }
+            catch (TimeoutException ex)
+            {
+                lblHata.Text = ex.Message;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Google ile giriş yapılamadı:\n" + ex.Message, "Google ile giriş",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            finally
+            {
+                if (!IsDisposed && DialogResult != DialogResult.OK)
+                {
+                    btnGoogle.Enabled = btnGiris.Enabled = true;
+                    btnGoogle.Text = "Google ile giriş yap";
+                }
+            }
+        }
     }
 }

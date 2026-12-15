@@ -30,6 +30,7 @@ namespace SigortaPoliceYonetimi.Forms
         {
             this.menuStrip1 = new System.Windows.Forms.MenuStrip();
             this.mnuDosya = new System.Windows.Forms.ToolStripMenuItem();
+            this.mnuGoogleBagla = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuOturumKapat = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuCikis = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuMusteriler = new System.Windows.Forms.ToolStripMenuItem();
@@ -69,11 +70,19 @@ namespace SigortaPoliceYonetimi.Forms
             // mnuDosya
             //
             this.mnuDosya.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.mnuGoogleBagla,
             this.mnuOturumKapat,
             this.mnuCikis});
             this.mnuDosya.Name = "mnuDosya";
             this.mnuDosya.Size = new System.Drawing.Size(51, 20);
             this.mnuDosya.Text = "&Dosya";
+            //
+            // mnuGoogleBagla
+            //
+            this.mnuGoogleBagla.Name = "mnuGoogleBagla";
+            this.mnuGoogleBagla.Size = new System.Drawing.Size(200, 22);
+            this.mnuGoogleBagla.Text = "Google Hesabımı Bağla";
+            this.mnuGoogleBagla.Click += new System.EventHandler(this.mnuGoogleBagla_Click);
             //
             // mnuOturumKapat
             //
@@ -237,6 +246,7 @@ namespace SigortaPoliceYonetimi.Forms
 
         private System.Windows.Forms.MenuStrip menuStrip1;
         private System.Windows.Forms.ToolStripMenuItem mnuDosya;
+        private System.Windows.Forms.ToolStripMenuItem mnuGoogleBagla;
         private System.Windows.Forms.ToolStripMenuItem mnuOturumKapat;
         private System.Windows.Forms.ToolStripMenuItem mnuCikis;
         private System.Windows.Forms.ToolStripMenuItem mnuMusteriler;

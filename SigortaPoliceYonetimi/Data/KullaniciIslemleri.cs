@@ -53,6 +53,67 @@ namespace SigortaPoliceYonetimi.Data
             Oturum.Kapat();
         }
 
+        /// <summary>
+        /// Google'dan doğrulanmış e-posta ile giriş: e-posta bir kullanıcıya bağlıysa oturum açılır,
+        /// bağlı değilse null döner. Aşırı yüklenmiş giriş yöntemi olarak her deneme loglanır.
+        /// </summary>
+        public Kullanici GoogleIleGiris(string eposta)
+        {
+            if (string.IsNullOrWhiteSpace(eposta))
+                throw new ArgumentException("E-posta boş olamaz.", nameof(eposta));
+            eposta = eposta.Trim().ToLowerInvariant();
+
+            DataTable t = vt.ExecuteQuery(@"
+                SELECT KullaniciId, KullaniciAdi, AdSoyad, Rol
+                FROM   Kullanicilar
+                WHERE  Eposta = @eposta AND Aktif = 1",
+                VeriTabani.Parametre("@eposta", eposta));
+
+            using (LogYazici log = new LogYazici(vt.BaglantiDizesi))
+            {
+                if (t.Rows.Count == 0)
+                {
+                    log.Yaz("GoogleGirisBasarisiz", "Bağlı olmayan Google hesabıyla giriş denemesi.");
+                    return null;
+                }
+
+                DataRow r = t.Rows[0];
+                Kullanici k = new Kullanici(Convert.ToInt32(r["KullaniciId"]), r["KullaniciAdi"].ToString(),
+                    r["AdSoyad"].ToString(), r["Rol"].ToString());
+                Oturum.Ac(k);
+                log.Yaz("GirisGoogle", k + " Google hesabıyla giriş yaptı.");
+                return k;
+            }
+        }
+
+        /// <summary>Oturumdaki kullanıcıya Google hesabını bağlar. Aynı hesap başka kullanıcıya bağlıysa reddedilir.</summary>
+        public void GoogleHesabiBagla(int kullaniciId, string eposta)
+        {
+            if (string.IsNullOrWhiteSpace(eposta) || !eposta.Contains("@"))
+                throw new ArgumentException("Geçerli bir e-posta adresi gelmedi.", nameof(eposta));
+            eposta = eposta.Trim().ToLowerInvariant();
+
+            object baskasi = vt.ExecuteScalar(
+                "SELECT COUNT(*) FROM Kullanicilar WHERE Eposta = @eposta AND KullaniciId <> @id",
+                VeriTabani.Parametre("@eposta", eposta), VeriTabani.Parametre("@id", kullaniciId));
+            if (Convert.ToInt32(baskasi) > 0)
+                throw new InvalidOperationException("Bu Google hesabı başka bir kullanıcıya bağlı.");
+
+            vt.ExecuteNonQuery("UPDATE Kullanicilar SET Eposta = @eposta WHERE KullaniciId = @id",
+                VeriTabani.Parametre("@eposta", eposta), VeriTabani.Parametre("@id", kullaniciId));
+
+            using (LogYazici log = new LogYazici(vt.BaglantiDizesi))
+                log.Yaz("GoogleBagla", "Kullanıcı #" + kullaniciId + " Google hesabını bağladı.");
+        }
+
+        /// <summary>Kullanıcıya bağlı Google hesabı (yoksa null).</summary>
+        public string BagliGoogleHesabi(int kullaniciId)
+        {
+            object e = vt.ExecuteScalar("SELECT Eposta FROM Kullanicilar WHERE KullaniciId = @id",
+                VeriTabani.Parametre("@id", kullaniciId));
+            return e == null || e == DBNull.Value ? null : e.ToString();
+        }
+
         /// <summary>Şifrenin SHA-256 özetini büyük harfli hex olarak döndürür (veritabanındaki biçim).</summary>
         public static string Sha256(string metin)
         {

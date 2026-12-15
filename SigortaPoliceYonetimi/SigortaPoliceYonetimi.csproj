@@ -39,6 +39,8 @@
     <Reference Include="System.Core" />
     <Reference Include="System.Data" />
     <Reference Include="System.Drawing" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Web.Extensions" />
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Xml" />
   </ItemGroup>
@@ -85,6 +87,7 @@
     <Compile Include="Data\KullaniciIslemleri.cs" />
     <Compile Include="Data\HasarIslemleri.cs" />
     <Compile Include="Data\RaporIslemleri.cs" />
+    <Compile Include="Data\GoogleGiris.cs" />
     <Compile Include="Forms\RaporForm.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -125,6 +128,10 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="App.config" />
+    <None Include="GoogleGiris.ornek.config" />
+    <None Include="GoogleGiris.config" Condition="Exists('GoogleGiris.config')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

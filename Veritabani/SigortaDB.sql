@@ -41,8 +41,13 @@ CREATE TABLE dbo.Kullanicilar
     AdSoyad       NVARCHAR(80)  NOT NULL,
     Rol           NVARCHAR(20)  NOT NULL
         CONSTRAINT CK_Kullanicilar_Rol CHECK (Rol IN (N'Acente', N'HasarUzmani', N'Yonetici')),
-    Aktif         BIT           NOT NULL CONSTRAINT DF_Kullanicilar_Aktif DEFAULT (1)
+    Aktif         BIT           NOT NULL CONSTRAINT DF_Kullanicilar_Aktif DEFAULT (1),
+    Eposta        NVARCHAR(100) NULL               -- "Google ile giriş" için bağlanan Gmail adresi
 );
+GO
+
+-- Aynı Google hesabı iki kullanıcıya bağlanamaz (boş değerler serbest)
+CREATE UNIQUE INDEX UX_Kullanicilar_Eposta ON dbo.Kullanicilar(Eposta) WHERE Eposta IS NOT NULL;
 GO
 
 /* =====================================================================

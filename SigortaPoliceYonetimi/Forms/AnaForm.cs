@@ -96,6 +96,51 @@ namespace SigortaPoliceYonetimi.Forms
             Close();
         }
 
+        /// <summary>Oturumdaki kullanıcıya Gmail hesabını bağlar; sonraki girişlerde "Google ile giriş" kullanılabilir.</summary>
+        private async void mnuGoogleBagla_Click(object sender, EventArgs e)
+        {
+            if (Oturum.Aktif == null) return;
+            if (!GoogleGiris.Ayarli)
+            {
+                MessageBox.Show("Google ile giriş henüz ayarlanmamış (GoogleGiris.config, bkz. docs/GOOGLE_GIRIS.md).",
+                    "Google hesabı", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            KullaniciIslemleri islemler = new KullaniciIslemleri();
+            string mevcut = islemler.BagliGoogleHesabi(Oturum.Aktif.KullaniciId);
+            if (mevcut != null && MessageBox.Show("Bu kullanıcıya bağlı Google hesabı: " + mevcut
+                    + "\n\nBaşka bir hesapla değiştirmek ister misiniz?", "Google hesabı",
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                return;
+
+            mnuGoogleBagla.Enabled = false;
+            lblDurum.Text = "Tarayıcıda Google girişi bekleniyor…";
+            try
+            {
+                string eposta = await new GoogleGiris().EpostaAlAsync(TimeSpan.FromMinutes(2));
+                Activate();
+                islemler.GoogleHesabiBagla(Oturum.Aktif.KullaniciId, eposta);
+                MessageBox.Show(eposta + " hesabı " + Oturum.Aktif.AdSoyad + " kullanıcısına bağlandı.\n"
+                    + "Artık giriş ekranında \"Google ile giriş yap\" düğmesini kullanabilirsiniz.",
+                    "Google hesabı bağlandı", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (OperationCanceledException)
+            {
+                MessageBox.Show("Google girişi iptal edildi.", "Google hesabı", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Google hesabı bağlanamadı:\n" + ex.Message, "Google hesabı",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            finally
+            {
+                mnuGoogleBagla.Enabled = true;
+                AnaForm_Load(this, EventArgs.Empty);   // durum çubuğunu yenile
+            }
+        }
+
         /// <summary>
         /// Henüz yazılmamış modüller için ortak bilgi mesajı.
         /// Menü öğesinin Tag özelliğinde modülün planlandığı hafta yazılıdır.

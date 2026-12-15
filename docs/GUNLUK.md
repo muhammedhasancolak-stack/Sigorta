@@ -32,3 +32,8 @@ Projede yapılan her anlamlı adım buraya eklenir (en yeni en altta).
 | 15 Ara | Hafta 5 commit'i GitHub'a gönderildi | `origin/v2` |
 | 15 Ara | `v2`, `main`'e fast-forward ile merge edildi ve push edildi; GitHub ana sayfası güncel README'yi gösteriyor | `main` = `v2` (`02b26fa`) |
 | 15 Ara | Sunum için Release derlemesi ve masaüstü kısayolu oluşturuldu | `Masaüstü\Sigorta360\`, `Masaüstü\Sigorta360.lnk` |
+| 15 Ara | `gmail-giris` branch'i açıldı | git |
+| 15 Ara | Google ile giriş (OAuth 2.0, loopback + PKCE): giriş ekranında "Google ile giriş yap", Dosya → "Google Hesabımı Bağla"; giriş ve bağlama loglanıyor | `Data/GoogleGiris.cs`, `KullaniciIslemleri`, `GirisForm`, `AnaForm` |
+| 15 Ara | Veritabanı: `Kullanicilar.Eposta` (filtreli benzersiz indeks); mevcut veritabanına veri silmeden uygulandı | `Veritabani/SigortaDB.sql`, `Veritabani/Guncelleme_01_GoogleEposta.sql` |
+| 15 Ara | Gizli Google ayarları ayrı dosyada (`GoogleGiris.config`, .gitignore'da); kurulum rehberi yazıldı | `GoogleGiris.ornek.config`, `docs/GOOGLE_GIRIS.md` |
+| 15 Ara | Test: 13 test geçti (belirteç doğrulama, hesap bağlama, bağlı hesapla giriş); gerçek Google girişi Client ID bekliyor | C# test programı |

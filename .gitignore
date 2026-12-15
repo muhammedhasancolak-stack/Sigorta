@@ -424,3 +424,6 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# Google ile giriş gizli ayarları (örneği: GoogleGiris.ornek.config)
+GoogleGiris.config
