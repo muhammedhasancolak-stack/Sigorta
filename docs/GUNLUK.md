@@ -29,3 +29,6 @@ Projede yapılan her anlamlı adım buraya eklenir (en yeni en altta).
 | 15 Ara | Hafta 5: poliçe listesine bitiş tarihi aralığı filtresi (aşırı yüklenmiş `Listele`) | `Forms/PoliceListeForm`, `Data/PoliceIslemleri.cs` |
 | 15 Ara | Test: rapor tutarları elle hesapla karşılaştırıldı (Kasko hasar oranı %64,1, genel %52,5), filtreler ve doğrulamalar denendi; ekranlar kontrol edildi | C# test programı |
 | 15 Ara | README güncellendi: Hafta 4–5 bölümleri, kullanıcı/rol tablosu, klasör yapısı | `README.md` |
+| 15 Ara | Hafta 5 commit'i GitHub'a gönderildi | `origin/v2` |
+| 15 Ara | `v2`, `main`'e fast-forward ile merge edildi ve push edildi; GitHub ana sayfası güncel README'yi gösteriyor | `main` = `v2` (`02b26fa`) |
+| 15 Ara | Sunum için Release derlemesi ve masaüstü kısayolu oluşturuldu | `Masaüstü\Sigorta360\`, `Masaüstü\Sigorta360.lnk` |
