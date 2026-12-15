@@ -134,6 +134,18 @@ erDiagram
 | Tür, müşteri ve tarihe göre filtre: poliçe listesine bitiş tarihi aralığı eklendi (aşırı yüklenmiş `Listele`) | `Forms/PoliceListeForm`, `PoliceIslemleri.Listele` |
 | Doğrulama: bitiş tarihi başlangıçtan önce olamaz, TC algoritma kontrolü, ters tarih aralığı engeli | `Police.TarihleriAyarla`, `Musteri.TcGecerliMi` |
 
+## ✨ Ek geliştirmeler (v2)
+
+| Özellik | Nerede? |
+|---|---|
+| **Gerçek piyasa değerleriyle prim (Aralık 2026):** Kasko araç değerinin %3,5'i + hasarsızlık indirimi; Trafik SEDDK tavan primi × il × basamak (0-8); Konut DASK birim bedeli ve binde oranı (risk grubu 1-7, yapı tarzı) | [`Models/Tarife.cs`](SigortaPoliceYonetimi/Models/Tarife.cs), `KaskoPolice`, `TrafikPolice`, `KonutPolice` |
+| Piyasa değerleri kodda değil **`PrimTarifeleri`** tablosunda; yönetici **Tarifeler** ekranından günceller (kayıtlı poliçelerin primi değişmez) | `Data/TarifeIslemleri.cs`, `Forms/TarifeForm` |
+| **Genişletilebilir sigorta türleri:** türler ve poliçe no ön ekleri `SigortaTurleri` tablosunda | `Veritabani/SigortaDB.sql` |
+| **Google (Gmail) ile giriş:** OAuth 2.0, kurulum için [`docs/GOOGLE_GIRIS.md`](docs/GOOGLE_GIRIS.md) | `Data/GoogleGiris.cs` |
+
+> Tarife değerleri haber ve karşılaştırma sitelerinden derlenmiştir; resmî SEDDK ve DASK tablolarıyla doğrulanmalıdır.
+> Kaynaklar Tarifeler ekranındaki "Kaynak" sütununda yazar.
+
 Ayrıntılı ilerleme: [`docs/GUNLUK.md`](docs/GUNLUK.md) · Plan: [`docs/PLAN.md`](docs/PLAN.md)
 
 ---

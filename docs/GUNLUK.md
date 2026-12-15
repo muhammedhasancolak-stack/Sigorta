@@ -37,3 +37,9 @@ Projede yapılan her anlamlı adım buraya eklenir (en yeni en altta).
 | 15 Ara | Veritabanı: `Kullanicilar.Eposta` (filtreli benzersiz indeks); mevcut veritabanına veri silmeden uygulandı | `Veritabani/SigortaDB.sql`, `Veritabani/Guncelleme_01_GoogleEposta.sql` |
 | 15 Ara | Gizli Google ayarları ayrı dosyada (`GoogleGiris.config`, .gitignore'da); kurulum rehberi yazıldı | `GoogleGiris.ornek.config`, `docs/GOOGLE_GIRIS.md` |
 | 15 Ara | Test: 13 test geçti (belirteç doğrulama, hesap bağlama, bağlı hesapla giriş); gerçek Google girişi Client ID bekliyor | C# test programı |
+| 15 Ara | `piyasa-degerleri` branch'i açıldı (`gmail-giris` üzerine) | git |
+| 15 Ara | Piyasa değerleri araştırıldı (SEDDK Aralık 2026 trafik tavanları ve basamakları, DASK 2026 birim bedel/binde oranları, kasko oran ve hasarsızlık indirimleri) | Kaynaklar `PrimTarifeleri.Kaynak` sütununda |
+| 15 Ara | Veritabanı: `SigortaTurleri` (genişletilebilir türler, poliçe no ön eki) ve `PrimTarifeleri` (42 değer); `Policeler`'e Il, Basamak, YapiTarzi; risk grubu 1-7 | `Veritabani/SigortaDB.sql` |
+| 15 Ara | Prim hesapları tarifeye bağlandı: Kasko (oran + hasarsızlık kademesi), Trafik (tavan × il × basamak, yeni aşırı yüklenmiş kurucu), Konut (DASK bedeli = teminat, binde oran, 2000 öncesi sürprim) | `Models/Tarife.cs`, `*Police.cs`, `PoliceFabrikasi` |
+| 15 Ara | Poliçe ekranına il, basamak, yapı tarzı; türler ve seçenekler tablolardan doluyor; yönetici için Tarifeler ekranı | `PoliceDetayForm`, `PoliceListeForm`, `Forms/TarifeForm` |
+| 15 Ara | Örnek veriler yeni tarifeyle yeniden hesaplandı (primler = ödemeler); test: 25 test geçti, 10 poliçenin kod primi kayıtlı primle aynı; veritabanı sıfırlandı | `SigortaDB.sql`, C# test programı |

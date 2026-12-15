@@ -36,7 +36,7 @@ namespace SigortaPoliceYonetimi.Forms
 
             YetkileriUygula();
             string kullanici = Oturum.Aktif == null ? "Giriş yapılmadı" : Oturum.Aktif.ToString();
-            lblDurum.Text = "Kullanıcı: " + kullanici + "  |  " + baglanti + "  |  Sürüm 0.5 (Hafta 5)";
+            lblDurum.Text = "Kullanıcı: " + kullanici + "  |  " + baglanti + "  |  Sürüm 0.6";
             if (Oturum.Aktif != null)
                 lblAltBaslik.Text = "Hoş geldiniz, " + Oturum.Aktif.AdSoyad + " · " + Oturum.Aktif.RolAdi;
         }
@@ -51,6 +51,7 @@ namespace SigortaPoliceYonetimi.Forms
             mnuYeniPolice.Visible = acente;
             mnuOdemeler.Visible = acente;
             mnuRaporlar.Visible = yonetici;
+            mnuTarifeler.Visible = yonetici;
             // Poliçe listesi, prim listesi ve hasarlar tüm rollere açık (hasar uzmanı inceleme yapar).
         }
 
@@ -87,6 +88,12 @@ namespace SigortaPoliceYonetimi.Forms
         private void mnuRaporlar_Click(object sender, EventArgs e)
         {
             using (RaporForm frm = new RaporForm())
+                frm.ShowDialog(this);
+        }
+
+        private void mnuTarifeler_Click(object sender, EventArgs e)
+        {
+            using (TarifeForm frm = new TarifeForm())
                 frm.ShowDialog(this);
         }
 

@@ -109,14 +109,12 @@ namespace SigortaPoliceYonetimi.Data
         /// <summary>Türe göre sıradaki poliçe numarası: KSK-2026-0005 gibi.</summary>
         public string YeniPoliceNo(string tur)
         {
-            string onEk;
-            switch (tur)
-            {
-                case "Kasko": onEk = "KSK"; break;
-                case "Trafik": onEk = "TRF"; break;
-                case "Konut": onEk = "KNT"; break;
-                default: throw new ArgumentException("Bilinmeyen poliçe türü: " + tur);
-            }
+            // Ön ek SigortaTurleri tablosundan gelir; yeni tür eklemek için kod değişmez.
+            object onEkDeger = vt.ExecuteScalar("SELECT PoliceOnEki FROM SigortaTurleri WHERE TurKodu = @tur",
+                VeriTabani.Parametre("@tur", tur ?? ""));
+            if (onEkDeger == null || onEkDeger == DBNull.Value)
+                throw new ArgumentException("Bilinmeyen poliçe türü: " + tur);
+            string onEk = onEkDeger.ToString();
 
             string kalip = onEk + "-" + DateTime.Today.Year + "-";
             object son = vt.ExecuteScalar(
@@ -139,11 +137,11 @@ namespace SigortaPoliceYonetimi.Data
                 INSERT INTO Policeler
                     (PoliceNo, MusteriId, KullaniciId, Tur, BaslangicTarihi, BitisTarihi, TeminatTutari, PrimTutari, Durum,
                      Plaka, MarkaModel, ModelYili, AracDegeri, HasarsizlikYili, AracTuru,
-                     KonutAdresi, Metrekare, DepremBolgesi, BinaYasi)
+                     KonutAdresi, Metrekare, DepremBolgesi, BinaYasi, Il, Basamak, YapiTarzi)
                 VALUES
                     (@no, @musteri, @kullanici, @tur, @bas, @bit, @teminat, @prim, @durum,
                      @plaka, @marka, @modelYili, @aracDegeri, @hasarsizlik, @aracTuru,
-                     @adres, @m2, @deprem, @binaYasi);
+                     @adres, @m2, @deprem, @binaYasi, @il, @basamak, @yapi);
                 SELECT CAST(SCOPE_IDENTITY() AS INT);",
                 Parametreler(p).ToArray());
 
@@ -162,7 +160,8 @@ namespace SigortaPoliceYonetimi.Data
                     BaslangicTarihi = @bas, BitisTarihi = @bit, TeminatTutari = @teminat, PrimTutari = @prim, Durum = @durum,
                     Plaka = @plaka, MarkaModel = @marka, ModelYili = @modelYili, AracDegeri = @aracDegeri,
                     HasarsizlikYili = @hasarsizlik, AracTuru = @aracTuru,
-                    KonutAdresi = @adres, Metrekare = @m2, DepremBolgesi = @deprem, BinaYasi = @binaYasi
+                    KonutAdresi = @adres, Metrekare = @m2, DepremBolgesi = @deprem, BinaYasi = @binaYasi,
+                    Il = @il, Basamak = @basamak, YapiTarzi = @yapi
                 WHERE PoliceId = @id", prm.ToArray());
         }
 
@@ -213,6 +212,9 @@ namespace SigortaPoliceYonetimi.Data
             prm.Add(VeriTabani.Parametre("@m2", konut != null ? (object)konut.Metrekare : null));
             prm.Add(VeriTabani.Parametre("@deprem", konut != null ? (object)konut.DepremBolgesi : null));
             prm.Add(VeriTabani.Parametre("@binaYasi", konut != null ? (object)konut.BinaYasi : null));
+            prm.Add(VeriTabani.Parametre("@il", trafik != null ? trafik.Il : null));
+            prm.Add(VeriTabani.Parametre("@basamak", trafik != null ? (object)trafik.Basamak : null));
+            prm.Add(VeriTabani.Parametre("@yapi", konut != null ? konut.YapiTarzi : null));
             return prm;
         }
     }

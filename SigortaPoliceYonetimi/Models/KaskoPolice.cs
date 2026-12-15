@@ -4,13 +4,13 @@ using System.Text.RegularExpressions;
 namespace SigortaPoliceYonetimi.Models
 {
     /// <summary>
-    /// Kasko poliçesi. Prim; araç değeri ve hasarsızlık indirimine göre hesaplanır.
+    /// Kasko poliçesi. Prim; araç değeri × piyasa oranı, hasarsızlık yılına göre indirimli.
+    /// Oran ve indirimler PrimTarifeleri tablosundan okunur (Kasko | TemelOran, Hasarsizlik.N).
     /// </summary>
     public class KaskoPolice : Police
     {
-        public const decimal TemelOran = 0.025m;          // araç değerinin %2,5'i
-        public const decimal YillikHasarsizlikIndirimi = 0.10m;
-        public const decimal EnFazlaIndirim = 0.50m;
+        /// <summary>Tarifede indirimi tanımlı en yüksek hasarsızlık yılı (5 ve üzeri aynı indirimi alır).</summary>
+        public const int EnFazlaHasarsizlikKademesi = 5;
 
         public string Plaka { get; private set; }
         public string MarkaModel { get; private set; }
@@ -46,11 +46,21 @@ namespace SigortaPoliceYonetimi.Models
             TeminatTutari = aracDegeri;      // kaskoda teminat = araç değeri
         }
 
-        /// <summary>Araç değeri × %2,5; her hasarsız yıl için %10 indirim (en fazla %50).</summary>
+        /// <summary>Hasarsızlık indirimi (ör. 3 yıl → 0,50). 0 yıl indirimsizdir.</summary>
+        public decimal HasarsizlikIndirimi
+        {
+            get
+            {
+                if (HasarsizlikYili == 0) return 0m;
+                int kademe = Math.Min(HasarsizlikYili, EnFazlaHasarsizlikKademesi);
+                return Tarife.Deger("Kasko", "Hasarsizlik." + kademe);
+            }
+        }
+
+        /// <summary>Araç değeri × piyasa oranı × (1 − hasarsızlık indirimi).</summary>
         public override Prim PrimHesapla()
         {
-            decimal indirim = Math.Min(HasarsizlikYili * YillikHasarsizlikIndirimi, EnFazlaIndirim);
-            return new Prim(AracDegeri) * TemelOran * (1 - indirim);
+            return new Prim(AracDegeri) * Tarife.Deger("Kasko", "TemelOran") * (1 - HasarsizlikIndirimi);
         }
 
         public override string BilgiYaz()

@@ -29,13 +29,18 @@ namespace SigortaPoliceYonetimi.Models
 
                 case "Trafik":
                     police = new TrafikPolice(no, musteriId, bas, bit,
-                        r["Plaka"].ToString(), r["AracTuru"].ToString(), teminat);
+                        r["Plaka"].ToString(), r["AracTuru"].ToString(), teminat,
+                        r["Il"] == DBNull.Value ? TrafikPolice.VarsayilanIl : r["Il"].ToString(),
+                        r["Basamak"] == DBNull.Value ? TrafikPolice.BaslangicBasamagi : IntDeger(r, "Basamak"));
                     break;
 
                 case "Konut":
-                    police = new KonutPolice(no, musteriId, bas, bit, teminat,
+                    police = new KonutPolice(no, musteriId, bas, bit,
                         r["KonutAdresi"].ToString(), IntDeger(r, "Metrekare"),
-                        IntDeger(r, "DepremBolgesi"), IntDeger(r, "BinaYasi"));
+                        IntDeger(r, "DepremBolgesi"), IntDeger(r, "BinaYasi"),
+                        r["YapiTarzi"] == DBNull.Value ? KonutPolice.VarsayilanYapiTarzi : r["YapiTarzi"].ToString());
+                    // Kayıtlı poliçenin teminatı, düzenlendiği günkü bedeldir; tarife sonradan değişse de korunur.
+                    police.TeminatTutari = teminat;
                     break;
 
                 default:

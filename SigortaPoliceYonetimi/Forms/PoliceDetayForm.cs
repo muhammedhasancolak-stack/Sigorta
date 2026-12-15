@@ -21,8 +21,12 @@ namespace SigortaPoliceYonetimi.Forms
         {
             InitializeComponent();
             Tema.Uygula(this);
-            cmbTur.Items.AddRange(new object[] { "Kasko", "Trafik", "Konut" });
-            cmbAracTuru.Items.AddRange(new object[] { "Otomobil", "Kamyonet", "Motosiklet", "Kamyon" });
+            // Türler SigortaTurleri tablosundan, seçenekler PrimTarifeleri'nden gelir (kodda sabit liste yok).
+            foreach (DataRow r in new TarifeIslemleri().SigortaTurleri().Rows)
+                cmbTur.Items.Add(r["TurKodu"].ToString());
+            cmbAracTuru.Items.AddRange(Tarife.Secenekler("Trafik", "Tavan.").ToArray());
+            cmbIl.Items.AddRange(Tarife.Secenekler("Trafik", "Il.").ToArray());
+            cmbYapiTarzi.Items.AddRange(Tarife.Secenekler("Konut", "BirimBedel.").ToArray());
             cmbDurum.Items.AddRange(new object[] { "Aktif", "Iptal", "SuresiDoldu" });
             nudModelYili.Maximum = DateTime.Today.Year + 1;
             Text = "Yeni Poliçe";
@@ -48,6 +52,8 @@ namespace SigortaPoliceYonetimi.Forms
                     dtpBitis.Value = DateTime.Today.AddYears(1);
                     cmbDurum.SelectedItem = "Aktif";
                     cmbAracTuru.SelectedIndex = 0;
+                    cmbIl.SelectedItem = TrafikPolice.VarsayilanIl;
+                    cmbYapiTarzi.SelectedItem = KonutPolice.VarsayilanYapiTarzi;
                     cmbTur.SelectedIndex = 0;      // TurDegisti olayı poliçe numarasını üretir
                 }
                 else
@@ -92,6 +98,8 @@ namespace SigortaPoliceYonetimi.Forms
             {
                 txtTrafikPlaka.Text = trafik.Plaka;
                 cmbAracTuru.SelectedItem = trafik.AracTuru;
+                cmbIl.SelectedItem = trafik.Il;
+                nudBasamak.Value = trafik.Basamak;
             }
             else if (konut != null)
             {
@@ -99,6 +107,7 @@ namespace SigortaPoliceYonetimi.Forms
                 nudMetrekare.Value = konut.Metrekare;
                 nudDeprem.Value = konut.DepremBolgesi;
                 nudBinaYasi.Value = konut.BinaYasi;
+                cmbYapiTarzi.SelectedItem = konut.YapiTarzi;
             }
 
             PrimiGoster(p);
@@ -111,8 +120,8 @@ namespace SigortaPoliceYonetimi.Forms
             grpTrafik.Visible = tur == "Trafik";
             grpKonut.Visible = tur == "Konut";
 
-            // Kaskoda teminat araç değeridir; ayrıca girilmez.
-            nudTeminat.Enabled = tur != "Kasko";
+            // Kaskoda teminat araç değeri, konutta DASK sigorta bedelidir; yalnızca trafikte girilir.
+            nudTeminat.Enabled = tur == "Trafik";
             if (tur == "Trafik" && policeId == 0) nudTeminat.Value = TrafikPolice.VarsayilanTeminat;
 
             lblPrim.Text = "-";
@@ -149,14 +158,18 @@ namespace SigortaPoliceYonetimi.Forms
                     break;
                 case "Trafik":
                     p = new TrafikPolice(no, musteriId, bas, bit, txtTrafikPlaka.Text,
-                        cmbAracTuru.SelectedItem as string, nudTeminat.Value);
+                        cmbAracTuru.SelectedItem as string, nudTeminat.Value,
+                        cmbIl.SelectedItem as string, (int)nudBasamak.Value);
                     break;
                 case "Konut":
-                    p = new KonutPolice(no, musteriId, bas, bit, nudTeminat.Value, txtKonutAdres.Text,
-                        (int)nudMetrekare.Value, (int)nudDeprem.Value, (int)nudBinaYasi.Value);
+                    p = new KonutPolice(no, musteriId, bas, bit, txtKonutAdres.Text,
+                        (int)nudMetrekare.Value, (int)nudDeprem.Value, (int)nudBinaYasi.Value,
+                        cmbYapiTarzi.SelectedItem as string);
                     break;
-                default:
+                case null:
                     throw new ArgumentException("Lütfen poliçe türünü seçin.");
+                default:
+                    throw new ArgumentException(cmbTur.SelectedItem + " türü tanımlı ancak poliçe sınıfı henüz yazılmadı.");
             }
 
             p.PoliceId = policeId;
@@ -169,6 +182,7 @@ namespace SigortaPoliceYonetimi.Forms
         {
             lblPrim.Text = p.PrimHesapla().ToString();
             txtBilgi.Text = p.BilgiYaz();
+            if (!(p is TrafikPolice)) nudTeminat.Value = p.TeminatTutari;   // hesaplanan teminatı göster
         }
 
         private void btnHesapla_Click(object sender, EventArgs e)
@@ -210,7 +224,7 @@ namespace SigortaPoliceYonetimi.Forms
             }
         }
 
-        private void btnIptal_Click(object sender, EventArgs e)
+        private void btnVazgec_Click(object sender, EventArgs e)
         {
             DialogResult = DialogResult.Cancel;
             Close();

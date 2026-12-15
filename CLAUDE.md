@@ -24,6 +24,7 @@ yöneten sigorta uygulaması. Öğrenci: Muhammet Hasan Ali ÇOLAK · 363425016.
 - SQL her zaman parametreli (`VeriTabani.Parametre(...)`); form içinde SQL yazılmaz, `Data/` sınıfları kullanılır.
 - Doğrulama sınıfın kurucusunda/property'sinde yapılır; formlar hatayı yakalayıp kullanıcıya Türkçe mesaj gösterir.
 - Yeni sigorta türü eklemek kolay olmalı: türe özel kod alt sınıfta kalsın, `switch`'ler tek yerde toplansın.
+- Piyasa değerleri (oran, tavan prim, birim bedel) koda yazılmaz; `PrimTarifeleri` tablosundan `Tarife.Deger(...)` ile okunur.
 - Görünüm kuralları: `docs/DESIGN.md` (renk ve logo geçici, sonradan değişebilir).
 
 ## Çalışma kuralları

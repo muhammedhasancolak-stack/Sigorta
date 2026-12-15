@@ -51,6 +51,10 @@
             this.lblAracTuru = new System.Windows.Forms.Label();
             this.cmbAracTuru = new System.Windows.Forms.ComboBox();
             this.lblTrafikNot = new System.Windows.Forms.Label();
+            this.lblIl = new System.Windows.Forms.Label();
+            this.cmbIl = new System.Windows.Forms.ComboBox();
+            this.lblBasamak = new System.Windows.Forms.Label();
+            this.nudBasamak = new System.Windows.Forms.NumericUpDown();
             this.lblKonutAdres = new System.Windows.Forms.Label();
             this.txtKonutAdres = new System.Windows.Forms.TextBox();
             this.lblMetrekare = new System.Windows.Forms.Label();
@@ -60,12 +64,14 @@
             this.lblBinaYasi = new System.Windows.Forms.Label();
             this.nudBinaYasi = new System.Windows.Forms.NumericUpDown();
             this.lblKonutNot = new System.Windows.Forms.Label();
+            this.lblYapiTarzi = new System.Windows.Forms.Label();
+            this.cmbYapiTarzi = new System.Windows.Forms.ComboBox();
             this.btnHesapla = new System.Windows.Forms.Button();
             this.lblPrimBaslik = new System.Windows.Forms.Label();
             this.lblPrim = new System.Windows.Forms.Label();
             this.txtBilgi = new System.Windows.Forms.TextBox();
             this.btnKaydet = new System.Windows.Forms.Button();
-            this.btnIptal = new System.Windows.Forms.Button();
+            this.btnVazgec = new System.Windows.Forms.Button();
             this.grpGenel.SuspendLayout();
             this.grpKasko.SuspendLayout();
             this.grpTrafik.SuspendLayout();
@@ -77,6 +83,7 @@
             ((System.ComponentModel.ISupportInitialize)(this.nudMetrekare)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.nudDeprem)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.nudBinaYasi)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.nudBasamak)).BeginInit();
             this.SuspendLayout();
             //
             // grpGenel
@@ -244,6 +251,10 @@
             this.grpTrafik.Controls.Add(this.txtTrafikPlaka);
             this.grpTrafik.Controls.Add(this.lblAracTuru);
             this.grpTrafik.Controls.Add(this.cmbAracTuru);
+            this.grpTrafik.Controls.Add(this.lblIl);
+            this.grpTrafik.Controls.Add(this.cmbIl);
+            this.grpTrafik.Controls.Add(this.lblBasamak);
+            this.grpTrafik.Controls.Add(this.nudBasamak);
             this.grpTrafik.Controls.Add(this.lblTrafikNot);
             this.grpTrafik.Location = new System.Drawing.Point(385, 12);
             this.grpTrafik.Size = new System.Drawing.Size(360, 250);
@@ -263,6 +274,8 @@
             this.grpKonut.Controls.Add(this.nudDeprem);
             this.grpKonut.Controls.Add(this.lblBinaYasi);
             this.grpKonut.Controls.Add(this.nudBinaYasi);
+            this.grpKonut.Controls.Add(this.lblYapiTarzi);
+            this.grpKonut.Controls.Add(this.cmbYapiTarzi);
             this.grpKonut.Controls.Add(this.lblKonutNot);
             this.grpKonut.Location = new System.Drawing.Point(385, 12);
             this.grpKonut.Size = new System.Drawing.Size(360, 250);
@@ -404,10 +417,56 @@
             // lblTrafikNot
             //
             this.lblTrafikNot.AutoSize = true;
-            this.lblTrafikNot.Location = new System.Drawing.Point(12, 88);
+            this.lblTrafikNot.Location = new System.Drawing.Point(12, 150);
             this.lblTrafikNot.TabIndex = 34;
-            this.lblTrafikNot.Text = "Prim araç türüne göre sabittir.";
+            this.lblTrafikNot.Text = "Prim = tavan prim × il × basamak katsayısı (SEDDK)";
             this.lblTrafikNot.Name = "lblTrafikNot";
+            //
+            // lblIl
+            //
+            this.lblIl.AutoSize = true;
+            this.lblIl.Location = new System.Drawing.Point(12, 88);
+            this.lblIl.Name = "lblIl";
+            this.lblIl.Text = "İl *";
+            //
+            // cmbIl
+            //
+            this.cmbIl.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmbIl.Location = new System.Drawing.Point(120, 85);
+            this.cmbIl.Name = "cmbIl";
+            this.cmbIl.Size = new System.Drawing.Size(150, 21);
+            this.cmbIl.TabIndex = 50;
+            //
+            // lblBasamak
+            //
+            this.lblBasamak.AutoSize = true;
+            this.lblBasamak.Location = new System.Drawing.Point(12, 118);
+            this.lblBasamak.Name = "lblBasamak";
+            this.lblBasamak.Text = "Basamak (0-8) *";
+            //
+            // nudBasamak
+            //
+            this.nudBasamak.Location = new System.Drawing.Point(120, 115);
+            this.nudBasamak.Maximum = new decimal(new int[] { 8, 0, 0, 0 });
+            this.nudBasamak.Name = "nudBasamak";
+            this.nudBasamak.Size = new System.Drawing.Size(60, 20);
+            this.nudBasamak.TabIndex = 51;
+            this.nudBasamak.Value = new decimal(new int[] { 4, 0, 0, 0 });
+            //
+            // lblYapiTarzi
+            //
+            this.lblYapiTarzi.AutoSize = true;
+            this.lblYapiTarzi.Location = new System.Drawing.Point(12, 178);
+            this.lblYapiTarzi.Name = "lblYapiTarzi";
+            this.lblYapiTarzi.Text = "Yapı tarzı *";
+            //
+            // cmbYapiTarzi
+            //
+            this.cmbYapiTarzi.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmbYapiTarzi.Location = new System.Drawing.Point(120, 175);
+            this.cmbYapiTarzi.Name = "cmbYapiTarzi";
+            this.cmbYapiTarzi.Size = new System.Drawing.Size(120, 21);
+            this.cmbYapiTarzi.TabIndex = 52;
             //
             // lblKonutAdres
             //
@@ -450,14 +509,14 @@
             this.lblDeprem.AutoSize = true;
             this.lblDeprem.Location = new System.Drawing.Point(12, 118);
             this.lblDeprem.TabIndex = 39;
-            this.lblDeprem.Text = "Deprem bölgesi *";
+            this.lblDeprem.Text = "Risk grubu (1-7) *";
             this.lblDeprem.Name = "lblDeprem";
             //
             // nudDeprem
             //
             this.nudDeprem.Location = new System.Drawing.Point(120, 115);
             this.nudDeprem.Size = new System.Drawing.Size(80, 20);
-            this.nudDeprem.Maximum = new decimal(new int[] { 5, 0, 0, 0 });
+            this.nudDeprem.Maximum = new decimal(new int[] { 7, 0, 0, 0 });
             this.nudDeprem.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
             this.nudDeprem.Value = new decimal(new int[] { 3, 0, 0, 0 });
             this.nudDeprem.TabIndex = 40;
@@ -484,9 +543,9 @@
             // lblKonutNot
             //
             this.lblKonutNot.AutoSize = true;
-            this.lblKonutNot.Location = new System.Drawing.Point(12, 178);
+            this.lblKonutNot.Location = new System.Drawing.Point(12, 208);
             this.lblKonutNot.TabIndex = 43;
-            this.lblKonutNot.Text = "1. bölge en riskli; 20+ yaş bina %15 ek";
+            this.lblKonutNot.Text = "DASK: 1. grup en riskli; teminat = m² × birim bedel";
             this.lblKonutNot.Name = "lblKonutNot";
             //
             // btnHesapla
@@ -536,22 +595,22 @@
             this.btnKaydet.Name = "btnKaydet";
             this.btnKaydet.Click += new System.EventHandler(this.btnKaydet_Click);
             //
-            // btnIptal
+            // btnVazgec
             //
-            this.btnIptal.Location = new System.Drawing.Point(645, 385);
-            this.btnIptal.Size = new System.Drawing.Size(100, 30);
-            this.btnIptal.TabIndex = 49;
-            this.btnIptal.Text = "İptal";
-            this.btnIptal.UseVisualStyleBackColor = true;
-            this.btnIptal.Name = "btnIptal";
-            this.btnIptal.Click += new System.EventHandler(this.btnIptal_Click);
+            this.btnVazgec.Location = new System.Drawing.Point(645, 385);
+            this.btnVazgec.Size = new System.Drawing.Size(100, 30);
+            this.btnVazgec.TabIndex = 49;
+            this.btnVazgec.Text = "İptal";
+            this.btnVazgec.UseVisualStyleBackColor = true;
+            this.btnVazgec.Name = "btnVazgec";
+            this.btnVazgec.Click += new System.EventHandler(this.btnVazgec_Click);
             //
             // PoliceDetayForm
             //
             this.AcceptButton = this.btnKaydet;
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.CancelButton = this.btnIptal;
+            this.CancelButton = this.btnVazgec;
             this.ClientSize = new System.Drawing.Size(760, 430);
             this.Controls.Add(this.grpGenel);
             this.Controls.Add(this.grpKasko);
@@ -562,7 +621,7 @@
             this.Controls.Add(this.lblPrim);
             this.Controls.Add(this.txtBilgi);
             this.Controls.Add(this.btnKaydet);
-            this.Controls.Add(this.btnIptal);
+            this.Controls.Add(this.btnVazgec);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;
             this.MaximizeBox = false;
             this.MinimizeBox = false;
@@ -585,6 +644,7 @@
             ((System.ComponentModel.ISupportInitialize)(this.nudMetrekare)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.nudDeprem)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.nudBinaYasi)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.nudBasamak)).EndInit();
             this.ResumeLayout(false);
             this.PerformLayout();
 
@@ -626,6 +686,12 @@
         private System.Windows.Forms.Label lblAracTuru;
         private System.Windows.Forms.ComboBox cmbAracTuru;
         private System.Windows.Forms.Label lblTrafikNot;
+        private System.Windows.Forms.Label lblIl;
+        private System.Windows.Forms.ComboBox cmbIl;
+        private System.Windows.Forms.Label lblBasamak;
+        private System.Windows.Forms.NumericUpDown nudBasamak;
+        private System.Windows.Forms.Label lblYapiTarzi;
+        private System.Windows.Forms.ComboBox cmbYapiTarzi;
         private System.Windows.Forms.Label lblKonutAdres;
         private System.Windows.Forms.TextBox txtKonutAdres;
         private System.Windows.Forms.Label lblMetrekare;
@@ -640,6 +706,6 @@
         private System.Windows.Forms.Label lblPrim;
         private System.Windows.Forms.TextBox txtBilgi;
         private System.Windows.Forms.Button btnKaydet;
-        private System.Windows.Forms.Button btnIptal;
+        private System.Windows.Forms.Button btnVazgec;
     }
 }

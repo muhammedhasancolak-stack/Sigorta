@@ -88,6 +88,14 @@
     <Compile Include="Data\HasarIslemleri.cs" />
     <Compile Include="Data\RaporIslemleri.cs" />
     <Compile Include="Data\GoogleGiris.cs" />
+    <Compile Include="Data\TarifeIslemleri.cs" />
+    <Compile Include="Models\Tarife.cs" />
+    <Compile Include="Forms\TarifeForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\TarifeForm.Designer.cs">
+      <DependentUpon>TarifeForm.cs</DependentUpon>
+    </Compile>
     <Compile Include="Forms\RaporForm.cs">
       <SubType>Form</SubType>
     </Compile>

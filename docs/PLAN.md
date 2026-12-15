@@ -23,7 +23,7 @@ Hocanın 6 haftalık planı: [`hoca/proje-plani.md`](hoca/proje-plani.md). Hafta
 - [x] Hasar tutarı ile teminat karşılaştırması `<` / `>` ile (`HasarKarsilanirMi`)
 - [x] Poliçe kapanırken `IDisposable` / yıkıcı ile log yaz (`LogYazici`, `PoliceIslemleri.IptalEt`)
 - [x] Hasar bildirimi ve onay/red ekranı (`HasarListeForm`, `HasarDetayForm`)
-- [ ] Sigorta türleri genişletilebilir yapı (yeni tür eklemek tek yerden)
+- [x] Sigorta türleri genişletilebilir yapı (`SigortaTurleri` ve `PrimTarifeleri` tabloları)
 
 ### Hafta 5 – İş kuralları ve raporlar
 - [x] Giriş ekranı ve rol bazlı menü (turkuaz tema da uygulandı)
@@ -44,11 +44,11 @@ Hocanın 6 haftalık planı: [`hoca/proje-plani.md`](hoca/proje-plani.md). Hafta
 
 ## Teslimden sonra (sırasıyla)
 1. Yapay zeka özelliği (hoca 1 tane istiyor): hasar fotoğrafı ön analizi; veritabanında alanları hazır (`Hasarlar.Yz*`). Başka bir YZ fikri de olabilir.
-2. Gmail ile giriş
+2. ~~Gmail ile giriş~~ ✅ kod hazır (`gmail-giris`), Google Cloud Client ID bekliyor
 3. Parmak izi ile giriş
 4. Ayrı admin paneli
 5. Hasar uzmanının sahada telefon kullanması
-6. Gerçek piyasa prim değerleri
+6. ~~Gerçek piyasa prim değerleri~~ ✅ (`piyasa-degerleri`, Aralık 2026 tarifesi)
 7. Yeni sigorta türleri (sağlık, DASK, seyahat...)
 8. Web ve mobil sürüm, herkese açık yayın
 

@@ -41,6 +41,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.mnuHasarlar = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuOdemeler = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuRaporlar = new System.Windows.Forms.ToolStripMenuItem();
+            this.mnuTarifeler = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuYardim = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuHakkinda = new System.Windows.Forms.ToolStripMenuItem();
             this.statusStrip1 = new System.Windows.Forms.StatusStrip();
@@ -60,6 +61,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.mnuHasarlar,
             this.mnuOdemeler,
             this.mnuRaporlar,
+            this.mnuTarifeler,
             this.mnuYardim});
             this.menuStrip1.Location = new System.Drawing.Point(0, 0);
             this.menuStrip1.Name = "menuStrip1";
@@ -163,6 +165,13 @@ namespace SigortaPoliceYonetimi.Forms
             this.mnuRaporlar.Text = "&Raporlar";
             this.mnuRaporlar.Click += new System.EventHandler(this.mnuRaporlar_Click);
             //
+            // mnuTarifeler
+            //
+            this.mnuTarifeler.Name = "mnuTarifeler";
+            this.mnuTarifeler.Size = new System.Drawing.Size(70, 20);
+            this.mnuTarifeler.Text = "&Tarifeler";
+            this.mnuTarifeler.Click += new System.EventHandler(this.mnuTarifeler_Click);
+            //
             // mnuYardim
             //
             this.mnuYardim.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
@@ -257,6 +266,7 @@ namespace SigortaPoliceYonetimi.Forms
         private System.Windows.Forms.ToolStripMenuItem mnuHasarlar;
         private System.Windows.Forms.ToolStripMenuItem mnuOdemeler;
         private System.Windows.Forms.ToolStripMenuItem mnuRaporlar;
+        private System.Windows.Forms.ToolStripMenuItem mnuTarifeler;
         private System.Windows.Forms.ToolStripMenuItem mnuYardim;
         private System.Windows.Forms.ToolStripMenuItem mnuHakkinda;
         private System.Windows.Forms.StatusStrip statusStrip1;

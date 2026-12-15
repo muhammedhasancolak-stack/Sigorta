@@ -14,7 +14,9 @@ namespace SigortaPoliceYonetimi.Forms
         {
             InitializeComponent();
             Tema.Uygula(this);
-            cmbTur.Items.AddRange(new object[] { "Tümü", "Kasko", "Trafik", "Konut" });
+            cmbTur.Items.Add("Tümü");
+            foreach (System.Data.DataRow r in new TarifeIslemleri().SigortaTurleri().Rows)
+                cmbTur.Items.Add(r["TurKodu"].ToString());   // türler tablodan gelir
             cmbTur.SelectedIndex = 0;
 
             // Hasar uzmanı poliçeleri yalnızca görüntüler.

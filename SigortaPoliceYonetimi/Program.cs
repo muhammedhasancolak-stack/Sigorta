@@ -17,6 +17,9 @@ namespace SigortaPoliceYonetimi
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
+            // Prim hesabı piyasa değerlerini veritabanındaki PrimTarifeleri tablosundan okur.
+            Models.Tarife.Yukleyici = () => new TarifeIslemleri().Hepsi();
+
             while (true)
             {
                 using (GirisForm giris = new GirisForm())
