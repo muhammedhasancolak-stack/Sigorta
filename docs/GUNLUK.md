@@ -47,3 +47,8 @@ Projede yapılan her anlamlı adım buraya eklenir (en yeni en altta).
 | 15 Ara | Masaüstü kısayolunun sürümü yeni veritabanı yapısıyla uyumlu olacak şekilde yeniden derlendi (Sürüm 0.6) | `Masaüstü\Sigorta360\` |
 | 15 Ara | Google Cloud kurulumu (tarayıcıdan birlikte): `sigorta360` projesi, OAuth onay ekranı (harici, test modu, test kullanıcısı eklendi), masaüstü Client ID; bilgiler `GoogleGiris.config`'te (git dışı) | Google Cloud Console |
 | 15 Ara | Gerçek Google ile giriş denendi: bağlı olmayan hesap reddedildi, Dosya → "Google Hesabımı Bağla" sonrası şifresiz giriş çalıştı | Masaüstü sürümü |
+| 15 Ara | Google ile giriş `v2`'de GitHub'a gönderildi; `telefon` branch'i açıldı | git |
+| 15 Ara | Veritabanı: `QrOturumlari` (tek kullanımlık QR anahtarları), `HasarFotograflari.Veri` (fotoğraf veritabanında), `Hasarlar.BildirimKaynagi` | `Veritabani/SigortaDB.sql` |
+| 15 Ara | Telefon sunucusu (ASP.NET Core, .NET 10): müşterinin hasar bildirimi (TC + poliçe no, kamera), QR giriş onayı, QR ile fotoğraf ekleme; QRCoder ile QR üretimi | `SigortaPoliceYonetimi.Mobil/` |
+| 15 Ara | Masaüstü: QR penceresi (giriş / fotoğraf / hasar bildirimi), giriş ekranına "Telefonla QR ile giriş", hasar ekranlarına telefon düğmeleri; sunucu kapalıysa otomatik başlatma | `Forms/QrForm`, `Data/QrIslemleri.cs`, `Data/MobilBaglanti.cs` |
+| 15 Ara | Test: 19 uçtan uca test geçti (QR onay/tek kullanım/süre/iptal, telefondan fotoğraf, hatalı dosya ve TC); telefon sayfaları mobil görünümde kontrol edildi; masaüstü kısayolu ve Mobil sunucusu yayınlandı | C# test programı, curl |

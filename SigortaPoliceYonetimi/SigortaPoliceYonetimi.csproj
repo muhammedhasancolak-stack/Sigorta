@@ -89,6 +89,14 @@
     <Compile Include="Data\RaporIslemleri.cs" />
     <Compile Include="Data\GoogleGiris.cs" />
     <Compile Include="Data\TarifeIslemleri.cs" />
+    <Compile Include="Data\MobilBaglanti.cs" />
+    <Compile Include="Data\QrIslemleri.cs" />
+    <Compile Include="Forms\QrForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\QrForm.Designer.cs">
+      <DependentUpon>QrForm.cs</DependentUpon>
+    </Compile>
     <Compile Include="Models\Tarife.cs" />
     <Compile Include="Forms\TarifeForm.cs">
       <SubType>Form</SubType>

@@ -33,8 +33,8 @@ Hocanın 6 haftalık planı: [`hoca/proje-plani.md`](hoca/proje-plani.md). Hafta
 - [x] Doğrulama: bitiş tarihi başlangıçtan önce olamaz, geçersiz TC
 
 ### Telefon bağlantısı (MVP)
-- [ ] QR ile giriş
-- [ ] Müşteri telefondan hasar bildirir, kaza fotoğrafı yükler; masaüstü hasar ekranında görünür
+- [x] QR ile giriş (`QrForm`, telefonda `/q/{token}`)
+- [x] Müşteri telefondan hasar bildirir, kaza fotoğrafı yükler; masaüstü hasar ekranında görünür (+ mevcut hasara telefondan fotoğraf)
 
 ### Hafta 6 – Test, rapor ve sunum
 - [ ] 20 maddelik test senaryosu

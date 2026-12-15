@@ -27,6 +27,7 @@ namespace SigortaPoliceYonetimi.Data
                        CASE h.Durum WHEN N'Onaylandi' THEN N'Onaylandı' ELSE h.Durum END AS [Durum],
                        u.AdSoyad AS [Uzman],
                        (SELECT COUNT(*) FROM HasarFotograflari f WHERE f.HasarId = h.HasarId) AS [Fotoğraf],
+                       CASE h.BildirimKaynagi WHEN N'Telefon' THEN N'Telefon' ELSE N'Masaüstü' END AS [Kaynak],
                        h.Aciklama AS [Açıklama]
                 FROM   Hasarlar h
                 JOIN   Policeler p   ON p.PoliceId = h.PoliceId
@@ -128,9 +129,18 @@ namespace SigortaPoliceYonetimi.Data
         public DataTable Fotograflar(int hasarId)
         {
             return vt.ExecuteQuery(@"
-                SELECT FotografId, DosyaYolu, Kaynak, YuklemeTarihi
+                SELECT FotografId, DosyaYolu, Kaynak, YuklemeTarihi,
+                       CAST(CASE WHEN Veri IS NULL THEN 0 ELSE 1 END AS BIT) AS VeriVar
                 FROM   HasarFotograflari WHERE HasarId = @id ORDER BY YuklemeTarihi",
                 VeriTabani.Parametre("@id", hasarId));
+        }
+
+        /// <summary>Telefondan gelen fotoğrafın kendisi (veritabanında saklanır); yoksa null.</summary>
+        public byte[] FotografVerisi(int fotografId)
+        {
+            object v = vt.ExecuteScalar("SELECT Veri FROM HasarFotograflari WHERE FotografId = @id",
+                VeriTabani.Parametre("@id", fotografId));
+            return v == null || v == DBNull.Value ? null : (byte[])v;
         }
 
         /// <summary>Bilgisayardaki bir fotoğrafı Fotograflar klasörüne kopyalar ve hasara bağlar.</summary>

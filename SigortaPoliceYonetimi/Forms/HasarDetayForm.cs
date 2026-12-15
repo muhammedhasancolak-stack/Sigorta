@@ -202,8 +202,8 @@ namespace SigortaPoliceYonetimi.Forms
             DataTable t = islemler.Fotograflar(hasarId);
             lstFotograflar.Items.Clear();
             foreach (DataRow r in t.Rows)
-                lstFotograflar.Items.Add(new FotografOgesi(r["DosyaYolu"].ToString(), r["Kaynak"].ToString(),
-                    Convert.ToDateTime(r["YuklemeTarihi"])));
+                lstFotograflar.Items.Add(new FotografOgesi(Convert.ToInt32(r["FotografId"]), r["DosyaYolu"].ToString(),
+                    r["Kaynak"].ToString(), Convert.ToDateTime(r["YuklemeTarihi"]), Convert.ToBoolean(r["VeriVar"])));
 
             if (lstFotograflar.Items.Count > 0) lstFotograflar.SelectedIndex = 0;
             else OnizlemeGoster(null);
@@ -223,13 +223,33 @@ namespace SigortaPoliceYonetimi.Forms
             }
             if (oge == null) return;
 
-            string tamYol = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, oge.DosyaYolu);
-            if (!File.Exists(tamYol)) return;   // örnek verideki dosyalar diskte yok
+            // Telefondan gelen fotoğraf veritabanında, masaüstünden eklenen dosya olarak durur.
+            byte[] veri = oge.VeriVar ? islemler.FotografVerisi(oge.FotografId) : null;
+            if (veri == null)
+            {
+                string tamYol = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, oge.DosyaYolu);
+                if (!File.Exists(tamYol)) return;   // örnek verideki dosyalar diskte yok
+                veri = File.ReadAllBytes(tamYol);   // dosyayı kilitlememek için belleğe alınır
+            }
 
-            // Dosyayı kilitlememek için önce belleğe kopyalanır.
-            using (FileStream fs = new FileStream(tamYol, FileMode.Open, FileAccess.Read))
-            using (Image gecici = Image.FromStream(fs))
-                picOnizleme.Image = new Bitmap(gecici);
+            try
+            {
+                using (MemoryStream ms = new MemoryStream(veri))
+                using (Image gecici = Image.FromStream(ms))
+                    picOnizleme.Image = new Bitmap(gecici);
+            }
+            catch (ArgumentException)
+            {
+                // Windows'un açamadığı biçim (ör. HEIC): önizleme gösterilmez
+            }
+        }
+
+        /// <summary>QR kod gösterilir; telefondan çekilen fotoğraflar bu hasara eklenir.</summary>
+        private void btnTelefonFoto_Click(object sender, EventArgs e)
+        {
+            int gelen = QrForm.FotografIcin(this, hasarId);
+            FotograflariYukle();
+            if (gelen > 0) lstFotograflar.SelectedIndex = lstFotograflar.Items.Count - 1;
         }
 
         private void btnFotoEkle_Click(object sender, EventArgs e)
@@ -302,15 +322,19 @@ namespace SigortaPoliceYonetimi.Forms
         /// <summary>Fotoğraf listesinde görünen öğe.</summary>
         private class FotografOgesi
         {
+            public int FotografId { get; private set; }
             public string DosyaYolu { get; private set; }
+            public bool VeriVar { get; private set; }
             private readonly string kaynak;
             private readonly DateTime tarih;
 
-            public FotografOgesi(string dosyaYolu, string kaynak, DateTime tarih)
+            public FotografOgesi(int fotografId, string dosyaYolu, string kaynak, DateTime tarih, bool veriVar)
             {
+                FotografId = fotografId;
                 DosyaYolu = dosyaYolu;
                 this.kaynak = kaynak;
                 this.tarih = tarih;
+                VeriVar = veriVar;
             }
 
             public override string ToString()

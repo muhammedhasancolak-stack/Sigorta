@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0B6B5D">
+  <title>Hasar bildir – Sigorta360</title>
+  <link rel="stylesheet" href="/stil.css">
+</head>
+<body>
+  <header><div class="logo">Sigorta<span>360</span></div><p>Hasar bildirimi</p></header>
+  <main>
+    <!-- 1. adım: poliçe doğrulama -->
+    <form class="kart" id="adim1">
+      <div class="adim">Adım 1 / 2</div>
+      <h2>Poliçenizi doğrulayın</h2>
+      <label for="tc">TC kimlik numarası</label>
+      <input id="tc" name="tc" inputmode="numeric" maxlength="11" autocomplete="off" placeholder="11 haneli" required>
+      <label for="policeNo">Poliçe numarası</label>
+      <input id="policeNo" name="policeNo" autocapitalize="characters" placeholder="KSK-2026-0001" required>
+      <div class="hata" id="hata1"></div>
+      <button type="submit">Devam et</button>
+    </form>
+
+    <!-- 2. adım: hasar bilgileri ve fotoğraflar -->
+    <form class="kart gizli" id="adim2">
+      <div class="adim">Adım 2 / 2</div>
+      <h2>Hasarı anlatın</h2>
+      <div class="bilgi" id="policeBilgi"></div>
+      <label for="tarih">Hasar tarihi</label>
+      <input id="tarih" type="date" required>
+      <label for="talep">Tahmini hasar tutarı (TL)</label>
+      <input id="talep" type="number" inputmode="decimal" min="1" step="0.01" placeholder="25000" required>
+      <label for="aciklama">Ne oldu?</label>
+      <textarea id="aciklama" maxlength="500" placeholder="Kavşakta arkadan çarpıldı, arka tampon hasarlı." required></textarea>
+      <label>Hasar fotoğrafları</label>
+      <label class="foto-sec">
+        📷 Fotoğraf çek veya seç
+        <input id="foto" type="file" accept="image/*" capture="environment" multiple>
+      </label>
+      <div class="onizleme" id="onizleme"></div>
+      <div class="hata" id="hata2"></div>
+      <button type="submit" id="gonderBtn">Hasarı bildir</button>
+      <button type="button" class="ikincil" id="geriBtn">Geri</button>
+    </form>
+
+    <!-- 3. tamamlandı -->
+    <div class="kart basari gizli" id="tamam">
+      <div class="tik">✓</div>
+      <h2>Hasar bildiriminiz alındı</h2>
+      <p id="tamamMetin"></p>
+      <a class="dugme ikincil" href="/hasar">Yeni bildirim</a>
+    </div>
+  </main>
+  <footer>Bilgileriniz yalnızca hasar dosyanız için kullanılır.</footer>
+
+  <script src="/ortak.js"></script>
+  <script>
+    const fotograflar = [];
+    let police = null;
+    fotografSecici($("#foto"), $("#onizleme"), fotograflar);
+
+    $("#adim1").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("#hata1").textContent = "";
+      const tc = $("#tc").value.trim();
+      if (!/^[1-9]\d{10}$/.test(tc)) { $("#hata1").textContent = "TC kimlik numarası 11 haneli olmalı."; return; }
+      const f = new FormData();
+      f.append("tc", tc);
+      f.append("policeNo", $("#policeNo").value.trim());
+      try {
+        police = await gonder("/api/hasar/dogrula", f);
+        if (!police.gecerli) { $("#hata1").textContent = "Bu poliçe aktif değil veya süresi dolmuş; hasar bildirilemez."; return; }
+        const b = $("#policeBilgi");
+        b.replaceChildren();
+        const satir = (etiket, deger) => { const d = document.createElement("div"); const k = document.createElement("b");
+          k.textContent = etiket + ": "; d.append(k, deger); b.appendChild(d); };
+        satir("Poliçe", police.policeNo + " (" + police.tur + ")");
+        satir("Sigortalı", police.musteri);
+        satir("Süre", police.sure);
+        satir("Teminat", police.teminat);
+        const bugun = new Date().toISOString().slice(0, 10);
+        $("#tarih").min = police.baslangic;
+        $("#tarih").max = bugun < police.bitis ? bugun : police.bitis;
+        $("#tarih").value = $("#tarih").max;
+        $("#adim1").classList.add("gizli");
+        $("#adim2").classList.remove("gizli");
+      } catch (hata) { $("#hata1").textContent = hata.message; }
+    });
+
+    $("#geriBtn").addEventListener("click", () => {
+      $("#adim2").classList.add("gizli");
+      $("#adim1").classList.remove("gizli");
+    });
+
+    $("#adim2").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("#hata2").textContent = "";
+      const aciklama = $("#aciklama").value.trim();
+      if (aciklama.length < 10) { $("#hata2").textContent = "Hasarı en az 10 karakterle anlatın."; return; }
+      if (fotograflar.length === 0) { $("#hata2").textContent = "En az bir fotoğraf ekleyin."; return; }
+      const tutar = $("#talep").valueAsNumber;
+      if (!(tutar > 0)) { $("#hata2").textContent = "Tahmini tutarı girin."; return; }
+
+      const f = new FormData();
+      f.append("tc", $("#tc").value.trim());
+      f.append("policeNo", police.policeNo);
+      f.append("tarih", $("#tarih").value);
+      f.append("talep", String(tutar));
+      f.append("aciklama", aciklama);
+      fotograflar.forEach((d) => f.append("fotograflar", d));
+
+      const btn = $("#gonderBtn");
+      btn.disabled = true; btn.textContent = "Gönderiliyor…";
+      try {
+        const s = await gonder("/api/hasar", f);
+        $("#tamamMetin").textContent = "Hasar numaranız #" + s.hasarId + ". " + fotograflar.length +
+          " fotoğraf eklendi. Hasar uzmanımız inceleyip sizinle iletişime geçecek.";
+        $("#adim2").classList.add("gizli");
+        $("#tamam").classList.remove("gizli");
+      } catch (hata) {
+        $("#hata2").textContent = hata.message;
+      } finally { btn.disabled = false; btn.textContent = "Hasarı bildir"; }
+    });
+  </script>
+</body>
+</html>

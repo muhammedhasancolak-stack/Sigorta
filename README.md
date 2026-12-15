@@ -150,13 +150,25 @@ Ayrıntılı ilerleme: [`docs/GUNLUK.md`](docs/GUNLUK.md) · Plan: [`docs/PLAN.m
 
 ---
 
-## 🤖 Yapay Zeka ve 📱 Telefon Özellikleri (sıradaki adım)
+## 📱 Telefon Bağlantısı (v2)
+
+Telefon sayfaları ayrı bir ASP.NET Core projesidir (`SigortaPoliceYonetimi.Mobil`, .NET 10). Bilgisayarda 5080 portunda
+çalışır; aynı Wi-Fi'daki telefon kamerasıyla QR okutarak açar. Masaüstü uygulamasıyla aynı `SigortaDB`'yi kullanır.
+
+| Özellik | Nasıl? | Nerede? |
+|---|---|---|
+| **QR ile giriş** (WhatsApp Web gibi) | Giriş ekranı → "Telefonla QR ile giriş"; telefonda kullanıcı bilgileriyle onaylanınca masaüstü oturumu açılır. Kod 2 dk geçerli, tek kullanımlık | `Forms/QrForm`, `Data/QrIslemleri.cs`, `wwwroot/qgiris.html` |
+| **Müşterinin telefondan hasar bildirimi** | Hasarlar → "Telefonla Bildir (QR)"; müşteri TC + poliçe no ile doğrular, kameradan fotoğraf çeker, bildirir | `wwwroot/hasar.html`, `Mobil/Veri.cs` |
+| **Hasara telefondan fotoğraf** | Hasar detayı → "Telefondan (QR)"; çekilen fotoğraflar o hasara anında eklenir | `wwwroot/foto.html` |
+
+Fotoğraflar veritabanında (`HasarFotograflari.Veri`) saklanır. Telefon sunucusu kapalıysa masaüstü uygulaması
+`Mobil\SigortaPoliceYonetimi.Mobil.exe`'yi kendisi başlatır (kısayol sürümünde).
+
+## 🤖 Yapay Zeka (sıradaki adım)
 
 | Özellik | Açıklama |
 |---|---|
-| **Telefondan hasar fotoğrafı** | Uygulama bir QR kod gösterir; telefonla okutulunca açılan sayfada kamera ile fotoğraf çekilip doğrudan ilgili hasar kaydına yüklenir. |
-| **Yapay zeka hasar analizi** | Fotoğraftan hasar türü, şiddeti (Hafif / Orta / Ağır) ve tahmini tutar önerilir; hasar uzmanı son kararı verir. |
-| **Yapay zeka poliçe önerisi** | Müşteri bilgilerine göre uygun poliçe ve teminat önerisi. |
+| **Yapay zeka hasar analizi** | Fotoğraftan hasar türü, şiddeti (Hafif / Orta / Ağır) ve tahmini tutar önerilir; hasar uzmanı son kararı verir. Veritabanı alanları hazır (`Hasarlar.Yz*`). |
 
 ---
 

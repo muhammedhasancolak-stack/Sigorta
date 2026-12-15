@@ -79,6 +79,13 @@ namespace SigortaPoliceYonetimi.Forms
             }
         }
 
+        /// <summary>Müşterinin telefondan hasar bildireceği sayfanın QR kodu; kapanınca liste yenilenir.</summary>
+        private void btnTelefon_Click(object sender, EventArgs e)
+        {
+            QrForm.HasarBildirimIcin(this);
+            Listele();
+        }
+
         private void btnIncele_Click(object sender, EventArgs e)
         {
             if (dgvHasarlar.CurrentRow == null)

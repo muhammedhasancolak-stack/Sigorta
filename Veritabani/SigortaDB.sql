@@ -21,6 +21,7 @@ GO
 
 /* ---------- Varsa eski tabloları sil (FK sırasına göre) ---------- */
 IF OBJECT_ID(N'dbo.vw_PoliceListesi', N'V') IS NOT NULL DROP VIEW dbo.vw_PoliceListesi;
+IF OBJECT_ID(N'dbo.QrOturumlari',      N'U') IS NOT NULL DROP TABLE dbo.QrOturumlari;
 IF OBJECT_ID(N'dbo.Loglar',            N'U') IS NOT NULL DROP TABLE dbo.Loglar;
 IF OBJECT_ID(N'dbo.HasarFotograflari', N'U') IS NOT NULL DROP TABLE dbo.HasarFotograflari;
 IF OBJECT_ID(N'dbo.Hasarlar',          N'U') IS NOT NULL DROP TABLE dbo.Hasarlar;
@@ -238,10 +239,12 @@ CREATE TABLE dbo.Hasarlar
     YzSiddet        NVARCHAR(10)  NULL,
     YzTahminiTutar  DECIMAL(12,2) NULL,
     KararNotu       NVARCHAR(500) NULL,
+    BildirimKaynagi NVARCHAR(10)  NOT NULL CONSTRAINT DF_Hasarlar_Kaynak DEFAULT (N'Masaustu'),  -- Masaustu / Telefon
 
     CONSTRAINT FK_Hasarlar_Policeler    FOREIGN KEY (PoliceId) REFERENCES dbo.Policeler(PoliceId),
     CONSTRAINT FK_Hasarlar_Kullanicilar FOREIGN KEY (UzmanId)  REFERENCES dbo.Kullanicilar(KullaniciId),
 
+    CONSTRAINT CK_Hasarlar_Kaynak CHECK (BildirimKaynagi IN (N'Masaustu', N'Telefon')),
     CONSTRAINT CK_Hasarlar_Durum  CHECK (Durum IN (N'Beklemede', N'Onaylandi', N'Reddedildi')),
     CONSTRAINT CK_Hasarlar_Siddet CHECK (YzSiddet IS NULL OR YzSiddet IN (N'Hafif', N'Orta', N'Agir')),
     CONSTRAINT CK_Hasarlar_Tutar  CHECK (TalepTutari > 0 AND (OnaylananTutar IS NULL OR OnaylananTutar >= 0))
@@ -258,10 +261,32 @@ CREATE TABLE dbo.HasarFotograflari
     DosyaYolu      NVARCHAR(260) NOT NULL,
     Kaynak         NVARCHAR(10)  NOT NULL CONSTRAINT DF_HasarFotograflari_Kaynak DEFAULT (N'Telefon'),
     YuklemeTarihi  DATETIME      NOT NULL CONSTRAINT DF_HasarFotograflari_Tarih DEFAULT (GETDATE()),
+    Veri           VARBINARY(MAX) NULL,               -- telefondan gelen fotoğrafın kendisi (masaüstü ve telefon aynı veriyi görür)
 
     CONSTRAINT FK_HasarFotograflari_Hasarlar FOREIGN KEY (HasarId)
         REFERENCES dbo.Hasarlar(HasarId) ON DELETE CASCADE,
     CONSTRAINT CK_HasarFotograflari_Kaynak CHECK (Kaynak IN (N'Telefon', N'Masaustu'))
+);
+GO
+
+/* =====================================================================
+   5a) QR OTURUMLARI  – telefonla QR okutarak giriş ve fotoğraf yükleme
+   Amac: Giris (masaüstü oturumunu telefondan onayla) / Fotograf (hasara telefondan fotoğraf ekle)
+   ===================================================================== */
+CREATE TABLE dbo.QrOturumlari
+(
+    Token          CHAR(32)      NOT NULL CONSTRAINT PK_QrOturumlari PRIMARY KEY,
+    Amac           NVARCHAR(10)  NOT NULL,
+    Durum          NVARCHAR(12)  NOT NULL CONSTRAINT DF_QrOturumlari_Durum DEFAULT (N'Bekliyor'),
+    KullaniciId    INT           NULL,               -- girişi onaylayan kullanıcı
+    HasarId        INT           NULL,               -- fotoğraf eklenecek hasar
+    OlusturmaTarihi DATETIME     NOT NULL CONSTRAINT DF_QrOturumlari_Tarih DEFAULT (GETDATE()),
+    SonGecerlilik  DATETIME      NOT NULL,
+
+    CONSTRAINT FK_QrOturumlari_Kullanicilar FOREIGN KEY (KullaniciId) REFERENCES dbo.Kullanicilar(KullaniciId),
+    CONSTRAINT FK_QrOturumlari_Hasarlar     FOREIGN KEY (HasarId)     REFERENCES dbo.Hasarlar(HasarId) ON DELETE CASCADE,
+    CONSTRAINT CK_QrOturumlari_Amac  CHECK (Amac IN (N'Giris', N'Fotograf')),
+    CONSTRAINT CK_QrOturumlari_Durum CHECK (Durum IN (N'Bekliyor', N'Onaylandi', N'Kullanildi', N'Iptal'))
 );
 GO
 

@@ -38,6 +38,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.picOnizleme = new System.Windows.Forms.PictureBox();
             this.btnFotoEkle = new System.Windows.Forms.Button();
             this.lblFotoBilgi = new System.Windows.Forms.Label();
+            this.btnTelefonFoto = new System.Windows.Forms.Button();
             this.grpKarar = new System.Windows.Forms.GroupBox();
             this.lblYz = new System.Windows.Forms.Label();
             this.lblOnaylanan = new System.Windows.Forms.Label();
@@ -182,6 +183,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.grpFotograf.Controls.Add(this.lstFotograflar);
             this.grpFotograf.Controls.Add(this.picOnizleme);
             this.grpFotograf.Controls.Add(this.btnFotoEkle);
+            this.grpFotograf.Controls.Add(this.btnTelefonFoto);
             this.grpFotograf.Controls.Add(this.lblFotoBilgi);
             this.grpFotograf.Location = new System.Drawing.Point(12, 248);
             this.grpFotograf.Name = "grpFotograf";
@@ -222,11 +224,21 @@ namespace SigortaPoliceYonetimi.Forms
             //
             // lblFotoBilgi
             //
-            this.lblFotoBilgi.Location = new System.Drawing.Point(510, 60);
+            this.lblFotoBilgi.Location = new System.Drawing.Point(510, 98);
             this.lblFotoBilgi.Name = "lblFotoBilgi";
-            this.lblFotoBilgi.Size = new System.Drawing.Size(116, 72);
+            this.lblFotoBilgi.Size = new System.Drawing.Size(116, 40);
             this.lblFotoBilgi.TabIndex = 3;
-            this.lblFotoBilgi.Text = "Telefondan QR ile yükleme bir sonraki aşamada eklenecek.";
+            this.lblFotoBilgi.Text = "Telefonla QR okutup fotoğraf çekin.";
+            //
+            // btnTelefonFoto
+            //
+            this.btnTelefonFoto.Location = new System.Drawing.Point(510, 60);
+            this.btnTelefonFoto.Name = "btnTelefonFoto";
+            this.btnTelefonFoto.Size = new System.Drawing.Size(110, 30);
+            this.btnTelefonFoto.TabIndex = 4;
+            this.btnTelefonFoto.Text = "Telefondan (QR)";
+            this.btnTelefonFoto.UseVisualStyleBackColor = true;
+            this.btnTelefonFoto.Click += new System.EventHandler(this.btnTelefonFoto_Click);
             //
             // grpKarar
             //
@@ -376,6 +388,7 @@ namespace SigortaPoliceYonetimi.Forms
         private System.Windows.Forms.PictureBox picOnizleme;
         private System.Windows.Forms.Button btnFotoEkle;
         private System.Windows.Forms.Label lblFotoBilgi;
+        private System.Windows.Forms.Button btnTelefonFoto;
         private System.Windows.Forms.GroupBox grpKarar;
         private System.Windows.Forms.Label lblYz;
         private System.Windows.Forms.Label lblOnaylanan;

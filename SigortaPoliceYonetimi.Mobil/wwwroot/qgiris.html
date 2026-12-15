@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0B6B5D">
+  <title>Bilgisayarda oturum aç – Sigorta360</title>
+  <link rel="stylesheet" href="/stil.css">
+</head>
+<body>
+  <header><div class="logo">Sigorta<span>360</span></div><p>Bilgisayarda oturum açma</p></header>
+  <main>
+    <form class="kart" id="form">
+      <h2>Bu girişi siz mi yapıyorsunuz?</h2>
+      <p>Bilgisayardaki Sigorta360 uygulamasında oturum açmak için kullanıcı bilgilerinizle onaylayın.</p>
+      <label for="kullaniciAdi">Kullanıcı adı</label>
+      <input id="kullaniciAdi" autocapitalize="none" autocomplete="username" required>
+      <label for="sifre">Şifre</label>
+      <input id="sifre" type="password" autocomplete="current-password" required>
+      <div class="hata" id="hata"></div>
+      <button type="submit" id="btn">Bilgisayarda oturum aç</button>
+    </form>
+    <div class="kart basari gizli" id="tamam">
+      <div class="tik">✓</div>
+      <h2>Onaylandı</h2>
+      <p id="tamamMetin"></p>
+    </div>
+  </main>
+  <script src="/ortak.js"></script>
+  <script>
+    const token = tokenAl();
+    fetch("/api/qr/" + encodeURIComponent(token)).then((y) => y.json()).then((qr) => {
+      if (qr.hata || qr.amac !== "Giris") { $("#hata").textContent = "Geçersiz QR kodu."; $("#btn").disabled = true; }
+      else if (qr.durum !== "Bekliyor") { $("#hata").textContent = "Bu QR kodu zaten kullanıldı. Bilgisayarda yeni kod alın."; $("#btn").disabled = true; }
+      else if (!qr.gecerli) { $("#hata").textContent = "QR kodunun süresi dolmuş. Bilgisayarda yeni kod alın."; $("#btn").disabled = true; }
+    });
+
+    $("#form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("#hata").textContent = "";
+      const f = new FormData();
+      f.append("kullaniciAdi", $("#kullaniciAdi").value.trim());
+      f.append("sifre", $("#sifre").value);
+      $("#btn").disabled = true;
+      try {
+        const s = await gonder("/api/qr/" + encodeURIComponent(token) + "/onayla", f);
+        $("#tamamMetin").textContent = s.adSoyad + ", bilgisayardaki oturumunuz açılıyor. Bu sayfayı kapatabilirsiniz.";
+        $("#form").classList.add("gizli");
+        $("#tamam").classList.remove("gizli");
+      } catch (hata) { $("#hata").textContent = hata.message; $("#btn").disabled = false; }
+    });
+  </script>
+</body>
+</html>

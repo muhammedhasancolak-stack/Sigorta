@@ -24,6 +24,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.txtAra = new System.Windows.Forms.TextBox();
             this.btnYeni = new System.Windows.Forms.Button();
             this.btnIncele = new System.Windows.Forms.Button();
+            this.btnTelefon = new System.Windows.Forms.Button();
             this.dgvHasarlar = new System.Windows.Forms.DataGridView();
             this.pnlAlt = new System.Windows.Forms.Panel();
             this.lblOzet = new System.Windows.Forms.Label();
@@ -41,6 +42,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.pnlUst.Controls.Add(this.txtAra);
             this.pnlUst.Controls.Add(this.btnYeni);
             this.pnlUst.Controls.Add(this.btnIncele);
+            this.pnlUst.Controls.Add(this.btnTelefon);
             this.pnlUst.Dock = System.Windows.Forms.DockStyle.Top;
             this.pnlUst.Location = new System.Drawing.Point(0, 0);
             this.pnlUst.Name = "pnlUst";
@@ -104,6 +106,17 @@ namespace SigortaPoliceYonetimi.Forms
             this.btnIncele.Text = "İncele / Karar Ver";
             this.btnIncele.UseVisualStyleBackColor = true;
             this.btnIncele.Click += new System.EventHandler(this.btnIncele_Click);
+            //
+            // btnTelefon
+            //
+            this.btnTelefon.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.btnTelefon.Location = new System.Drawing.Point(660, 11);
+            this.btnTelefon.Name = "btnTelefon";
+            this.btnTelefon.Size = new System.Drawing.Size(144, 30);
+            this.btnTelefon.TabIndex = 6;
+            this.btnTelefon.Text = "Telefonla Bildir (QR)";
+            this.btnTelefon.UseVisualStyleBackColor = true;
+            this.btnTelefon.Click += new System.EventHandler(this.btnTelefon_Click);
             //
             // dgvHasarlar
             //
@@ -182,6 +195,7 @@ namespace SigortaPoliceYonetimi.Forms
         private System.Windows.Forms.TextBox txtAra;
         private System.Windows.Forms.Button btnYeni;
         private System.Windows.Forms.Button btnIncele;
+        private System.Windows.Forms.Button btnTelefon;
         private System.Windows.Forms.DataGridView dgvHasarlar;
         private System.Windows.Forms.Panel pnlAlt;
         private System.Windows.Forms.Label lblOzet;

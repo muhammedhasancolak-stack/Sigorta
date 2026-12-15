@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0B6B5D">
+  <title>Hasar fotoğrafı – Sigorta360</title>
+  <link rel="stylesheet" href="/stil.css">
+</head>
+<body>
+  <header><div class="logo">Sigorta<span>360</span></div><p>Hasar fotoğrafı ekleme</p></header>
+  <main>
+    <form class="kart" id="form">
+      <h2 id="baslik">Hasar fotoğrafı</h2>
+      <p>Hasarlı bölgenin fotoğrafını çekin. Fotoğraflar bilgisayardaki hasar dosyasına anında eklenir.</p>
+      <label class="foto-sec">
+        📷 Fotoğraf çek veya seç
+        <input id="foto" type="file" accept="image/*" capture="environment" multiple>
+      </label>
+      <div class="onizleme" id="onizleme"></div>
+      <div class="hata" id="hata"></div>
+      <button type="submit" id="btn">Fotoğrafları gönder</button>
+    </form>
+    <div class="kart basari gizli" id="tamam">
+      <div class="tik">✓</div>
+      <h2>Fotoğraflar eklendi</h2>
+      <p id="tamamMetin"></p>
+      <a class="dugme ikincil" href="">Başka fotoğraf ekle</a>
+    </div>
+  </main>
+  <script src="/ortak.js"></script>
+  <script>
+    const token = tokenAl();
+    const fotograflar = [];
+    fotografSecici($("#foto"), $("#onizleme"), fotograflar);
+
+    fetch("/api/qr/" + encodeURIComponent(token)).then((y) => y.json()).then((qr) => {
+      if (qr.hata || qr.amac !== "Fotograf") { $("#hata").textContent = "Geçersiz QR kodu."; $("#btn").disabled = true; return; }
+      if (!qr.gecerli || qr.durum !== "Bekliyor") { $("#hata").textContent = "QR kodunun süresi dolmuş. Bilgisayarda yeni kod alın."; $("#btn").disabled = true; return; }
+      $("#baslik").textContent = "Hasar #" + qr.hasarId + (qr.policeNo ? " · " + qr.policeNo : "");
+    });
+
+    $("#form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("#hata").textContent = "";
+      if (fotograflar.length === 0) { $("#hata").textContent = "Önce fotoğraf çekin veya seçin."; return; }
+      const f = new FormData();
+      fotograflar.forEach((d) => f.append("fotograflar", d));
+      $("#btn").disabled = true; $("#btn").textContent = "Gönderiliyor…";
+      try {
+        const s = await gonder("/api/qr/" + encodeURIComponent(token) + "/foto", f);
+        $("#tamamMetin").textContent = s.adet + " fotoğraf hasar dosyasına eklendi.";
+        $("#form").classList.add("gizli");
+        $("#tamam").classList.remove("gizli");
+      } catch (hata) { $("#hata").textContent = hata.message; }
+      finally { $("#btn").disabled = false; $("#btn").textContent = "Fotoğrafları gönder"; }
+    });
+  </script>
+</body>
+</html>

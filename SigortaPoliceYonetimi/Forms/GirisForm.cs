@@ -60,6 +60,21 @@ namespace SigortaPoliceYonetimi.Forms
             DialogResult = DialogResult.Cancel;
         }
 
+        /// <summary>QR kod gösterilir; telefondan onaylanınca oturum açılır (WhatsApp Web gibi).</summary>
+        private void btnQr_Click(object sender, EventArgs e)
+        {
+            lblHata.Text = "";
+            try
+            {
+                if (QrForm.GirisIcin(this)) DialogResult = DialogResult.OK;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("QR ile giriş yapılamadı:\n" + ex.Message, "Telefonla giriş",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
         /// <summary>Tarayıcıda Google girişi açılır; dönen Gmail adresi bir kullanıcıya bağlıysa oturum açılır.</summary>
         private async void btnGoogle_Click(object sender, EventArgs e)
         {
