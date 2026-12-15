@@ -12,6 +12,7 @@ namespace SigortaPoliceYonetimi.Forms
         public MusteriListeForm()
         {
             InitializeComponent();
+            Tema.Uygula(this);
         }
 
         private void MusteriListeForm_Load(object sender, EventArgs e)

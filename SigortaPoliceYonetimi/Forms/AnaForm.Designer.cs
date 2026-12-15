@@ -30,6 +30,7 @@ namespace SigortaPoliceYonetimi.Forms
         {
             this.menuStrip1 = new System.Windows.Forms.MenuStrip();
             this.mnuDosya = new System.Windows.Forms.ToolStripMenuItem();
+            this.mnuOturumKapat = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuCikis = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuMusteriler = new System.Windows.Forms.ToolStripMenuItem();
             this.mnuPoliceler = new System.Windows.Forms.ToolStripMenuItem();
@@ -68,10 +69,18 @@ namespace SigortaPoliceYonetimi.Forms
             // mnuDosya
             //
             this.mnuDosya.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.mnuOturumKapat,
             this.mnuCikis});
             this.mnuDosya.Name = "mnuDosya";
             this.mnuDosya.Size = new System.Drawing.Size(51, 20);
             this.mnuDosya.Text = "&Dosya";
+            //
+            // mnuOturumKapat
+            //
+            this.mnuOturumKapat.Name = "mnuOturumKapat";
+            this.mnuOturumKapat.Size = new System.Drawing.Size(180, 22);
+            this.mnuOturumKapat.Text = "Oturumu Kapat";
+            this.mnuOturumKapat.Click += new System.EventHandler(this.mnuOturumKapat_Click);
             //
             // mnuCikis
             //
@@ -127,7 +136,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.mnuHasarlar.Size = new System.Drawing.Size(62, 20);
             this.mnuHasarlar.Tag = "4";
             this.mnuHasarlar.Text = "&Hasarlar";
-            this.mnuHasarlar.Click += new System.EventHandler(this.HenuzHazirDegil_Click);
+            this.mnuHasarlar.Click += new System.EventHandler(this.mnuHasarlar_Click);
             //
             // mnuOdemeler
             //
@@ -185,7 +194,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.lblBaslik.Name = "lblBaslik";
             this.lblBaslik.Size = new System.Drawing.Size(600, 50);
             this.lblBaslik.TabIndex = 2;
-            this.lblBaslik.Text = "Sigorta Poliçe Yönetimi";
+            this.lblBaslik.Text = "Sigorta360";
             this.lblBaslik.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             //
             // lblAltBaslik
@@ -213,7 +222,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.MainMenuStrip = this.menuStrip1;
             this.Name = "AnaForm";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
-            this.Text = "Sigorta Poliçe Yönetimi";
+            this.Text = "Sigorta360 – Poliçe Yönetimi";
             this.Load += new System.EventHandler(this.AnaForm_Load);
             this.menuStrip1.ResumeLayout(false);
             this.menuStrip1.PerformLayout();
@@ -228,6 +237,7 @@ namespace SigortaPoliceYonetimi.Forms
 
         private System.Windows.Forms.MenuStrip menuStrip1;
         private System.Windows.Forms.ToolStripMenuItem mnuDosya;
+        private System.Windows.Forms.ToolStripMenuItem mnuOturumKapat;
         private System.Windows.Forms.ToolStripMenuItem mnuCikis;
         private System.Windows.Forms.ToolStripMenuItem mnuMusteriler;
         private System.Windows.Forms.ToolStripMenuItem mnuPoliceler;

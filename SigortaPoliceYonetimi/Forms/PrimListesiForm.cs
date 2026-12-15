@@ -19,6 +19,7 @@ namespace SigortaPoliceYonetimi.Forms
         public PrimListesiForm()
         {
             InitializeComponent();
+            Tema.Uygula(this);
         }
 
         private void PrimListesiForm_Load(object sender, EventArgs e)

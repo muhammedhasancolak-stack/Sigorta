@@ -1,0 +1,179 @@
+namespace SigortaPoliceYonetimi.Forms
+{
+    partial class GirisForm
+    {
+        private System.ComponentModel.IContainer components = null;
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && (components != null))
+            {
+                components.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+
+        #region Windows Form Designer generated code
+
+        private void InitializeComponent()
+        {
+            this.pnlBaslik = new System.Windows.Forms.Panel();
+            this.lblLogo = new System.Windows.Forms.Label();
+            this.lblSlogan = new System.Windows.Forms.Label();
+            this.lblKullanici = new System.Windows.Forms.Label();
+            this.txtKullanici = new System.Windows.Forms.TextBox();
+            this.lblSifre = new System.Windows.Forms.Label();
+            this.txtSifre = new System.Windows.Forms.TextBox();
+            this.lblHata = new System.Windows.Forms.Label();
+            this.btnGiris = new System.Windows.Forms.Button();
+            this.btnVazgec = new System.Windows.Forms.Button();
+            this.lblIpucu = new System.Windows.Forms.Label();
+            this.pnlBaslik.SuspendLayout();
+            this.SuspendLayout();
+            //
+            // pnlBaslik
+            //
+            this.pnlBaslik.Controls.Add(this.lblLogo);
+            this.pnlBaslik.Controls.Add(this.lblSlogan);
+            this.pnlBaslik.Dock = System.Windows.Forms.DockStyle.Top;
+            this.pnlBaslik.Location = new System.Drawing.Point(0, 0);
+            this.pnlBaslik.Name = "pnlBaslik";
+            this.pnlBaslik.Size = new System.Drawing.Size(400, 96);
+            this.pnlBaslik.TabIndex = 0;
+            //
+            // lblLogo
+            //
+            this.lblLogo.Font = new System.Drawing.Font("Segoe UI Semibold", 22F);
+            this.lblLogo.Location = new System.Drawing.Point(0, 14);
+            this.lblLogo.Name = "lblLogo";
+            this.lblLogo.Size = new System.Drawing.Size(400, 44);
+            this.lblLogo.TabIndex = 0;
+            this.lblLogo.Text = "Sigorta360";
+            this.lblLogo.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            //
+            // lblSlogan
+            //
+            this.lblSlogan.Font = new System.Drawing.Font("Segoe UI", 9.75F);
+            this.lblSlogan.Location = new System.Drawing.Point(0, 60);
+            this.lblSlogan.Name = "lblSlogan";
+            this.lblSlogan.Size = new System.Drawing.Size(400, 22);
+            this.lblSlogan.TabIndex = 1;
+            this.lblSlogan.Text = "Poliçe, müşteri ve hasar yönetimi";
+            this.lblSlogan.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            //
+            // lblKullanici
+            //
+            this.lblKullanici.AutoSize = true;
+            this.lblKullanici.Location = new System.Drawing.Point(50, 120);
+            this.lblKullanici.Name = "lblKullanici";
+            this.lblKullanici.Size = new System.Drawing.Size(67, 13);
+            this.lblKullanici.TabIndex = 1;
+            this.lblKullanici.Text = "Kullanıcı adı";
+            //
+            // txtKullanici
+            //
+            this.txtKullanici.Font = new System.Drawing.Font("Segoe UI", 11F);
+            this.txtKullanici.Location = new System.Drawing.Point(50, 138);
+            this.txtKullanici.MaxLength = 30;
+            this.txtKullanici.Name = "txtKullanici";
+            this.txtKullanici.Size = new System.Drawing.Size(300, 27);
+            this.txtKullanici.TabIndex = 2;
+            //
+            // lblSifre
+            //
+            this.lblSifre.AutoSize = true;
+            this.lblSifre.Location = new System.Drawing.Point(50, 176);
+            this.lblSifre.Name = "lblSifre";
+            this.lblSifre.Size = new System.Drawing.Size(28, 13);
+            this.lblSifre.TabIndex = 3;
+            this.lblSifre.Text = "Şifre";
+            //
+            // txtSifre
+            //
+            this.txtSifre.Font = new System.Drawing.Font("Segoe UI", 11F);
+            this.txtSifre.Location = new System.Drawing.Point(50, 194);
+            this.txtSifre.MaxLength = 50;
+            this.txtSifre.Name = "txtSifre";
+            this.txtSifre.Size = new System.Drawing.Size(300, 27);
+            this.txtSifre.TabIndex = 4;
+            this.txtSifre.UseSystemPasswordChar = true;
+            //
+            // lblHata
+            //
+            this.lblHata.Location = new System.Drawing.Point(50, 228);
+            this.lblHata.Name = "lblHata";
+            this.lblHata.Size = new System.Drawing.Size(300, 20);
+            this.lblHata.TabIndex = 5;
+            //
+            // btnGiris
+            //
+            this.btnGiris.Location = new System.Drawing.Point(50, 252);
+            this.btnGiris.Name = "btnGiris";
+            this.btnGiris.Size = new System.Drawing.Size(190, 36);
+            this.btnGiris.TabIndex = 6;
+            this.btnGiris.Text = "Giriş Yap";
+            this.btnGiris.UseVisualStyleBackColor = true;
+            this.btnGiris.Click += new System.EventHandler(this.btnGiris_Click);
+            //
+            // btnVazgec
+            //
+            this.btnVazgec.Location = new System.Drawing.Point(250, 252);
+            this.btnVazgec.Name = "btnVazgec";
+            this.btnVazgec.Size = new System.Drawing.Size(100, 36);
+            this.btnVazgec.TabIndex = 7;
+            this.btnVazgec.Text = "Vazgeç";
+            this.btnVazgec.UseVisualStyleBackColor = true;
+            this.btnVazgec.Click += new System.EventHandler(this.btnVazgec_Click);
+            //
+            // lblIpucu
+            //
+            this.lblIpucu.Location = new System.Drawing.Point(20, 302);
+            this.lblIpucu.Name = "lblIpucu";
+            this.lblIpucu.Size = new System.Drawing.Size(360, 32);
+            this.lblIpucu.TabIndex = 8;
+            this.lblIpucu.Text = "Demo kullanıcıları: acente · uzman · yonetici   (şifre: 1234)";
+            this.lblIpucu.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            //
+            // GirisForm
+            //
+            this.AcceptButton = this.btnGiris;
+            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.CancelButton = this.btnVazgec;
+            this.ClientSize = new System.Drawing.Size(400, 344);
+            this.Controls.Add(this.pnlBaslik);
+            this.Controls.Add(this.lblKullanici);
+            this.Controls.Add(this.txtKullanici);
+            this.Controls.Add(this.lblSifre);
+            this.Controls.Add(this.txtSifre);
+            this.Controls.Add(this.lblHata);
+            this.Controls.Add(this.btnGiris);
+            this.Controls.Add(this.btnVazgec);
+            this.Controls.Add(this.lblIpucu);
+            this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;
+            this.MaximizeBox = false;
+            this.MinimizeBox = false;
+            this.Name = "GirisForm";
+            this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
+            this.Text = "Sigorta360 – Giriş";
+            this.pnlBaslik.ResumeLayout(false);
+            this.ResumeLayout(false);
+            this.PerformLayout();
+
+        }
+
+        #endregion
+
+        private System.Windows.Forms.Panel pnlBaslik;
+        private System.Windows.Forms.Label lblLogo;
+        private System.Windows.Forms.Label lblSlogan;
+        private System.Windows.Forms.Label lblKullanici;
+        private System.Windows.Forms.TextBox txtKullanici;
+        private System.Windows.Forms.Label lblSifre;
+        private System.Windows.Forms.TextBox txtSifre;
+        private System.Windows.Forms.Label lblHata;
+        private System.Windows.Forms.Button btnGiris;
+        private System.Windows.Forms.Button btnVazgec;
+        private System.Windows.Forms.Label lblIpucu;
+    }
+}

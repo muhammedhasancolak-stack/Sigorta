@@ -20,6 +20,7 @@ namespace SigortaPoliceYonetimi.Forms
         public PoliceDetayForm()
         {
             InitializeComponent();
+            Tema.Uygula(this);
             cmbTur.Items.AddRange(new object[] { "Kasko", "Trafik", "Konut" });
             cmbAracTuru.Items.AddRange(new object[] { "Otomobil", "Kamyonet", "Motosiklet", "Kamyon" });
             cmbDurum.Items.AddRange(new object[] { "Aktif", "Iptal", "SuresiDoldu" });

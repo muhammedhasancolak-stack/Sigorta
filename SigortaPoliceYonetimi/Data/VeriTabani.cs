@@ -13,6 +13,12 @@ namespace SigortaPoliceYonetimi.Data
     {
         private readonly string baglantiDizesi;
 
+        /// <summary>Bağlantı dizesi (kendi bağlantısını açık tutan LogYazici gibi sınıflar için).</summary>
+        public string BaglantiDizesi
+        {
+            get { return baglantiDizesi; }
+        }
+
         /// <summary>Bağlantı dizesini App.config içindeki "SigortaDB" kaydından okur.</summary>
         public VeriTabani()
         {

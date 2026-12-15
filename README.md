@@ -23,8 +23,8 @@ Ek olarak **telefon kamerasıyla hasar fotoğrafı yükleme** ve **yapay zeka il
 | **1** | Analiz, sınıf diyagramı, veritabanı tasarımı | Sınıf diyagramı + SQL script + boş proje iskeleti | ✅ Tamamlandı |
 | **2** | Sınıflar, kurucular, veri erişimi | `VeriTabani` sınıfı, müşteri ve poliçe CRUD ekranları (DataGridView) | ✅ Tamamlandı |
 | **3** | Kalıtım ve çok şekillilik | `Police` → `KaskoPolice` / `TrafikPolice` / `KonutPolice`, `virtual PrimHesapla()` | ✅ Tamamlandı |
-| 4 | Operatörler ve kaynak temizliği | `Prim` operatörleri, `IDisposable`/yıkıcı + log, hasar onay/red ekranı | ⏳ |
-| 5 | İş kuralları, raporlar, filtreleme + **yapay zeka ve telefon** | Raporlar, arama/filtre, doğrulamalar | ⏳ |
+| **4** | Operatörler ve kaynak temizliği | `Prim` operatörleri, `IDisposable`/yıkıcı + log, hasar onay/red ekranı | ✅ Tamamlandı (v2) |
+| 5 | İş kuralları, raporlar, filtreleme + **yapay zeka ve telefon** | Raporlar, arama/filtre, doğrulamalar | 🔄 Giriş ekranı ve rol bazlı menü hazır |
 | 6 | Test, dokümantasyon, sunum | Test senaryoları, rapor, demo | ⏳ |
 
 ---
@@ -110,8 +110,18 @@ erDiagram
 | Poliçe oluşturma/düzenleme formu: türe göre alanlar, çok şekilli prim hesabı | `Forms/PoliceDetayForm` |
 | `List<Police>` üzerinde döngüyle çok şekilli prim ve hasar kontrolü | `Forms/PrimListesiForm` (menü: Poliçeler → Prim Listesi) |
 
-> Not: Giriş ekranı henüz olmadığı için yeni poliçeler "acente" kullanıcısı (Id = 1) adına kaydedilir.
-> Prim tutarları şimdilik `decimal`; Hafta 4'te `Prim` değer sınıfına (operatörlerle) taşınacak.
+## ✅ Hafta 4 – Operatörler ve kaynak temizliği (v2)
+
+| Madde | Nerede? |
+|---|---|
+| `Prim` değer sınıfı: `+`, `-`, `*`, `<`, `>`, `<=`, `>=`, `==`, `!=`; iki kurucu, negatif tutar engeli. `PrimHesapla()` artık `Prim` döndürür | [`Models/Prim.cs`](SigortaPoliceYonetimi/Models/Prim.cs) |
+| Hasar tutarı ile teminat karşılaştırması `<` / `>` ile (`HasarKarsilanirMi(Prim)`, `Hasar.TeminatiAsiyor`) | `Models/Police.cs`, [`Models/Hasar.cs`](SigortaPoliceYonetimi/Models/Hasar.cs) |
+| `IDisposable` + yıkıcı (`~LogYazici`): bağlantıyı açık tutan log sınıfı; poliçe kapanırken (iptal) `using` ile log yazılır | [`Data/LogYazici.cs`](SigortaPoliceYonetimi/Data/LogYazici.cs), `PoliceIslemleri.IptalEt` |
+| Hasar bildirimi ve onay/red ekranı: liste (durum filtresi, arama), bildirim, fotoğraf, uzman kararı | `Forms/HasarListeForm`, `Forms/HasarDetayForm` |
+| Giriş ekranı (SHA-256 şifre) ve rol bazlı menü (acente, hasar uzmanı, yönetici) | `Forms/GirisForm`, [`Models/Kullanici.cs`](SigortaPoliceYonetimi/Models/Kullanici.cs) |
+| "Ferah turkuaz" tema tüm formlarda | [`Forms/Tema.cs`](SigortaPoliceYonetimi/Forms/Tema.cs), [`docs/DESIGN.md`](docs/DESIGN.md) |
+
+Ayrıntılı ilerleme: [`docs/GUNLUK.md`](docs/GUNLUK.md) · Plan: [`docs/PLAN.md`](docs/PLAN.md)
 
 ---
 

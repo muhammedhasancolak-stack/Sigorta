@@ -18,3 +18,9 @@ Projede yapılan her anlamlı adım buraya eklenir (en yeni en altta).
 | 10 Ara | Hafta 4: `Prim` değer sınıfı (`+`, `-`, `*`, `<`, `>`, `<=`, `>=`, `==`, `!=`, iki kurucu, negatif tutar engeli) | `Models/Prim.cs` |
 | 10 Ara | `PrimHesapla()` artık `Prim` döndürüyor; `HasarKarsilanirMi(Prim)` teminatla `<=` / `>=` ile karşılaştırıyor; prim listesindeki toplamlar `+` ile | `Models/*Police.cs`, `Forms/PrimListesiForm.cs` |
 | 10 Ara | Test: operatörler ve 3 poliçe türünün primi örnek verilerle doğrulandı (21.000 / 6.000 / 1.966,50 TL) | PowerShell testi |
+| 10 Ara | `Prim` commit'i GitHub'a gönderildi | `origin/v2` |
+| 15 Ara | Hafta 4: `LogYazici` (`IDisposable` + yıkıcı `~LogYazici`), poliçe iptalinde `using` ile log | `Data/LogYazici.cs`, `PoliceIslemleri.IptalEt`, Poliçe listesi → "Poliçeyi İptal Et" |
+| 15 Ara | Hafta 4: `Hasar` sınıfı (iki kurucu, doğrulama, `Onayla`/`Reddet`), hasar listesi ve bildirim/fotoğraf/karar ekranı | `Models/Hasar.cs`, `Data/HasarIslemleri.cs`, `Forms/HasarListeForm`, `Forms/HasarDetayForm` |
+| 15 Ara | Giriş ekranı (SHA-256), oturum, rol bazlı menü, "Oturumu Kapat"; giriş/çıkış loglanıyor | `Forms/GirisForm`, `Models/Kullanici.cs`, `Data/KullaniciIslemleri.cs`, `Program.cs` |
+| 15 Ara | Turkuaz tema tüm formlara uygulandı | `Forms/Tema.cs` |
+| 15 Ara | Test: 31 uçtan uca test geçti (giriş, hasar bildirimi/karar, iptal, fotoğraf, yıkıcı); ekran görüntüleri kontrol edildi; veritabanı demo verisine sıfırlandı | C# test programı |

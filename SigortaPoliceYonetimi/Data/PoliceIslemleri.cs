@@ -9,10 +9,35 @@ namespace SigortaPoliceYonetimi.Data
     /// <summary>Policeler tablosu için listeleme, ekleme, güncelleme ve silme işlemleri.</summary>
     public class PoliceIslemleri
     {
-        /// <summary>Giriş ekranı eklenene kadar poliçeleri "acente" kullanıcısı (Id = 1) düzenler.</summary>
+        /// <summary>Oturum yoksa (ör. test) poliçeyi "acente" kullanıcısı (Id = 1) düzenlemiş sayılır.</summary>
         public const int VarsayilanKullaniciId = 1;
 
         private readonly VeriTabani vt = new VeriTabani();
+
+        /// <summary>
+        /// Poliçeyi kapatır (iptal eder) ve bunu loglar. LogYazici IDisposable olduğu için
+        /// using bloğu bitince veritabanı bağlantısı otomatik kapanır.
+        /// </summary>
+        public void IptalEt(int policeId, string neden)
+        {
+            if (string.IsNullOrWhiteSpace(neden))
+                throw new ArgumentException("İptal nedeni yazılmalıdır.", nameof(neden));
+
+            using (LogYazici log = new LogYazici(vt.BaglantiDizesi))
+            {
+                object policeNo = vt.ExecuteScalar("SELECT PoliceNo FROM Policeler WHERE PoliceId = @id",
+                    VeriTabani.Parametre("@id", policeId));
+
+                int etkilenen = vt.ExecuteNonQuery(
+                    "UPDATE Policeler SET Durum = N'Iptal' WHERE PoliceId = @id AND Durum = N'Aktif'",
+                    VeriTabani.Parametre("@id", policeId));
+
+                if (etkilenen == 0)
+                    throw new InvalidOperationException("Yalnızca aktif poliçeler iptal edilebilir.");
+
+                log.Yaz("PoliceIptal", policeNo + " iptal edildi. Neden: " + neden.Trim());
+            }
+        }
 
         /// <summary>Türe ve arama metnine (poliçe no, müşteri, TC, plaka/adres) göre poliçe listesi.</summary>
         public DataTable Listele(string tur, string arama)
@@ -149,7 +174,7 @@ namespace SigortaPoliceYonetimi.Data
             {
                 VeriTabani.Parametre("@no", p.PoliceNo),
                 VeriTabani.Parametre("@musteri", p.MusteriId),
-                VeriTabani.Parametre("@kullanici", VarsayilanKullaniciId),
+                VeriTabani.Parametre("@kullanici", Oturum.KullaniciId ?? VarsayilanKullaniciId),
                 VeriTabani.Parametre("@tur", p.Tur),
                 VeriTabani.Parametre("@bas", p.BaslangicTarihi),
                 VeriTabani.Parametre("@bit", p.BitisTarihi),

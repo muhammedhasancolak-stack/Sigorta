@@ -1,0 +1,323 @@
+using System;
+using System.Data;
+using System.Drawing;
+using System.IO;
+using System.Windows.Forms;
+using SigortaPoliceYonetimi.Data;
+using SigortaPoliceYonetimi.Models;
+
+namespace SigortaPoliceYonetimi.Forms
+{
+    /// <summary>
+    /// Hasar bildirimi (yeni kayıt) ve hasar uzmanının onay/red ekranı.
+    /// Yeni kayıtta yalnızca "Hasar bildirimi" bölümü, kayıtlı hasarda fotoğraf ve karar bölümleri açıktır.
+    /// </summary>
+    public partial class HasarDetayForm : Form
+    {
+        private readonly HasarIslemleri islemler = new HasarIslemleri();
+        private readonly PoliceIslemleri policeIslemleri = new PoliceIslemleri();
+
+        private int hasarId;          // 0 ise yeni bildirim
+        private Hasar hasar;          // kayıtlı hasar
+        private Police seciliPolice;  // yeni bildirimde seçilen poliçe
+
+        /// <summary>Yeni hasar bildirimi.</summary>
+        public HasarDetayForm()
+        {
+            InitializeComponent();
+            Tema.Uygula(this);
+        }
+
+        /// <summary>Kayıtlı hasarı inceleme / karar verme (aşırı yüklenmiş kurucu).</summary>
+        public HasarDetayForm(int hasarId)
+            : this()
+        {
+            this.hasarId = hasarId;
+        }
+
+        private void HasarDetayForm_Load(object sender, EventArgs e)
+        {
+            try
+            {
+                if (hasarId == 0) YeniBildirimHazirla();
+                else HasariYukle();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Hasar bilgileri yüklenemedi:\n" + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Close();
+            }
+        }
+
+        // ---------------- Yeni bildirim ----------------
+
+        private void YeniBildirimHazirla()
+        {
+            Text = "Yeni Hasar Bildirimi";
+            DataTable policeler = islemler.AktifPoliceler();
+            cmbPolice.DisplayMember = "Gosterim";
+            cmbPolice.ValueMember = "PoliceId";
+            cmbPolice.DataSource = policeler;
+            dtpTarih.MaxDate = DateTime.Today;
+            dtpTarih.Value = DateTime.Today;
+
+            grpFotograf.Enabled = false;
+            grpKarar.Enabled = false;
+            lblYz.Text = "Fotoğraf ve karar bölümleri hasar bildirildikten sonra açılır.";
+            lblDurumBilgi.Text = "Durum: yeni bildirim";
+
+            if (policeler.Rows.Count == 0)
+            {
+                btnBildir.Enabled = false;
+                lblKapsam.Text = "Hasar açılabilecek aktif poliçe yok.";
+            }
+            PoliceSecildi(null, EventArgs.Empty);
+        }
+
+        private void PoliceSecildi(object sender, EventArgs e)
+        {
+            if (hasarId != 0) return;
+            seciliPolice = null;
+            if (cmbPolice.SelectedValue is int)
+                seciliPolice = policeIslemleri.Getir((int)cmbPolice.SelectedValue);
+
+            lblPoliceBilgi.Text = seciliPolice == null ? "" :
+                "Teminat: " + seciliPolice.Teminat + "   |   Süre: " + seciliPolice.BaslangicTarihi.ToString("dd.MM.yyyy")
+                + " - " + seciliPolice.BitisTarihi.ToString("dd.MM.yyyy");
+            KapsamGoster(null, EventArgs.Empty);
+        }
+
+        /// <summary>Talep tutarını teminatla Prim operatörleri ve çok şekilli HasarKarsilanirMi ile karşılaştırır.</summary>
+        private void KapsamGoster(object sender, EventArgs e)
+        {
+            Police p = hasar != null ? hasar.Police : seciliPolice;
+            if (p == null || nudTalep.Value <= 0)
+            {
+                lblKapsam.Text = "";
+                return;
+            }
+
+            Prim talep = new Prim(nudTalep.Value);
+            if (talep > p.Teminat)
+            {
+                lblKapsam.ForeColor = Tema.Hata;
+                lblKapsam.Text = "Talep teminatı aşıyor (" + (talep - p.Teminat) + " fazla).";
+            }
+            else if (!p.HasarKarsilanirMi(talep))
+            {
+                lblKapsam.ForeColor = Tema.Uyari;
+                lblKapsam.Text = p.Tur + " poliçe kurallarına göre karşılanmıyor (ör. muafiyet altında).";
+            }
+            else
+            {
+                lblKapsam.ForeColor = Tema.Basari;
+                lblKapsam.Text = "Teminat içinde, " + p.Tur + " poliçe kurallarına göre karşılanır.";
+            }
+        }
+
+        private void btnBildir_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                Hasar yeni = new Hasar(seciliPolice, dtpTarih.Value, new Prim(nudTalep.Value), txtAciklama.Text);
+
+                if (yeni.TeminatiAsiyor &&
+                    MessageBox.Show("Talep edilen tutar poliçe teminatını aşıyor. Yine de bildirilsin mi?", "Teminat uyarısı",
+                        MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+                    return;
+
+                hasarId = islemler.Ekle(yeni);
+                MessageBox.Show("Hasar #" + hasarId + " bildirildi. Şimdi fotoğraf ekleyebilirsiniz.", "Bildirildi",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                HasariYukle();
+            }
+            catch (ArgumentException ex)
+            {
+                MessageBox.Show(IlkSatir(ex.Message), "Eksik / hatalı bilgi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Kayıt sırasında hata:\n" + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        // ---------------- Kayıtlı hasar ----------------
+
+        private void HasariYukle()
+        {
+            hasar = islemler.Getir(hasarId);
+            if (hasar == null) throw new InvalidOperationException("Hasar #" + hasarId + " bulunamadı.");
+
+            Text = "Hasar #" + hasarId + " – " + hasar.Police.PoliceNo;
+
+            // Bildirim bölümü salt okunur
+            cmbPolice.DataSource = null;
+            cmbPolice.Items.Clear();
+            cmbPolice.Items.Add(hasar.Police.PoliceNo + " - " + hasar.Police.MusteriAdi + " (" + hasar.Police.Tur + ")");
+            cmbPolice.SelectedIndex = 0;
+            lblPoliceBilgi.Text = "Teminat: " + hasar.Police.Teminat + "   |   Poliçe durumu: " + hasar.Police.Durum;
+            dtpTarih.MinDate = DateTimePicker.MinimumDateTime;
+            dtpTarih.MaxDate = DateTimePicker.MaximumDateTime;
+            dtpTarih.Value = hasar.HasarTarihi;
+            nudTalep.Value = hasar.TalepTutari.Tutar;
+            txtAciklama.Text = hasar.Aciklama;
+            foreach (Control c in grpBildirim.Controls)
+                if (!(c is Label)) c.Enabled = false;
+            btnBildir.Visible = false;
+            KapsamGoster(null, EventArgs.Empty);
+
+            grpFotograf.Enabled = true;
+            FotograflariYukle();
+            YzGoster();
+
+            bool beklemede = hasar.Durum == Hasar.Beklemede;
+            bool uzman = Oturum.Aktif == null || Oturum.Yetkili(KullaniciRolu.HasarUzmani);
+            grpKarar.Enabled = beklemede && uzman;
+            btnOnayla.Visible = btnReddet.Visible = grpKarar.Enabled;   // pasif buton tıklanabilir sanılmasın
+
+            Prim oneri = hasar.TalepTutari > hasar.Police.Teminat ? hasar.Police.Teminat : hasar.TalepTutari;
+            nudOnaylanan.Value = hasar.OnaylananTutar != null ? hasar.OnaylananTutar.Tutar : oneri.Tutar;
+            txtNot.Text = hasar.KararNotu ?? "";
+
+            lblDurumBilgi.Text = "Durum: " + Hasar.DurumAdi(hasar.Durum)
+                + (beklemede && !uzman ? "  (karar hasar uzmanına aittir)" : "");
+            lblDurumBilgi.ForeColor = hasar.Durum == Hasar.Onaylandi ? Tema.Basari
+                                    : hasar.Durum == Hasar.Reddedildi ? Tema.Hata : Tema.Uyari;
+        }
+
+        private void YzGoster()
+        {
+            DataRow yz = islemler.YzAnalizi(hasarId);
+            if (yz == null || yz["YzSiddet"] == DBNull.Value)
+            {
+                lblYz.Text = "Yapay zeka ön analizi: henüz yapılmadı (fotoğraf analizi sonraki sürümde).";
+                return;
+            }
+            lblYz.Text = "Yapay zeka ön analizi: " + yz["YzHasarTuru"] + "  |  Şiddet: " + yz["YzSiddet"]
+                       + "  |  Tahmini tutar: " + new Prim(Convert.ToDecimal(yz["YzTahminiTutar"]));
+        }
+
+        private void FotograflariYukle()
+        {
+            DataTable t = islemler.Fotograflar(hasarId);
+            lstFotograflar.Items.Clear();
+            foreach (DataRow r in t.Rows)
+                lstFotograflar.Items.Add(new FotografOgesi(r["DosyaYolu"].ToString(), r["Kaynak"].ToString(),
+                    Convert.ToDateTime(r["YuklemeTarihi"])));
+
+            if (lstFotograflar.Items.Count > 0) lstFotograflar.SelectedIndex = 0;
+            else OnizlemeGoster(null);
+        }
+
+        private void lstFotograflar_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            OnizlemeGoster(lstFotograflar.SelectedItem as FotografOgesi);
+        }
+
+        private void OnizlemeGoster(FotografOgesi oge)
+        {
+            if (picOnizleme.Image != null)
+            {
+                picOnizleme.Image.Dispose();
+                picOnizleme.Image = null;
+            }
+            if (oge == null) return;
+
+            string tamYol = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, oge.DosyaYolu);
+            if (!File.Exists(tamYol)) return;   // örnek verideki dosyalar diskte yok
+
+            // Dosyayı kilitlememek için önce belleğe kopyalanır.
+            using (FileStream fs = new FileStream(tamYol, FileMode.Open, FileAccess.Read))
+            using (Image gecici = Image.FromStream(fs))
+                picOnizleme.Image = new Bitmap(gecici);
+        }
+
+        private void btnFotoEkle_Click(object sender, EventArgs e)
+        {
+            using (OpenFileDialog dlg = new OpenFileDialog())
+            {
+                dlg.Title = "Hasar fotoğrafı seç";
+                dlg.Filter = "Fotoğraflar|*.jpg;*.jpeg;*.png;*.bmp";
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+
+                try
+                {
+                    islemler.FotografEkle(hasarId, dlg.FileName, "Masaustu");
+                    FotograflariYukle();
+                    lstFotograflar.SelectedIndex = lstFotograflar.Items.Count - 1;
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Fotoğraf eklenemedi:\n" + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
+        }
+
+        // ---------------- Karar ----------------
+
+        private void btnOnayla_Click(object sender, EventArgs e)
+        {
+            KararVer(() => hasar.Onayla(new Prim(nudOnaylanan.Value), txtNot.Text), "onaylandı");
+        }
+
+        private void btnReddet_Click(object sender, EventArgs e)
+        {
+            if (MessageBox.Show("Hasar reddedilsin mi?", "Red onayı", MessageBoxButtons.YesNo, MessageBoxIcon.Question)
+                    != DialogResult.Yes)
+                return;
+            KararVer(() => hasar.Reddet(txtNot.Text), "reddedildi");
+        }
+
+        /// <summary>Kararı nesneye uygular (doğrulama Hasar sınıfında), sonra veritabanına yazar.</summary>
+        private void KararVer(Action karar, string sonuc)
+        {
+            try
+            {
+                karar();
+                islemler.KararKaydet(hasar);
+                MessageBox.Show("Hasar #" + hasarId + " " + sonuc + ".", "Karar kaydedildi",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (ArgumentException ex)
+            {
+                MessageBox.Show(IlkSatir(ex.Message), "Karar verilemedi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "Karar verilemedi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            HasariYukle();   // her durumda veritabanındaki güncel hali göster
+        }
+
+        private void btnKapat_Click(object sender, EventArgs e)
+        {
+            Close();
+        }
+
+        private static string IlkSatir(string mesaj)
+        {
+            return mesaj.Split('\r', '\n')[0];
+        }
+
+        /// <summary>Fotoğraf listesinde görünen öğe.</summary>
+        private class FotografOgesi
+        {
+            public string DosyaYolu { get; private set; }
+            private readonly string kaynak;
+            private readonly DateTime tarih;
+
+            public FotografOgesi(string dosyaYolu, string kaynak, DateTime tarih)
+            {
+                DosyaYolu = dosyaYolu;
+                this.kaynak = kaynak;
+                this.tarih = tarih;
+            }
+
+            public override string ToString()
+            {
+                return tarih.ToString("dd.MM.yyyy HH:mm") + "  [" + (kaynak == "Masaustu" ? "Masaüstü" : kaynak) + "]  "
+                       + Path.GetFileName(DosyaYolu);
+            }
+        }
+    }
+}

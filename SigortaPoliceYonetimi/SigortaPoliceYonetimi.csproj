@@ -34,6 +34,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System" />
+    <Reference Include="Microsoft.VisualBasic" />
     <Reference Include="System.Configuration" />
     <Reference Include="System.Core" />
     <Reference Include="System.Data" />
@@ -78,6 +79,30 @@
     <Compile Include="Models\KonutPolice.cs" />
     <Compile Include="Models\PoliceFabrikasi.cs" />
     <Compile Include="Models\Prim.cs" />
+    <Compile Include="Models\Hasar.cs" />
+    <Compile Include="Models\Kullanici.cs" />
+    <Compile Include="Data\LogYazici.cs" />
+    <Compile Include="Data\KullaniciIslemleri.cs" />
+    <Compile Include="Data\HasarIslemleri.cs" />
+    <Compile Include="Forms\Tema.cs" />
+    <Compile Include="Forms\GirisForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\GirisForm.Designer.cs">
+      <DependentUpon>GirisForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\HasarListeForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\HasarListeForm.Designer.cs">
+      <DependentUpon>HasarListeForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\HasarDetayForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\HasarDetayForm.Designer.cs">
+      <DependentUpon>HasarDetayForm.cs</DependentUpon>
+    </Compile>
     <Compile Include="Forms\PoliceDetayForm.cs">
       <SubType>Form</SubType>
     </Compile>

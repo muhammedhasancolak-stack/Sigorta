@@ -29,6 +29,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.pnlAlt = new System.Windows.Forms.Panel();
             this.lblKayitSayisi = new System.Windows.Forms.Label();
             this.btnKapat = new System.Windows.Forms.Button();
+            this.btnIptal = new System.Windows.Forms.Button();
             this.pnlUst.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.dgvPoliceler)).BeginInit();
             this.pnlAlt.SuspendLayout();
@@ -139,6 +140,7 @@ namespace SigortaPoliceYonetimi.Forms
             //
             this.pnlAlt.Controls.Add(this.lblKayitSayisi);
             this.pnlAlt.Controls.Add(this.btnKapat);
+            this.pnlAlt.Controls.Add(this.btnIptal);
             this.pnlAlt.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.pnlAlt.Location = new System.Drawing.Point(0, 471);
             this.pnlAlt.Name = "pnlAlt";
@@ -152,6 +154,17 @@ namespace SigortaPoliceYonetimi.Forms
             this.lblKayitSayisi.Name = "lblKayitSayisi";
             this.lblKayitSayisi.Size = new System.Drawing.Size(0, 13);
             this.lblKayitSayisi.TabIndex = 0;
+            //
+            // btnIptal
+            //
+            this.btnIptal.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.btnIptal.Location = new System.Drawing.Point(836, 7);
+            this.btnIptal.Name = "btnIptal";
+            this.btnIptal.Size = new System.Drawing.Size(128, 27);
+            this.btnIptal.TabIndex = 2;
+            this.btnIptal.Text = "Poliçeyi İptal Et";
+            this.btnIptal.UseVisualStyleBackColor = true;
+            this.btnIptal.Click += new System.EventHandler(this.btnIptal_Click);
             //
             // btnKapat
             //
@@ -199,5 +212,6 @@ namespace SigortaPoliceYonetimi.Forms
         private System.Windows.Forms.Panel pnlAlt;
         private System.Windows.Forms.Label lblKayitSayisi;
         private System.Windows.Forms.Button btnKapat;
+        private System.Windows.Forms.Button btnIptal;
     }
 }

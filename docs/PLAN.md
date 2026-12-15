@@ -21,12 +21,12 @@ Hocanın 6 haftalık planı: [`hoca/proje-plani.md`](hoca/proje-plani.md). Hafta
 ### Hafta 4 – Operatörler ve kaynak temizliği
 - [x] `Prim` değer sınıfı: `+`, `-`, `*`, `<`, `>`, `==`, `!=` (müşteri bazlı toplam `Prim.Topla` ile raporda kullanılacak)
 - [x] Hasar tutarı ile teminat karşılaştırması `<` / `>` ile (`HasarKarsilanirMi`)
-- [ ] Poliçe kapanırken `IDisposable` / yıkıcı ile log yaz
-- [ ] Hasar bildirimi ve onay/red ekranı
+- [x] Poliçe kapanırken `IDisposable` / yıkıcı ile log yaz (`LogYazici`, `PoliceIslemleri.IptalEt`)
+- [x] Hasar bildirimi ve onay/red ekranı (`HasarListeForm`, `HasarDetayForm`)
 - [ ] Sigorta türleri genişletilebilir yapı (yeni tür eklemek tek yerden)
 
 ### Hafta 5 – İş kuralları ve raporlar
-- [ ] Giriş ekranı ve rol bazlı menü
+- [x] Giriş ekranı ve rol bazlı menü (turkuaz tema da uygulandı)
 - [ ] Müşteri bazlı poliçe ve prim raporu; bitişi yaklaşan poliçeler
 - [ ] Hasar oranı raporu
 - [ ] Tür, müşteri ve tarihe göre arama/filtre

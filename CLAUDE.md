@@ -12,7 +12,7 @@ yöneten sigorta uygulaması. Öğrenci: Muhammet Hasan Ali ÇOLAK · 363425016.
 ## Hocanın asgari teknik koşulları (her değişiklikte korunmalı)
 - [x] 1 taban sınıf + en az 3 türeyen sınıf; taban sınıfta en az 2 `virtual` metot (`Police` → Kasko/Trafik/Konut)
 - [x] En az 2 sınıfta aşırı yüklenmiş kurucu; geçersiz veride `ArgumentException`
-- [ ] En az 1 sınıfta yıkıcı (`~Sinif`) veya `IDisposable` ile kaynak temizliği + log
+- [x] En az 1 sınıfta yıkıcı (`~Sinif`) veya `IDisposable` ile kaynak temizliği + log (`LogYazici`)
 - [x] En az 1 değer sınıfında `+`, `-`, `==`/`!=`, `<`/`>` operatörleri (`Prim`)
 - [x] SQL Server'da en az 5 tablo, en az 2 yabancı anahtar; veri erişimi ayrı sınıfta (`VeriTabani`)
 - [x] Listeleme DataGridView, ekle/güncelle/sil ayrı formlar; en az bir ekranda arama/filtre

@@ -15,6 +15,7 @@ namespace SigortaPoliceYonetimi.Forms
         public MusteriDetayForm()
         {
             InitializeComponent();
+            Tema.Uygula(this);
             Text = "Yeni Müşteri";
         }
 

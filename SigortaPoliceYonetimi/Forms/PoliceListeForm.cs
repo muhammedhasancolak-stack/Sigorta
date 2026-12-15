@@ -1,6 +1,7 @@
 using System;
 using System.Windows.Forms;
 using SigortaPoliceYonetimi.Data;
+using SigortaPoliceYonetimi.Models;
 
 namespace SigortaPoliceYonetimi.Forms
 {
@@ -12,8 +13,45 @@ namespace SigortaPoliceYonetimi.Forms
         public PoliceListeForm()
         {
             InitializeComponent();
+            Tema.Uygula(this);
             cmbTur.Items.AddRange(new object[] { "Tümü", "Kasko", "Trafik", "Konut" });
             cmbTur.SelectedIndex = 0;
+
+            // Hasar uzmanı poliçeleri yalnızca görüntüler.
+            bool acente = Oturum.Aktif == null || Oturum.Yetkili(KullaniciRolu.Acente);
+            btnYeni.Visible = btnDuzenle.Visible = btnSil.Visible = btnIptal.Visible = acente;
+        }
+
+        /// <summary>Seçili poliçeyi kapatır (iptal). İşlem IDisposable LogYazici ile loglanır.</summary>
+        private void btnIptal_Click(object sender, EventArgs e)
+        {
+            int? id = SeciliPoliceId();
+            if (id == null)
+            {
+                MessageBox.Show("Lütfen bir poliçe seçin.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            string policeNo = dgvPoliceler.CurrentRow.Cells["Poliçe No"].Value.ToString();
+            string neden = Microsoft.VisualBasic.Interaction.InputBox(
+                policeNo + " numaralı poliçenin iptal nedenini yazın:", "Poliçe iptali", "Müşteri talebi");
+            if (string.IsNullOrWhiteSpace(neden)) return;   // vazgeçildi
+
+            try
+            {
+                islemler.IptalEt(id.Value, neden);
+                MessageBox.Show(policeNo + " iptal edildi ve işlem loglandı.", "İptal edildi",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                Listele();
+            }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(ex.Message, "İptal edilemedi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("İptal sırasında hata:\n" + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private bool yuklendi;   // form açılmadan filtre olayları sorgu çalıştırmasın
