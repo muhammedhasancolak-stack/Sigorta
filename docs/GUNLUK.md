@@ -53,3 +53,5 @@ Projede yapılan her anlamlı adım buraya eklenir (en yeni en altta).
 | 15 Ara | Masaüstü: QR penceresi (giriş / fotoğraf / hasar bildirimi), giriş ekranına "Telefonla QR ile giriş", hasar ekranlarına telefon düğmeleri; sunucu kapalıysa otomatik başlatma | `Forms/QrForm`, `Data/QrIslemleri.cs`, `Data/MobilBaglanti.cs` |
 | 15 Ara | Test: 19 uçtan uca test geçti (QR onay/tek kullanım/süre/iptal, telefondan fotoğraf, hatalı dosya ve TC); telefon sayfaları mobil görünümde kontrol edildi; masaüstü kısayolu ve Mobil sunucusu yayınlandı | C# test programı, curl |
 | 15 Ara | Gerçek telefonla (Galaxy A56) denendi: müşterinin hasar bildirimi fotoğrafla masaüstüne "Telefon" kaynağıyla düştü, QR ile giriş çalıştı | Masaüstü kısayolu + Mobil sunucu |
+| 15 Ara | `telefon`, `v2` ve `main`'e merge edildi ve GitHub'a gönderildi | `main` = `v2` (`6b5066c`) |
+| 15 Ara | Ara sunum için Claude Doc hazırlandı: proje özeti ve durum, ne yaptık, ne kullandık (mimari çizimi), 5 dk demo senaryosu, olası sorular | [Sigorta360 – Proje Sunum Notu](https://claude.ai/artifact/PNVCKE9BB1Yf7DWuKBorcz) |
