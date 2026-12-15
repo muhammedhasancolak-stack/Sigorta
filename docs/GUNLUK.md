@@ -52,3 +52,4 @@ Projede yapılan her anlamlı adım buraya eklenir (en yeni en altta).
 | 15 Ara | Telefon sunucusu (ASP.NET Core, .NET 10): müşterinin hasar bildirimi (TC + poliçe no, kamera), QR giriş onayı, QR ile fotoğraf ekleme; QRCoder ile QR üretimi | `SigortaPoliceYonetimi.Mobil/` |
 | 15 Ara | Masaüstü: QR penceresi (giriş / fotoğraf / hasar bildirimi), giriş ekranına "Telefonla QR ile giriş", hasar ekranlarına telefon düğmeleri; sunucu kapalıysa otomatik başlatma | `Forms/QrForm`, `Data/QrIslemleri.cs`, `Data/MobilBaglanti.cs` |
 | 15 Ara | Test: 19 uçtan uca test geçti (QR onay/tek kullanım/süre/iptal, telefondan fotoğraf, hatalı dosya ve TC); telefon sayfaları mobil görünümde kontrol edildi; masaüstü kısayolu ve Mobil sunucusu yayınlandı | C# test programı, curl |
+| 15 Ara | Gerçek telefonla (Galaxy A56) denendi: müşterinin hasar bildirimi fotoğrafla masaüstüne "Telefon" kaynağıyla düştü, QR ile giriş çalıştı | Masaüstü kısayolu + Mobil sunucu |
