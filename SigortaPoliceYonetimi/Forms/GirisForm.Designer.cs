@@ -30,25 +30,29 @@ namespace SigortaPoliceYonetimi.Forms
             this.btnGoogle = new System.Windows.Forms.Button();
             this.btnQr = new System.Windows.Forms.Button();
             this.lblIpucu = new System.Windows.Forms.Label();
+            this.picLogo = new System.Windows.Forms.PictureBox();
+            this.lblGirisBaslik = new System.Windows.Forms.Label();
+            this.lblVeya = new System.Windows.Forms.Label();
             this.pnlBaslik.SuspendLayout();
             this.SuspendLayout();
             //
             // pnlBaslik
             //
+            this.pnlBaslik.Controls.Add(this.picLogo);
             this.pnlBaslik.Controls.Add(this.lblLogo);
             this.pnlBaslik.Controls.Add(this.lblSlogan);
-            this.pnlBaslik.Dock = System.Windows.Forms.DockStyle.Top;
+            this.pnlBaslik.Dock = System.Windows.Forms.DockStyle.Left;
             this.pnlBaslik.Location = new System.Drawing.Point(0, 0);
             this.pnlBaslik.Name = "pnlBaslik";
-            this.pnlBaslik.Size = new System.Drawing.Size(400, 96);
+            this.pnlBaslik.Size = new System.Drawing.Size(300, 450);
             this.pnlBaslik.TabIndex = 0;
             //
             // lblLogo
             //
             this.lblLogo.Font = new System.Drawing.Font("Segoe UI Semibold", 22F);
-            this.lblLogo.Location = new System.Drawing.Point(0, 14);
+            this.lblLogo.Location = new System.Drawing.Point(0, 200);
             this.lblLogo.Name = "lblLogo";
-            this.lblLogo.Size = new System.Drawing.Size(400, 44);
+            this.lblLogo.Size = new System.Drawing.Size(300, 44);
             this.lblLogo.TabIndex = 0;
             this.lblLogo.Text = "Sigorta360";
             this.lblLogo.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -56,9 +60,9 @@ namespace SigortaPoliceYonetimi.Forms
             // lblSlogan
             //
             this.lblSlogan.Font = new System.Drawing.Font("Segoe UI", 9.75F);
-            this.lblSlogan.Location = new System.Drawing.Point(0, 60);
+            this.lblSlogan.Location = new System.Drawing.Point(0, 246);
             this.lblSlogan.Name = "lblSlogan";
-            this.lblSlogan.Size = new System.Drawing.Size(400, 22);
+            this.lblSlogan.Size = new System.Drawing.Size(300, 22);
             this.lblSlogan.TabIndex = 1;
             this.lblSlogan.Text = "Poliçe, müşteri ve hasar yönetimi";
             this.lblSlogan.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -66,7 +70,7 @@ namespace SigortaPoliceYonetimi.Forms
             // lblKullanici
             //
             this.lblKullanici.AutoSize = true;
-            this.lblKullanici.Location = new System.Drawing.Point(50, 120);
+            this.lblKullanici.Location = new System.Drawing.Point(340, 92);
             this.lblKullanici.Name = "lblKullanici";
             this.lblKullanici.Size = new System.Drawing.Size(67, 13);
             this.lblKullanici.TabIndex = 1;
@@ -75,16 +79,16 @@ namespace SigortaPoliceYonetimi.Forms
             // txtKullanici
             //
             this.txtKullanici.Font = new System.Drawing.Font("Segoe UI", 11F);
-            this.txtKullanici.Location = new System.Drawing.Point(50, 138);
+            this.txtKullanici.Location = new System.Drawing.Point(340, 110);
             this.txtKullanici.MaxLength = 30;
             this.txtKullanici.Name = "txtKullanici";
-            this.txtKullanici.Size = new System.Drawing.Size(300, 27);
+            this.txtKullanici.Size = new System.Drawing.Size(380, 27);
             this.txtKullanici.TabIndex = 2;
             //
             // lblSifre
             //
             this.lblSifre.AutoSize = true;
-            this.lblSifre.Location = new System.Drawing.Point(50, 176);
+            this.lblSifre.Location = new System.Drawing.Point(340, 150);
             this.lblSifre.Name = "lblSifre";
             this.lblSifre.Size = new System.Drawing.Size(28, 13);
             this.lblSifre.TabIndex = 3;
@@ -93,25 +97,25 @@ namespace SigortaPoliceYonetimi.Forms
             // txtSifre
             //
             this.txtSifre.Font = new System.Drawing.Font("Segoe UI", 11F);
-            this.txtSifre.Location = new System.Drawing.Point(50, 194);
+            this.txtSifre.Location = new System.Drawing.Point(340, 168);
             this.txtSifre.MaxLength = 50;
             this.txtSifre.Name = "txtSifre";
-            this.txtSifre.Size = new System.Drawing.Size(300, 27);
+            this.txtSifre.Size = new System.Drawing.Size(380, 27);
             this.txtSifre.TabIndex = 4;
             this.txtSifre.UseSystemPasswordChar = true;
             //
             // lblHata
             //
-            this.lblHata.Location = new System.Drawing.Point(50, 228);
+            this.lblHata.Location = new System.Drawing.Point(340, 202);
             this.lblHata.Name = "lblHata";
-            this.lblHata.Size = new System.Drawing.Size(300, 20);
+            this.lblHata.Size = new System.Drawing.Size(380, 20);
             this.lblHata.TabIndex = 5;
             //
             // btnGiris
             //
-            this.btnGiris.Location = new System.Drawing.Point(50, 252);
+            this.btnGiris.Location = new System.Drawing.Point(340, 226);
             this.btnGiris.Name = "btnGiris";
-            this.btnGiris.Size = new System.Drawing.Size(190, 36);
+            this.btnGiris.Size = new System.Drawing.Size(270, 38);
             this.btnGiris.TabIndex = 6;
             this.btnGiris.Text = "Giriş Yap";
             this.btnGiris.UseVisualStyleBackColor = true;
@@ -119,9 +123,9 @@ namespace SigortaPoliceYonetimi.Forms
             //
             // btnVazgec
             //
-            this.btnVazgec.Location = new System.Drawing.Point(250, 252);
+            this.btnVazgec.Location = new System.Drawing.Point(620, 226);
             this.btnVazgec.Name = "btnVazgec";
-            this.btnVazgec.Size = new System.Drawing.Size(100, 36);
+            this.btnVazgec.Size = new System.Drawing.Size(100, 38);
             this.btnVazgec.TabIndex = 7;
             this.btnVazgec.Text = "Vazgeç";
             this.btnVazgec.UseVisualStyleBackColor = true;
@@ -129,9 +133,9 @@ namespace SigortaPoliceYonetimi.Forms
             //
             // btnGoogle
             //
-            this.btnGoogle.Location = new System.Drawing.Point(50, 296);
+            this.btnGoogle.Location = new System.Drawing.Point(340, 306);
             this.btnGoogle.Name = "btnGoogle";
-            this.btnGoogle.Size = new System.Drawing.Size(300, 36);
+            this.btnGoogle.Size = new System.Drawing.Size(380, 38);
             this.btnGoogle.TabIndex = 8;
             this.btnGoogle.Text = "Google ile giriş yap";
             this.btnGoogle.UseVisualStyleBackColor = true;
@@ -139,9 +143,9 @@ namespace SigortaPoliceYonetimi.Forms
             //
             // btnQr
             //
-            this.btnQr.Location = new System.Drawing.Point(50, 340);
+            this.btnQr.Location = new System.Drawing.Point(340, 352);
             this.btnQr.Name = "btnQr";
-            this.btnQr.Size = new System.Drawing.Size(300, 36);
+            this.btnQr.Size = new System.Drawing.Size(380, 38);
             this.btnQr.TabIndex = 9;
             this.btnQr.Text = "Telefonla QR ile giriş";
             this.btnQr.UseVisualStyleBackColor = true;
@@ -149,12 +153,35 @@ namespace SigortaPoliceYonetimi.Forms
             //
             // lblIpucu
             //
-            this.lblIpucu.Location = new System.Drawing.Point(20, 386);
+            this.lblIpucu.Location = new System.Drawing.Point(340, 400);
             this.lblIpucu.Name = "lblIpucu";
-            this.lblIpucu.Size = new System.Drawing.Size(360, 32);
+            this.lblIpucu.Size = new System.Drawing.Size(380, 32);
             this.lblIpucu.TabIndex = 10;
             this.lblIpucu.Text = "Demo kullanıcıları: acente · uzman · yonetici   (şifre: 1234)";
             this.lblIpucu.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            //
+            // picLogo
+            //
+            this.picLogo.Location = new System.Drawing.Point(102, 96);
+            this.picLogo.Name = "picLogo";
+            this.picLogo.Size = new System.Drawing.Size(96, 96);
+            this.picLogo.TabStop = false;
+            //
+            // lblGirisBaslik
+            //
+            this.lblGirisBaslik.AutoSize = true;
+            this.lblGirisBaslik.Font = new System.Drawing.Font("Segoe UI Semibold", 16F);
+            this.lblGirisBaslik.Location = new System.Drawing.Point(336, 36);
+            this.lblGirisBaslik.Name = "lblGirisBaslik";
+            this.lblGirisBaslik.Text = "Giriş yap";
+            //
+            // lblVeya
+            //
+            this.lblVeya.Location = new System.Drawing.Point(340, 274);
+            this.lblVeya.Name = "lblVeya";
+            this.lblVeya.Size = new System.Drawing.Size(380, 22);
+            this.lblVeya.Text = "veya";
+            this.lblVeya.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             //
             // GirisForm
             //
@@ -162,7 +189,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.CancelButton = this.btnVazgec;
-            this.ClientSize = new System.Drawing.Size(400, 428);
+            this.ClientSize = new System.Drawing.Size(760, 450);
             this.Controls.Add(this.pnlBaslik);
             this.Controls.Add(this.lblKullanici);
             this.Controls.Add(this.txtKullanici);
@@ -174,6 +201,8 @@ namespace SigortaPoliceYonetimi.Forms
             this.Controls.Add(this.btnGoogle);
             this.Controls.Add(this.btnQr);
             this.Controls.Add(this.lblIpucu);
+            this.Controls.Add(this.lblGirisBaslik);
+            this.Controls.Add(this.lblVeya);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;
             this.MaximizeBox = false;
             this.MinimizeBox = false;
@@ -201,5 +230,8 @@ namespace SigortaPoliceYonetimi.Forms
         private System.Windows.Forms.Button btnGoogle;
         private System.Windows.Forms.Button btnQr;
         private System.Windows.Forms.Label lblIpucu;
+        private System.Windows.Forms.PictureBox picLogo;
+        private System.Windows.Forms.Label lblGirisBaslik;
+        private System.Windows.Forms.Label lblVeya;
     }
 }

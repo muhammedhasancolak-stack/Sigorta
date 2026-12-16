@@ -55,3 +55,11 @@ Projede yapılan her anlamlı adım buraya eklenir (en yeni en altta).
 | 15 Ara | Gerçek telefonla (Galaxy A56) denendi: müşterinin hasar bildirimi fotoğrafla masaüstüne "Telefon" kaynağıyla düştü, QR ile giriş çalıştı | Masaüstü kısayolu + Mobil sunucu |
 | 15 Ara | `telefon`, `v2` ve `main`'e merge edildi ve GitHub'a gönderildi | `main` = `v2` (`6b5066c`) |
 | 15 Ara | Ara sunum için Claude Doc hazırlandı: proje özeti ve durum, ne yaptık, ne kullandık (mimari çizimi), 5 dk demo senaryosu, olası sorular | [Sigorta360 – Proje Sunum Notu](https://claude.ai/artifact/PNVCKE9BB1Yf7DWuKBorcz) |
+| 17 Ara | Durum değerlendirmesi: Hafta 6 maddeleri ve gerçek yapay zeka özelliği eksik; okul ağında telefon bağlantısı ve iPhone denenmedi | Sohbet |
+| 17 Ara | Görünüm seçenekleri sunuldu, Hiro seçti: sol menü + özet ekranı, kurumsal lacivert, açık/koyu tema, logo/ikon, yeni giriş ekranı, renkli durum etiketleri, buton ikonları; `gorunum` branch'i açıldı | git |
+| 17 Ara | Tema yeniden yazıldı: lacivert açık/koyu palet (seçim saklanır), Segoe Fluent buton ikonları, "Durum" sütunu renkli etiket, koyu modda açılır liste ve sekme çizimi | `Forms/Tema.cs` |
+| 17 Ara | Logo (kalkan + 360° halka) kodla çizildi, `Sigorta360.ico` (16–256 px) üretilip exe ikonu yapıldı | `Forms/Logo.cs`, `Sigorta360.ico` |
+| 17 Ara | Ana pencere: üst menü yerine rol bazlı sol menü, listeler sağ alana gömülü (dar ekranda kaydırma çubuğu), ilk açılışta tam ekran; açık/koyu geçişinde pencere tekrar giriş istemeden yenilenir | `Forms/AnaForm`, `Program.cs` |
+| 17 Ara | Özet ekranı: 4 sayı kartı, rol bazlı hızlı işlemler, bitişi yaklaşan poliçeler ve bekleyen hasarlar | `Forms/OzetPaneli.cs`, `RaporIslemleri.Ozet()` |
+| 17 Ara | Giriş ekranı iki sütunlu oldu (logo alanı + giriş, "veya" ayıracı); telefon sayfaları laciverte geçti, telefon koyu moddaysa koyu görünüyor | `Forms/GirisForm`, `Mobil/wwwroot/stil.css` |
+| 17 Ara | Kontrol: tüm ana ekranlar açık ve koyu modda, 1536×816 ve dar pencerede ekran görüntüsüyle incelendi; telefon sayfaları mobil boyutta iki modda kontrol edildi | C# ekran görüntüsü programı, tarayıcı |

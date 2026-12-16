@@ -6,6 +6,7 @@
     <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
     <ProjectGuid>{7A3C2E41-5B9D-4F18-9C6A-2D8E1F04B7C3}</ProjectGuid>
     <OutputType>WinExe</OutputType>
+    <ApplicationIcon>Sigorta360.ico</ApplicationIcon>
     <RootNamespace>SigortaPoliceYonetimi</RootNamespace>
     <AssemblyName>SigortaPoliceYonetimi</AssemblyName>
     <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
@@ -111,6 +112,10 @@
       <DependentUpon>RaporForm.cs</DependentUpon>
     </Compile>
     <Compile Include="Forms\Tema.cs" />
+    <Compile Include="Forms\Logo.cs" />
+    <Compile Include="Forms\OzetPaneli.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
     <Compile Include="Forms\GirisForm.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -144,6 +149,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="App.config" />
+    <EmbeddedResource Include="Sigorta360.ico" />
     <None Include="GoogleGiris.ornek.config" />
     <None Include="GoogleGiris.config" Condition="Exists('GoogleGiris.config')">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

@@ -8,8 +8,9 @@ namespace SigortaPoliceYonetimi
     internal static class Program
     {
         /// <summary>
-        /// Uygulamanın giriş noktası: önce giriş ekranı, başarılı girişte ana menü.
-        /// "Oturumu Kapat" seçilirse giriş ekranına geri dönülür.
+        /// Uygulamanın giriş noktası: önce giriş ekranı, başarılı girişte ana pencere.
+        /// "Oturumu kapat" seçilirse giriş ekranına geri dönülür. Açık/koyu tema değiştirilirse
+        /// ana pencere yeni renklerle yeniden açılır (tekrar giriş istenmez).
         /// </summary>
         [STAThread]
         static void Main()
@@ -19,6 +20,7 @@ namespace SigortaPoliceYonetimi
 
             // Prim hesabı piyasa değerlerini veritabanındaki PrimTarifeleri tablosundan okur.
             Models.Tarife.Yukleyici = () => new TarifeIslemleri().Hepsi();
+            Tema.Yukle();   // kullanıcının son seçtiği açık/koyu mod
 
             while (true)
             {
@@ -27,8 +29,14 @@ namespace SigortaPoliceYonetimi
                     if (giris.ShowDialog() != DialogResult.OK) return;
                 }
 
-                AnaForm ana = new AnaForm();
-                Application.Run(ana);
+                AnaForm ana;
+                string sayfa = null;
+                do
+                {
+                    ana = new AnaForm(sayfa);
+                    Application.Run(ana);
+                    sayfa = ana.AcikSayfa;
+                } while (ana.TemaDegisti);
 
                 try { new KullaniciIslemleri().CikisYap(); }
                 catch (Exception) { /* çıkış logu yazılamazsa kapanış engellenmesin */ }
