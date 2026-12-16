@@ -63,3 +63,4 @@ Projede yapılan her anlamlı adım buraya eklenir (en yeni en altta).
 | 17 Ara | Özet ekranı: 4 sayı kartı, rol bazlı hızlı işlemler, bitişi yaklaşan poliçeler ve bekleyen hasarlar | `Forms/OzetPaneli.cs`, `RaporIslemleri.Ozet()` |
 | 17 Ara | Giriş ekranı iki sütunlu oldu (logo alanı + giriş, "veya" ayıracı); telefon sayfaları laciverte geçti, telefon koyu moddaysa koyu görünüyor | `Forms/GirisForm`, `Mobil/wwwroot/stil.css` |
 | 17 Ara | Kontrol: tüm ana ekranlar açık ve koyu modda, 1536×816 ve dar pencerede ekran görüntüsüyle incelendi; telefon sayfaları mobil boyutta iki modda kontrol edildi | C# ekran görüntüsü programı, tarayıcı |
+| 17 Ara | Masaüstü kopyası (`Desktop\Sigorta360`) yeni görünüme güncellendi: Release exe + telefon sunucusu yeniden yayınlandı (sağlık kontrolü ve lacivert stil doğrulandı), kısayol ikonu yenilendi | Masaüstü kısayolu |
