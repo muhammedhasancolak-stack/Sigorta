@@ -14,7 +14,7 @@ Ek olarak **telefon kamerasıyla hasar fotoğrafı yükleme** ve **yapay zeka il
 | **Veritabanı** | Microsoft SQL Server (`SigortaDB`) |
 | **IDE** | Visual Studio |
 | **Uygulama adı** | Sigorta360 (geçici ad) |
-| **Güncel sürüm** | `v2` branch'i – Sürüm 0.7 (yeni görünüm: sol menü, özet ekranı, lacivert açık/koyu tema) · `main` branch'inde v1 (Hafta 1–3) korunur |
+| **Güncel sürüm** | `v2` branch'i – Sürüm 0.8 (Excel/PDF çıktısı, QR + Bluetooth ile giriş; 0.7: sol menü, özet ekranı, lacivert açık/koyu tema) · `main` branch'inde v1 (Hafta 1–3) korunur |
 
 ---
 
@@ -142,6 +142,8 @@ erDiagram
 | Piyasa değerleri kodda değil **`PrimTarifeleri`** tablosunda; yönetici **Tarifeler** ekranından günceller (kayıtlı poliçelerin primi değişmez) | `Data/TarifeIslemleri.cs`, `Forms/TarifeForm` |
 | **Genişletilebilir sigorta türleri:** türler ve poliçe no ön ekleri `SigortaTurleri` tablosunda | `Veritabani/SigortaDB.sql` |
 | **Google (Gmail) ile giriş:** OAuth 2.0, kurulum için [`docs/GOOGLE_GIRIS.md`](docs/GOOGLE_GIRIS.md) | `Data/GoogleGiris.cs` |
+| **Excel ve PDF çıktısı (0.8):** tüm listeler ve 3 rapor "Dışa aktar" ile Excel/PDF; tek poliçe belgesi ve hasar dosyası (fotoğraflı) PDF | `Forms/DisariAktarma.cs`, `Forms/BelgePdf.cs` |
+| **QR + Bluetooth ile giriş (0.8):** QR telefonda onaylanır, ardından kullanıcının bağlı telefonunun Bluetooth ile yakında olduğu kontrol edilir; telefon sol menüdeki "Telefonumu bağla" ile bağlanır | `Data/BluetoothYakinlik.cs`, `Forms/TelefonBaglaForm.cs` |
 
 > Tarife değerleri haber ve karşılaştırma sitelerinden derlenmiştir; resmî SEDDK ve DASK tablolarıyla doğrulanmalıdır.
 > Kaynaklar Tarifeler ekranındaki "Kaynak" sütununda yazar.
@@ -174,7 +176,7 @@ Fotoğraflar veritabanında (`HasarFotograflari.Veri`) saklanır. Telefon sunucu
 
 | Sürüm | Planlanan |
 |---|---|
-| **0.8** | Excel ve PDF çıktısı, Bluetooth ile oturum güvenliği |
+| ✅ **0.8** | Excel ve PDF çıktısı, QR + Bluetooth ile giriş (tamamlandı) |
 | **0.9** | Modern SaaS görünüm: yuvarlak butonlar, renkli durum rozetleri, kullanıcı menüsü (profil, ayarlar, açık/koyu tema) |
 | **1.0** | Yeni giriş ekranı, müşteri kaydı, KVKK onayı, e-posta doğrulama kodu, şifremi unuttum, hesap kilidi, TC şifreleme, profil ve hesap ayarları |
 | **1.1** | Müşteri paneli: profil tamamlama kartı, sigorta türü kartları, kasko seçenekleri ve teklif |
@@ -188,6 +190,7 @@ Ayrıntılar: [`docs/YOL_HARITASI.md`](docs/YOL_HARITASI.md)
 ## 🚀 Kurulum
 
 1. **Veritabanı:** `Veritabani/SigortaDB.sql` dosyasını SQL Server Management Studio'da açıp çalıştırın (F5).
+   Eski bir `SigortaDB` kullanılıyorsa verileri silmeden `Veritabani/Guncelleme_01_GoogleEposta.sql` ve `Guncelleme_02_Bluetooth.sql` sırayla çalıştırılır.
 2. **Bağlantı dizesi:** `SigortaPoliceYonetimi/App.config` içindeki `Data Source` değerini kendi sunucunuza göre düzenleyin
    (`.\SQLEXPRESS` veya `(localdb)\MSSQLLocalDB`).
 3. **Çalıştırma:** `SigortaPoliceYonetimi.sln` dosyasını Visual Studio ile açıp **F5**'e basın.
