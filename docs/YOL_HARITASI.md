@@ -44,5 +44,7 @@ Sıra ve kapsam değişebilir; ad, renk ve logo geçicidir.
 - **Başka firmadan alınan poliçelerin takibi** ("Ekle" kartı).
 - **Telefondan kayıt ve müşteri paneli** (mobil).
 - **Veritabanı yedeği alma** düğmesi.
+- **Sayfalama:** Listeler veri büyüdükçe 50/100'erli sayfalarla yüklenir (canlı kullanımda gerekecek; ayrıntı: [`PERFORMANS.md`](PERFORMANS.md)).
+
 - **Parmak izi ile giriş**, **hasar uzmanının sahada telefon kullanması**.
 - **Yeni sigorta türleri** (sağlık, DASK, seyahat…), **web ve mobil sürüm**, herkese açık yayın.
