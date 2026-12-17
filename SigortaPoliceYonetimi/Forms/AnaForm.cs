@@ -155,7 +155,7 @@ namespace SigortaPoliceYonetimi.Forms
             }
 
             // Alt: kullanıcı bilgisi ve hesap işlemleri
-            Panel altKisim = new Panel { Dock = DockStyle.Bottom, Height = 192, BackColor = Tema.MenuZemini };
+            Panel altKisim = new Panel { Dock = DockStyle.Bottom, Height = 224, BackColor = Tema.MenuZemini };
             MenuOgesi ogeCikis = new MenuOgesi(Tema.Ikon.GirisKapisi, "Oturumu kapat", 32);
             MenuOgesi ogeHakkinda = new MenuOgesi(Tema.Ikon.Bilgi, "Hakkında", 32);
             ogeGoogle = new MenuOgesi(Tema.Ikon.Eposta, "Google hesabımı bağla", 32);
@@ -163,13 +163,15 @@ namespace SigortaPoliceYonetimi.Forms
             ogeCikis.Click += (o, e) => { OturumKapatildi = true; Close(); };
             ogeHakkinda.Click += (o, e) => Hakkinda();
             ogeGoogle.Click += GoogleBagla_Click;
+            MenuOgesi ogeTelefon = new MenuOgesi(Tema.Ikon.Telefon, "Telefonumu bağla", 32);
+            ogeTelefon.Click += (o, e) => { using (TelefonBaglaForm f = new TelefonBaglaForm()) f.ShowDialog(this); };
             ogeTema.Click += (o, e) =>
             {
                 Tema.KoyuModAyarla(!Tema.Koyu);
                 TemaDegisti = true;
                 Close();
             };
-            foreach (MenuOgesi o in new[] { ogeCikis, ogeHakkinda, ogeGoogle, ogeTema }) altKisim.Controls.Add(o);
+            foreach (MenuOgesi o in new[] { ogeCikis, ogeHakkinda, ogeTelefon, ogeGoogle, ogeTema }) altKisim.Controls.Add(o);
 
             Panel kullanici = new Panel { Dock = DockStyle.Top, Height = 64, BackColor = Tema.MenuZemini };
             kullanici.Paint += (o, e) =>

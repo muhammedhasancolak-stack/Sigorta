@@ -77,19 +77,76 @@ namespace SigortaPoliceYonetimi.Forms
             DialogResult = DialogResult.Cancel;
         }
 
-        /// <summary>QR kod gösterilir; telefondan onaylanınca oturum açılır (WhatsApp Web gibi).</summary>
-        private void btnQr_Click(object sender, EventArgs e)
+        /// <summary>QR girişinde kayıtlı telefonun Bluetooth ile aranacağı en uzun süre (saniye).</summary>
+        public const int BluetoothBeklemeSaniye = 10;
+
+        /// <summary>
+        /// QR + Bluetooth ile giriş (Windows'taki telefonla giriş gibi): QR telefonla okutulup onaylanır,
+        /// ardından kullanıcının kayıtlı telefonunun Bluetooth ile yakında olduğu kontrol edilir.
+        /// </summary>
+        private async void btnQr_Click(object sender, EventArgs e)
         {
             lblHata.Text = "";
             try
             {
-                if (QrForm.GirisIcin(this)) DialogResult = DialogResult.OK;
+                if (QrForm.GirisIcin(this) && await BluetoothOnayi()) DialogResult = DialogResult.OK;
             }
             catch (Exception ex)
             {
+                Oturum.Kapat();
                 MessageBox.Show("QR ile giriş yapılamadı:\n" + ex.Message, "Telefonla giriş",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
+        }
+
+        /// <summary>
+        /// QR onayından sonra Bluetooth yakınlık kontrolü. Hesaba bağlı telefon yoksa uyarıyla geçilir;
+        /// varsa ve telefon yakında bulunamazsa açılan oturum kapatılır.
+        /// </summary>
+        private async System.Threading.Tasks.Task<bool> BluetoothOnayi()
+        {
+            string cihazAdi;
+            string adres = islemler.BagliTelefon(Oturum.Aktif.KullaniciId, out cihazAdi);
+            if (adres == null)
+            {
+                MessageBox.Show("Hesabınıza bağlı telefon olmadığı için Bluetooth kontrolü yapılmadı.\n\n"
+                    + "Daha güvenli giriş için sol menüdeki \"Telefonumu bağla\" ile telefonunuzu bağlayın.",
+                    "Telefonla giriş", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return true;
+            }
+
+            bool yakinda = false;
+            string neden = "Telefonunuz yakında bulunamadı. Telefonun Bluetooth'u açık ve yanınızda mı?";
+            if (!BluetoothYakinlik.BluetoothAcikMi())
+            {
+                neden = "Bu bilgisayarın Bluetooth'u kapalı. Açıp tekrar deneyin.";
+            }
+            else
+            {
+                btnQr.Enabled = btnGiris.Enabled = btnGoogle.Enabled = false;
+                string eskiMetin = btnQr.Text;
+                btnQr.Text = "Telefonun Bluetooth ile aranıyor…";
+                UseWaitCursor = true;
+                try
+                {
+                    yakinda = await new BluetoothYakinlik().YakindaMiAsync(adres, TimeSpan.FromSeconds(BluetoothBeklemeSaniye));
+                }
+                finally
+                {
+                    UseWaitCursor = false;
+                    btnQr.Text = eskiMetin;
+                    btnQr.Enabled = btnGiris.Enabled = btnGoogle.Enabled = true;
+                }
+            }
+
+            islemler.BluetoothKontrolLogla(yakinda);
+            if (!yakinda)
+            {
+                Oturum.Kapat();
+                lblHata.Text = "Bluetooth doğrulaması başarısız.";
+                MessageBox.Show(neden, "Bluetooth doğrulaması", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            return yakinda;
         }
 
         /// <summary>Tarayıcıda Google girişi açılır; dönen Gmail adresi bir kullanıcıya bağlıysa oturum açılır.</summary>
