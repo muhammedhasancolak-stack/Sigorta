@@ -114,6 +114,53 @@ namespace SigortaPoliceYonetimi.Data
             return e == null || e == DBNull.Value ? null : e.ToString();
         }
 
+        /// <summary>Kullanıcıya Bluetooth ile eşleşmiş telefonunu bağlar (QR girişinde yakınlık kontrolü için).</summary>
+        public void TelefonBagla(int kullaniciId, string bluetoothAdres, string cihazAdi)
+        {
+            if (string.IsNullOrWhiteSpace(bluetoothAdres))
+                throw new ArgumentException("Telefonun Bluetooth adresi boş olamaz.", nameof(bluetoothAdres));
+
+            vt.ExecuteNonQuery(
+                "UPDATE Kullanicilar SET BluetoothAdres = @adres, BluetoothCihaz = @ad WHERE KullaniciId = @id",
+                VeriTabani.Parametre("@adres", bluetoothAdres.Trim().ToUpperInvariant()),
+                VeriTabani.Parametre("@ad", cihazAdi),
+                VeriTabani.Parametre("@id", kullaniciId));
+
+            using (LogYazici log = new LogYazici(vt.BaglantiDizesi))
+                log.Yaz("TelefonBagla", "Kullanıcı #" + kullaniciId + " Bluetooth telefonunu bağladı.");
+        }
+
+        /// <summary>Kullanıcının bağlı telefonunu kaldırır (QR girişinde Bluetooth kontrolü yapılmaz).</summary>
+        public void TelefonKaldir(int kullaniciId)
+        {
+            vt.ExecuteNonQuery(
+                "UPDATE Kullanicilar SET BluetoothAdres = NULL, BluetoothCihaz = NULL WHERE KullaniciId = @id",
+                VeriTabani.Parametre("@id", kullaniciId));
+
+            using (LogYazici log = new LogYazici(vt.BaglantiDizesi))
+                log.Yaz("TelefonKaldir", "Kullanıcı #" + kullaniciId + " Bluetooth telefonunu kaldırdı.");
+        }
+
+        /// <summary>Kullanıcıya bağlı telefonun Bluetooth adresi; yoksa null. Cihaz adı <paramref name="cihazAdi"/> ile döner.</summary>
+        public string BagliTelefon(int kullaniciId, out string cihazAdi)
+        {
+            DataTable t = vt.ExecuteQuery(
+                "SELECT BluetoothAdres, BluetoothCihaz FROM Kullanicilar WHERE KullaniciId = @id",
+                VeriTabani.Parametre("@id", kullaniciId));
+            cihazAdi = null;
+            if (t.Rows.Count == 0 || t.Rows[0]["BluetoothAdres"] == DBNull.Value) return null;
+            cihazAdi = t.Rows[0]["BluetoothCihaz"] as string;
+            return t.Rows[0]["BluetoothAdres"].ToString();
+        }
+
+        /// <summary>Bluetooth yakınlık kontrolünün sonucunu loglar (QR + Bluetooth girişi).</summary>
+        public void BluetoothKontrolLogla(bool yakinda)
+        {
+            using (LogYazici log = new LogYazici(vt.BaglantiDizesi))
+                log.Yaz(yakinda ? "BluetoothOnay" : "BluetoothRed",
+                    Oturum.Aktif + (yakinda ? " – kayıtlı telefon yakında, giriş onaylandı." : " – kayıtlı telefon bulunamadı, giriş reddedildi."));
+        }
+
         /// <summary>Şifrenin SHA-256 özetini büyük harfli hex olarak döndürür (veritabanındaki biçim).</summary>
         public static string Sha256(string metin)
         {

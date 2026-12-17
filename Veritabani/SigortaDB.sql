@@ -45,7 +45,9 @@ CREATE TABLE dbo.Kullanicilar
     Rol           NVARCHAR(20)  NOT NULL
         CONSTRAINT CK_Kullanicilar_Rol CHECK (Rol IN (N'Acente', N'HasarUzmani', N'Yonetici')),
     Aktif         BIT           NOT NULL CONSTRAINT DF_Kullanicilar_Aktif DEFAULT (1),
-    Eposta        NVARCHAR(100) NULL               -- "Google ile giriş" için bağlanan Gmail adresi
+    Eposta        NVARCHAR(100) NULL,              -- "Google ile giriş" için bağlanan Gmail adresi
+    BluetoothAdres NVARCHAR(17) NULL,              -- "Telefonumu bağla": eşleşmiş telefonun Bluetooth adresi
+    BluetoothCihaz NVARCHAR(100) NULL              -- telefonun Windows'taki adı (yalnızca gösterim için)
 );
 GO
 

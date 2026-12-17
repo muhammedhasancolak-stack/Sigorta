@@ -37,6 +37,7 @@
   <ItemGroup>
     <PackageReference Include="ClosedXML" Version="[0.105.1]" />
     <PackageReference Include="PDFsharp-MigraDoc-GDI" Version="[6.2.4]" />
+    <PackageReference Include="InTheHand.Net.Bluetooth" Version="[4.2.5]" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="System" />
@@ -94,6 +95,7 @@
     <Compile Include="Data\HasarIslemleri.cs" />
     <Compile Include="Data\RaporIslemleri.cs" />
     <Compile Include="Data\GoogleGiris.cs" />
+    <Compile Include="Data\BluetoothYakinlik.cs" />
     <Compile Include="Data\TarifeIslemleri.cs" />
     <Compile Include="Data\MobilBaglanti.cs" />
     <Compile Include="Data\QrIslemleri.cs" />
@@ -117,6 +119,9 @@
       <DependentUpon>RaporForm.cs</DependentUpon>
     </Compile>
     <Compile Include="Forms\Tema.cs" />
+    <Compile Include="Forms\TelefonBaglaForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Forms\BelgePdf.cs" />
     <Compile Include="Forms\DisariAktarma.cs" />
     <Compile Include="Forms\Logo.cs" />

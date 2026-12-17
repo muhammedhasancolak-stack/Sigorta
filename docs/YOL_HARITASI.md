@@ -1,10 +1,10 @@
 # Sigorta360 – Yol Haritası
 
 Gelecek sürümlerde planlanan özellikler. Ders planı (6 hafta) için: [`PLAN.md`](PLAN.md).
-Şu anki sürüm **0.6** (`main` / `v2`). İlk yeni görünüm denemesi (0.7) `gorunum` branch'inde bekliyor.
+Şu anki sürüm **0.8** (`v2`): 0.7 yeni görünüm ve 0.8 hocanın istekleri tamamlandı.
 Sıra ve kapsam değişebilir; ad, renk ve logo geçicidir.
 
-## Sürüm 0.8 – Hocanın istekleri
+## Sürüm 0.8 – Hocanın istekleri ✅ (tamamlandı)
 - **Excel ve PDF çıktısı:** Poliçe, müşteri ve hasar listeleri ile üç rapor Excel ve PDF olarak kaydedilebilir; tek poliçe belgesi ve tek hasar dosyası PDF olarak alınabilir.
 - **Bluetooth ile oturum güvenliği:** QR ile girişe ek olarak, kullanıcının kayıtlı telefonunun Bluetooth ile yakında olduğu doğrulanır (Windows 11'deki telefonla giriş gibi).
 
