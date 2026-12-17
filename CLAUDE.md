@@ -30,6 +30,7 @@ yöneten sigorta uygulaması. Öğrenci: Muhammet Hasan Ali ÇOLAK · 363425016.
 ## Çalışma kuralları
 - Kapsam `docs/PLAN.md`'de. Planda olmayan özellik/bölüm eklemeden önce Hiro'ya sor.
 - Her anlamlı adımdan sonra `docs/GUNLUK.md`'ye bir satır ekle (tarih, ne yapıldı, nerede).
+- Alt ajan (Sonnet) ve danışman (Fable) çağrılarını `docs/AJAN_LOG.md`'ye yaz: tarih-saat, ajan/model, verilen görev, yaptığı işlemler, sonuç ve kontrol.
 - Git: geliştirme `v2` branch'inde; `main` v1 olarak korunur. Commit mesajı Türkçe ve kısa.
   Push, PR, issue gibi dışarı giden adımlardan önce onay al.
 - Gerçek kişi verisi kullanma; örnek veriler kurgusal.

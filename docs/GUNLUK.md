@@ -62,3 +62,4 @@ Projede yapılan her anlamlı adım buraya eklenir (en yeni en altta).
 | 17 Ara | SaaS görünüm seçenekleri canvas'ı hazırlandı: A zümrüt (Hiro'nun örneği), B lacivert (Poliçe Yönetimi tasarım sistemi), C açık indigo; seçim bekliyor | [Görünüm seçenekleri](https://claude.ai/artifact/E5Jaotkqv4nXFoavaMZxEo) |
 | 17 Ara | Yol haritası `v2` ve `main`'e merge edilip GitHub'a gönderildi | `main` = `v2` (`c48fdb8`) |
 | 17 Ara | Çalışma düzeni: küçük işler Sonnet alt ajan (1 adet), asıl iş Opus 5.5, planlama ve kontrol Fable 5.2 danışman | Claude Code ayarı |
+| 17 Ara | Ajan kayıt dosyası açıldı: alt ajan ve danışman çağrıları tarih-saat, görev, işlemler, sonuç ve kontrolle kaydedilecek; kural CLAUDE.md'ye eklendi | `docs/AJAN_LOG.md`, `CLAUDE.md` |
