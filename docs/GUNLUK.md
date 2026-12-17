@@ -91,3 +91,4 @@ Projede yapılan her anlamlı adım buraya eklenir (en yeni en altta).
 | 18 Ara | Masaüstü kopyası `bluetooth` sürümüne güncellendi (Release exe + `InTheHand.Net.Bluetooth.dll`; config aynı; `GoogleGiris.config` ve `Mobil\` dokunulmadı) | Masaüstü kısayolu |
 | 18 Ara | Hiro QR + Bluetooth girişini üç durumda denedi (telefon yakında → giriş, Bluetooth kapalı → red, bağlı telefon yok → uyarıyla giriş), üçü de çalıştı. Sürüm 0.8 olarak kapatıldı: durum çubuğu, README (sürüm, ek geliştirmeler, yol haritası, güncelleme scriptleri) ve yol haritası güncellendi | `README.md`, `docs/YOL_HARITASI.md`, `AnaForm.cs` |
 | 18 Ara | `bluetooth` `v2`'ye merge edildi; Sürüm 0.8 `v2`'de tamam (GitHub'a gönderilmedi) | `v2` |
+| 18 Ara | Sürüm 0.8 GitHub'a gönderildi: `main` = `v2` | `main` = `v2` (`22e3a46`) |
