@@ -90,7 +90,7 @@ namespace SigortaPoliceYonetimi.Forms
         // ---------------- Hasar dosyası ----------------
 
         /// <summary>Hasar dosyası: hasar bilgileri, poliçe özeti, fotoğraflar ve uzman imza alanı.</summary>
-        public static void HasarDosyasi(string yol, Hasar h, Musteri m, DataRow ek, IList<byte[]> fotograflar)
+        public static void HasarDosyasi(string yol, Hasar h, Musteri m, DataRow ek, IList<byte[]> fotograflar, int kayitliFotograf)
         {
             if (h == null) throw new ArgumentException("Hasar bulunamadı.");
             Police p = h.Police;
@@ -123,11 +123,12 @@ namespace SigortaPoliceYonetimi.Forms
                 Cift("Poliçe dönemi", p.BaslangicTarihi.ToString("dd.MM.yyyy", Tr) + " – " + p.BitisTarihi.ToString("dd.MM.yyyy", Tr)),
                 Cift("Teminat", Para(p.TeminatTutari)),
                 // Türün kendi kuralıyla (Konut'ta muafiyet dahil) talep teminat içinde mi?
-                Cift("Talep teminat kapsamında mı?", p.HasarKarsilanirMi(h.TalepTutari) ? "Evet" : "Hayır")
+                // Türün kendi kuralıyla (Konut'ta muafiyet dahil); poliçenin bugünkü durumu da hesaba katılır.
+                Cift("Teminat kapsamında mı? (bugünkü poliçe durumuyla)", p.HasarKarsilanirMi(h.TalepTutari) ? "Evet" : "Hayır")
             });
 
-            BolumBasligi(bolum, "Fotoğraflar (" + (fotograflar == null ? 0 : fotograflar.Count) + ")");
-            Fotograflar(bolum, fotograflar);
+            BolumBasligi(bolum, "Fotoğraflar (" + kayitliFotograf + ")");
+            Fotograflar(bolum, fotograflar, kayitliFotograf);
 
             ImzaAlani(bolum, "Hasar uzmanı");
             Kaydet(belge, yol);
@@ -219,11 +220,12 @@ namespace SigortaPoliceYonetimi.Forms
         }
 
         /// <summary>Fotoğraflar iki sütunlu ızgarada, küçültülmüş olarak.</summary>
-        private static void Fotograflar(Section bolum, IList<byte[]> fotograflar)
+        private static void Fotograflar(Section bolum, IList<byte[]> fotograflar, int kayitliFotograf)
         {
             if (fotograflar == null || fotograflar.Count == 0)
             {
-                Paragraph yok = bolum.AddParagraph("Bu hasara fotoğraf eklenmemiş.");
+                Paragraph yok = bolum.AddParagraph(kayitliFotograf == 0 ? "Bu hasara fotoğraf eklenmemiş."
+                    : kayitliFotograf + " fotoğraf kayıtlı ama dosyaları bu bilgisayarda bulunamadı.");
                 yok.Format.Font.Color = Gri;
                 return;
             }

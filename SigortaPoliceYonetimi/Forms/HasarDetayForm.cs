@@ -30,7 +30,7 @@ namespace SigortaPoliceYonetimi.Forms
             btnPdf = BelgePdf.ButonEkle(btnKapat, () => DisariAktarma.DosyaKaydet("PDF dosyası (*.pdf)|*.pdf",
                 "Hasar_" + hasarId, yol => BelgePdf.HasarDosyasi(yol, islemler.Getir(hasarId),
                     new MusteriIslemleri().Getir(hasar.Police.MusteriId), islemler.BelgeBilgisi(hasarId),
-                    islemler.FotografBaytlari(hasarId))));
+                    islemler.FotografBaytlari(hasarId), islemler.Fotograflar(hasarId).Rows.Count)));
             btnPdf.Visible = false;   // kayıtlı hasar açılınca görünür
         }
 
