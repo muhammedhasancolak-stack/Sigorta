@@ -36,7 +36,7 @@ namespace SigortaPoliceYonetimi.Forms
             return new[]
             {
                 new AktarilacakTablo("Müşteri bazlı prim", dgvMusteriler),
-                new AktarilacakTablo("Seçili müşterinin poliçeleri", dgvMusteriPoliceleri)
+                new AktarilacakTablo(dgvMusteriPoliceleri.Rows.Count > 0 ? lblMusteriDetay.Text.Trim() : "Seçili müşterinin poliçeleri", dgvMusteriPoliceleri)
             };
         }
 

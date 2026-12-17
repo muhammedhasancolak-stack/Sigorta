@@ -207,7 +207,7 @@ namespace SigortaPoliceYonetimi.Forms
             else if (deger is DateTime && DateTime.TryParse(metin, Tr, DateTimeStyles.None, out tarih))
             {
                 hucre.Value = (DateTime)deger;
-                hucre.Style.NumberFormat.Format = "dd.mm.yyyy";
+                hucre.Style.NumberFormat.Format = ((DateTime)deger).TimeOfDay == TimeSpan.Zero ? "dd.mm.yyyy" : "dd.mm.yyyy hh:mm";
             }
             else
             {
