@@ -146,11 +146,11 @@ namespace SigortaPoliceYonetimi.Forms
             { "btnHasarBildir", Ikon.Uyari }, { "btnDisariAktar", Ikon.DisariAktar }, { "btnPdf", Ikon.Belge }
         };
 
-        /// <summary>Birincil (dolu lacivert) görünecek butonların adları.</summary>
+        /// <summary>Birincil (dolu yeşil) görünecek butonların adları; "Onayla" da dolu yeşildir.</summary>
         private static readonly string[] BirincilButonlar =
             { "btnYeni", "btnKaydet", "btnGiris", "btnBildir", "btnOnayla", "btnHesapla" };
 
-        /// <summary>Tehlikeli işlem (kırmızı kenarlı) butonlarının adları.</summary>
+        /// <summary>Tehlikeli işlem (dolu kırmızı) butonlarının adları.</summary>
         private static readonly string[] TehlikeliButonlar = { "btnSil", "btnReddet", "btnIptal" };
 
         /// <summary>Tag'i bu değer olan kontroller (ve içindekiler) boyanmaz; kendi renklerini kendileri verir.</summary>
@@ -254,36 +254,54 @@ namespace SigortaPoliceYonetimi.Forms
             if (c is TextBox) ((TextBox)c).BorderStyle = BorderStyle.FixedSingle;
         }
 
-        /// <summary>Butonu adına göre birincil, ikincil veya tehlikeli görünümde boyar ve ikonunu koyar.</summary>
+        /// <summary>Butonun görünüm türü: adına göre belirlenir.</summary>
+        private enum ButonTuru { Ikincil, Birincil, Tehlike }
+
+        private static ButonTuru TurBul(Button b)
+        {
+            if (Array.IndexOf(BirincilButonlar, b.Name) >= 0) return ButonTuru.Birincil;
+            if (Array.IndexOf(TehlikeliButonlar, b.Name) >= 0) return ButonTuru.Tehlike;
+            return ButonTuru.Ikincil;
+        }
+
+        /// <summary>
+        /// Butonu adına göre birincil (dolu yeşil), tehlikeli (dolu kırmızı) veya ikincil (beyaz, gri çerçeve)
+        /// görünümde boyar ve ikonunu koyar. Köşeler yuvarlak, yazı ve ikon ortalı çizilir (<see cref="ButonCiz"/>).
+        /// </summary>
         public static void ButonBoya(Button b)
         {
             b.FlatStyle = FlatStyle.Flat;
             b.Cursor = Cursors.Hand;
             b.UseVisualStyleBackColor = false;
+            b.FlatAppearance.BorderSize = 0;
 
-            bool birincil = Array.IndexOf(BirincilButonlar, b.Name) >= 0;
-            bool tehlikeli = Array.IndexOf(TehlikeliButonlar, b.Name) >= 0;
-            if (birincil)
-            {
-                b.BackColor = Ana;
-                b.ForeColor = Color.White;
-                b.FlatAppearance.BorderSize = 0;
-                b.FlatAppearance.MouseOverBackColor = AnaUzerinde;
-                b.FlatAppearance.MouseDownBackColor = KoyuAna;
-            }
-            else
-            {
-                b.BackColor = Yuzey;
-                b.ForeColor = tehlikeli ? Hata : Metin;
-                b.FlatAppearance.BorderSize = 1;
-                b.FlatAppearance.BorderColor = tehlikeli ? Hata : Kenarlik;
-                b.FlatAppearance.MouseOverBackColor = tehlikeli ? HataZemini : AcikVurgu;
-                b.FlatAppearance.MouseDownBackColor = tehlikeli ? HataZemini : AcikVurgu;
-            }
+            ButonTuru tur = TurBul(b);
+            b.BackColor = tur == ButonTuru.Birincil ? Ana : tur == ButonTuru.Tehlike ? Tehlike : Yuzey;
+            b.ForeColor = tur == ButonTuru.Ikincil ? Metin : Color.White;
+            b.FlatAppearance.MouseOverBackColor = b.BackColor;   // üzerine gelme rengini ButonCiz verir
+            b.FlatAppearance.MouseDownBackColor = b.BackColor;
+
+            // Titreme olmasın diye çift tamponlama (korumalı özellik olduğu için yansıma ile açılır)
+            typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                .SetValue(b, true, null);
+
+            b.Paint -= ButonCiz;
+            b.Paint += ButonCiz;
+            b.MouseEnter -= ButonYenile; b.MouseEnter += ButonYenile;
+            b.MouseLeave -= ButonYenile; b.MouseLeave += ButonYenile;
+            b.MouseDown -= ButonYenileFare; b.MouseDown += ButonYenileFare;
+            b.MouseUp -= ButonYenileFare; b.MouseUp += ButonYenileFare;
+            b.EnabledChanged -= ButonYenile; b.EnabledChanged += ButonYenile;
 
             char ikon;
             if (ButonIkonlari.TryGetValue(b.Name, out ikon)) ButonaIkonKoy(b, ikon);
         }
+
+        private static void ButonYenile(object sender, EventArgs e) { ((Control)sender).Invalidate(); }
+        private static void ButonYenileFare(object sender, MouseEventArgs e) { ((Control)sender).Invalidate(); }
+
+        /// <summary>Uyarı ikonu sarı çizilecek butonlar (ör. "Hasar bildir").</summary>
+        private static readonly string[] SariIkonluButonlar = { "btnHasarBildir" };
 
         /// <summary>Butona yazının soluna ikon koyar; buton dar kalırsa ikon eklenmez, yazı kesilmesin.</summary>
         public static void ButonaIkonKoy(Button b, char ikon)
@@ -292,10 +310,105 @@ namespace SigortaPoliceYonetimi.Forms
             if (yaziGenisligi + 16 + 6 + 12 > b.Width) return;
 
             if (b.Image != null) b.Image.Dispose();
-            b.Image = IkonResmi(ikon, b.ForeColor, 16);
+            Color renk = Array.IndexOf(SariIkonluButonlar, b.Name) >= 0 ? Sari : b.ForeColor;
+            b.Image = IkonResmi(ikon, renk, 16);
             b.ImageAlign = ContentAlignment.MiddleCenter;
             b.TextAlign = ContentAlignment.MiddleCenter;
             b.TextImageRelation = TextImageRelation.ImageBeforeText;
+        }
+
+        /// <summary>Control.ShowFocusCues korumalı olduğu için yansıma ile okunur.</summary>
+        private static readonly System.Reflection.PropertyInfo OdakIpucu = typeof(Control).GetProperty("ShowFocusCues",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+
+        /// <summary>Devre dışı butonun ikonu yarı saydam çizilir.</summary>
+        private static readonly System.Drawing.Imaging.ImageAttributes YariSaydam = YariSaydamOlustur();
+
+        private static System.Drawing.Imaging.ImageAttributes YariSaydamOlustur()
+        {
+            var m = new System.Drawing.Imaging.ColorMatrix { Matrix33 = 0.45f };
+            var a = new System.Drawing.Imaging.ImageAttributes();
+            a.SetColorMatrix(m);
+            return a;
+        }
+
+        /// <summary>
+        /// Yuvarlak köşeli buton çizimi: köşe 8 px (ekran ölçeğine göre büyür), yumuşatılmış kenar,
+        /// ikon + yazı birlikte ortalanır. Üzerine gelince ve basılınca ton koyulaşır, klavye odağında
+        /// yeşil halka, devre dışıyken soluk görünür.
+        /// </summary>
+        private static void ButonCiz(object sender, PaintEventArgs e)
+        {
+            Button b = (Button)sender;
+            Graphics g = e.Graphics;
+            ButonTuru tur = TurBul(b);
+
+            bool uzerinde = b.Enabled && b.ClientRectangle.Contains(b.PointToClient(Cursor.Position));
+            bool basili = uzerinde && (Control.MouseButtons & MouseButtons.Left) != 0;
+
+            Color dolgu, kenar, yazi;
+            if (tur == ButonTuru.Birincil) { dolgu = basili ? KoyuAna : uzerinde ? AnaUzerinde : Ana; kenar = dolgu; yazi = Color.White; }
+            else if (tur == ButonTuru.Tehlike) { dolgu = basili || uzerinde ? TehlikeUzerinde : Tehlike; kenar = dolgu; yazi = Color.White; }
+            else { dolgu = basili ? AcikVurgu : uzerinde ? SatirZemini : Yuzey; kenar = uzerinde ? Ana : KutuKenari; yazi = Metin; }
+            if (!b.Enabled)
+            {
+                dolgu = Karistir(dolgu, Yuzey, 0.5f);
+                kenar = Karistir(kenar, Yuzey, 0.5f);
+                yazi = Karistir(yazi, Yuzey, 0.55f);
+            }
+
+            g.Clear(b.Parent != null ? b.Parent.BackColor : SayfaZemini);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            float olcek = b.DeviceDpi / 96f;
+            RectangleF r = new RectangleF(0.5f, 0.5f, b.Width - 1.5f, b.Height - 1.5f);
+            using (GraphicsPath yol = YuvarlakYol(r, 8f * olcek))
+            {
+                using (SolidBrush f = new SolidBrush(dolgu)) g.FillPath(f, yol);
+                using (Pen p = new Pen(kenar, 1f)) g.DrawPath(p, yol);
+            }
+            if (b.Focused && (bool)OdakIpucu.GetValue(b, null))   // yalnız klavyeyle gezinirken
+            {
+                RectangleF ic = RectangleF.Inflate(r, -2f, -2f);
+                using (GraphicsPath yol = YuvarlakYol(ic, 6.5f * olcek))
+                using (Pen p = new Pen(tur == ButonTuru.Ikincil ? H("#BFE6D5") : Color.FromArgb(150, Color.White), 2f))
+                    g.DrawPath(p, yol);
+            }
+
+            // İkon + yazı ortalı
+            const TextFormatFlags bicim = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
+            Size yaziBoyu = TextRenderer.MeasureText(g, b.Text, b.Font, Size.Empty, bicim);
+            int bosluk = b.Image != null ? (int)(6 * olcek) : 0;
+            int resimGen = b.Image != null ? b.Image.Width : 0;
+            int toplam = resimGen + bosluk + yaziBoyu.Width;
+            int x = Math.Max(4, (b.Width - toplam) / 2);
+            if (b.Image != null)
+            {
+                Rectangle hedef = new Rectangle(x, (b.Height - b.Image.Height) / 2, b.Image.Width, b.Image.Height);
+                if (b.Enabled) g.DrawImage(b.Image, hedef);
+                else g.DrawImage(b.Image, hedef, 0, 0, b.Image.Width, b.Image.Height, GraphicsUnit.Pixel, YariSaydam);
+            }
+            Rectangle yaziAlani = new Rectangle(x + resimGen + bosluk, 0, b.Width - (x + resimGen + bosluk) - 4, b.Height);
+            TextRenderer.DrawText(g, b.Text, b.Font, yaziAlani, yazi,
+                bicim | TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+        }
+
+        /// <summary>İki rengi verilen oranda karıştırır (0 = ilk renk, 1 = ikinci renk).</summary>
+        private static Color Karistir(Color a, Color b, float oran)
+        {
+            return Color.FromArgb((int)(a.R + (b.R - a.R) * oran), (int)(a.G + (b.G - a.G) * oran), (int)(a.B + (b.B - a.B) * oran));
+        }
+
+        /// <summary>Yumuşatılmış çizim için ondalıklı yuvarlak köşeli dikdörtgen.</summary>
+        public static GraphicsPath YuvarlakYol(RectangleF r, float yaricap)
+        {
+            float d = Math.Min(yaricap * 2, Math.Min(r.Width, r.Height));
+            GraphicsPath yol = new GraphicsPath();
+            yol.AddArc(r.X, r.Y, d, d, 180, 90);
+            yol.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            yol.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            yol.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            yol.CloseFigure();
+            return yol;
         }
 
         /// <summary>DataGridView: lacivert başlık, alternatif satır rengi, rahat satır yüksekliği, renkli "Durum" sütunu.</summary>

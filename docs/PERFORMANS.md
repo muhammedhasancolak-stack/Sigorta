@@ -6,7 +6,7 @@ Her adım bittikçe "Durum" sütunu güncellenir.
 | # | Bulgu | Nerede | Etkisi | Ne yapılacak | Hangi adımda | Durum |
 |---|---|---|---|---|---|---|
 | 1 | DataGridView'lerde çift tamponlama (DoubleBuffered) kapalı | Tüm liste ve rapor tabloları (`Forms/Tema.cs` → `TabloBoya`) | Hap rozetler ve özel çizim eklenince kaydırırken titreme ve kasma | `TabloBoya` içinde tablolar için çift tamponlama açılır (tek yer, tüm tablolar) | 0.9 · Adım 4 (tablolar) | Bekliyor |
-| 2 | Kendi çizdiğimiz yeni kontrollerde çift tamponlama | Yuvarlak butonlar ve yeni kabuk parçaları | Çizim sırasında titreme | Kendi çizdiğimiz her kontrolde baştan açık olur | 0.9 · Adım 2–3 | Bekliyor |
+| 2 | Kendi çizdiğimiz yeni kontrollerde çift tamponlama | Yuvarlak butonlar ve yeni kabuk parçaları | Çizim sırasında titreme | Kendi çizdiğimiz her kontrolde baştan açık olur | 0.9 · Adım 2–3 | Butonlarda düzeltildi (adım 2); kabuk adım 3 |
 | 3 | Hücre biçimlendirmede her seferinde yeni yazı tipi oluşturuluyor | `Forms/RaporForm.cs:143` ve `:175` (`e.CellStyle.Font = new Font(...)`) | Tablo her çizildiğinde ve kaydırıldıkça gereksiz GDI nesnesi; Windows geç temizler | Yazı tipi bir kez oluşturulup tekrar kullanılır (`Tema.KalinYazi`) | 0.9 · Adım 4 | Bekliyor |
 | 4 | Yeni çizim kodunda yazı tipi, kalem ve fırçalar | Adım 2–6'da yazılacak `Paint` / `CellPainting` kodları | Tekrar tekrar oluşturulursa bellek ve GDI israfı | Sabit nesneler bir kez oluşturulur, geçiciler `using` ile kapatılır | 0.9 · Adım 2–6 | Bekliyor |
 | 5 | Veritabanı bağlantıları | `Data/VeriTabani.cs` | Sorun yok: her sorgu `using` ile açılıp kapanıyor | Değişiklik gerekmez | — | Kontrol edildi |
