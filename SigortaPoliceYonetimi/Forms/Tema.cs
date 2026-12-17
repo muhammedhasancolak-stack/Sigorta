@@ -135,7 +135,7 @@ namespace SigortaPoliceYonetimi.Forms
             { "btnTelefonFoto", Ikon.Telefon }, { "btnQr", Ikon.Telefon }, { "btnBildir", Ikon.Uyari },
             { "btnIncele", Ikon.Ara }, { "btnIptal", Ikon.Engel }, { "btnKapat", Ikon.Kapat },
             { "btnGiris", Ikon.GirisKapisi }, { "btnGoogle", Ikon.Eposta }, { "btnMusteri", Ikon.Kisiler },
-            { "btnHasarBildir", Ikon.Uyari }, { "btnDisariAktar", Ikon.DisariAktar }
+            { "btnHasarBildir", Ikon.Uyari }, { "btnDisariAktar", Ikon.DisariAktar }, { "btnPdf", Ikon.Belge }
         };
 
         /// <summary>Birincil (dolu lacivert) görünecek butonların adları.</summary>

@@ -19,6 +19,7 @@ namespace SigortaPoliceYonetimi.Forms
 
         private int hasarId;          // 0 ise yeni bildirim
         private Hasar hasar;          // kayıtlı hasar
+        private Button btnPdf;        // hasar dosyasını PDF olarak kaydeder
         private Police seciliPolice;  // yeni bildirimde seçilen poliçe
 
         /// <summary>Yeni hasar bildirimi.</summary>
@@ -26,6 +27,11 @@ namespace SigortaPoliceYonetimi.Forms
         {
             InitializeComponent();
             Tema.Uygula(this);
+            btnPdf = BelgePdf.ButonEkle(btnKapat, () => DisariAktarma.DosyaKaydet("PDF dosyası (*.pdf)|*.pdf",
+                "Hasar_" + hasarId, yol => BelgePdf.HasarDosyasi(yol, islemler.Getir(hasarId),
+                    new MusteriIslemleri().Getir(hasar.Police.MusteriId), islemler.BelgeBilgisi(hasarId),
+                    islemler.FotografBaytlari(hasarId))));
+            btnPdf.Visible = false;   // kayıtlı hasar açılınca görünür
         }
 
         /// <summary>Kayıtlı hasarı inceleme / karar verme (aşırı yüklenmiş kurucu).</summary>
@@ -149,6 +155,7 @@ namespace SigortaPoliceYonetimi.Forms
             if (hasar == null) throw new InvalidOperationException("Hasar #" + hasarId + " bulunamadı.");
 
             Text = "Hasar #" + hasarId + " – " + hasar.Police.PoliceNo;
+            btnPdf.Visible = true;
 
             // Bildirim bölümü salt okunur
             cmbPolice.DataSource = null;
