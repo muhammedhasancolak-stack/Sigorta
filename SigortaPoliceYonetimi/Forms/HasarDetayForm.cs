@@ -221,6 +221,21 @@ namespace SigortaPoliceYonetimi.Forms
             OnizlemeGoster(lstFotograflar.SelectedItem as FotografOgesi);
         }
 
+        /// <summary>Önizleme kutusu boyutunda, ortasında gri bilgi yazısı olan resim.</summary>
+        private Bitmap BilgiResmi(string metin)
+        {
+            Bitmap b = new Bitmap(Math.Max(1, picOnizleme.ClientSize.Width), Math.Max(1, picOnizleme.ClientSize.Height));
+            using (Graphics g = Graphics.FromImage(b))
+            using (StringFormat ortala = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+            using (SolidBrush firca = new SolidBrush(Tema.IkincilMetin))
+            {
+                g.Clear(picOnizleme.BackColor);
+                g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+                g.DrawString(metin, Font, firca, new RectangleF(0, 0, b.Width, b.Height), ortala);
+            }
+            return b;
+        }
+
         private void OnizlemeGoster(FotografOgesi oge)
         {
             if (picOnizleme.Image != null)
@@ -235,7 +250,11 @@ namespace SigortaPoliceYonetimi.Forms
             if (veri == null)
             {
                 string tamYol = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, oge.DosyaYolu);
-                if (!File.Exists(tamYol)) return;   // örnek verideki dosyalar diskte yok
+                if (!File.Exists(tamYol))   // örnek verideki dosyalar diskte yok
+                {
+                    picOnizleme.Image = BilgiResmi("Fotoğraf dosyası\nbu bilgisayarda bulunamadı");
+                    return;
+                }
                 veri = File.ReadAllBytes(tamYol);   // dosyayı kilitlememek için belleğe alınır
             }
 

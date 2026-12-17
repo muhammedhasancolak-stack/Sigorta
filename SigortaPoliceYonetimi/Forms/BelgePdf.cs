@@ -42,6 +42,15 @@ namespace SigortaPoliceYonetimi.Forms
             b.Location = new Point(sagindaki.Left - b.Width - 6, sagindaki.Top);
             b.Click += (s, e) => tikla();
             sagindaki.Parent.Controls.Add(b);
+            b.BringToFront();   // geniş durum yazısı (ör. lblDurumBilgi) butonun üstüne binmesin
+            // Aynı satırdaki geniş yazıların (ör. "Durum: Onaylandı") kutusu butonun altına uzanıyorsa kısaltılır;
+            // yoksa yazının beyaz zemini butonu örtebiliyor.
+            foreach (System.Windows.Forms.Control k in sagindaki.Parent.Controls)
+                if (k is System.Windows.Forms.Label l && l.Bounds.IntersectsWith(b.Bounds) && l.Left < b.Left)
+                {
+                    l.AutoSize = false;
+                    l.Width = b.Left - l.Left - 6;
+                }
             Tema.ButonBoya(b);
             return b;
         }
