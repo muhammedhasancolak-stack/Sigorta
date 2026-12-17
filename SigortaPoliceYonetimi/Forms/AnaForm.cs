@@ -226,7 +226,13 @@ namespace SigortaPoliceYonetimi.Forms
                 f.TopLevel = false;
                 f.FormBorderStyle = FormBorderStyle.None;
                 f.Dock = DockStyle.None;
-                foreach (Control kapat in f.Controls.Find("btnKapat", true)) kapat.Visible = false;
+                foreach (Control kapat in f.Controls.Find("btnKapat", true))
+                {
+                    kapat.Visible = false;
+                    // "Dışa aktar" hemen solundaysa, boş kalan Kapat yerine kayar
+                    foreach (Control aktar in kapat.Parent.Controls.Find("btnDisariAktar", false))
+                        if (aktar.Right + 8 == kapat.Left) aktar.Left = kapat.Right - aktar.Width;
+                }
                 f.FormClosed += (o, e) =>
                 {
                     if (!sayfaDegisiyor && !IsDisposed) BeginInvoke(new Action(() => SayfaAc("Özet")));

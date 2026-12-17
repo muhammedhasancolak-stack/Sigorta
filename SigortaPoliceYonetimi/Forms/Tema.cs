@@ -107,7 +107,7 @@ namespace SigortaPoliceYonetimi.Forms
                 Telefon = '', Uyari = '', Engel = '', Kapat = '', GirisKapisi = '',
                 Eposta = '', Ev = '', Kisiler = '', Belge = '', Liste = '',
                 Araba = '', Kart = '', Rapor = '', Etiket = '', Gunes = '',
-                Ay = '', Bilgi = '', Takvim = '';
+                Ay = '', Bilgi = '', Takvim = '', DisariAktar = '\uE896';
         }
 
         /// <summary>Bir ikonu verilen renkte ve boyutta resme çevirir (butonlara ve menüye koymak için).</summary>
@@ -135,7 +135,7 @@ namespace SigortaPoliceYonetimi.Forms
             { "btnTelefonFoto", Ikon.Telefon }, { "btnQr", Ikon.Telefon }, { "btnBildir", Ikon.Uyari },
             { "btnIncele", Ikon.Ara }, { "btnIptal", Ikon.Engel }, { "btnKapat", Ikon.Kapat },
             { "btnGiris", Ikon.GirisKapisi }, { "btnGoogle", Ikon.Eposta }, { "btnMusteri", Ikon.Kisiler },
-            { "btnHasarBildir", Ikon.Uyari }
+            { "btnHasarBildir", Ikon.Uyari }, { "btnDisariAktar", Ikon.DisariAktar }
         };
 
         /// <summary>Birincil (dolu lacivert) görünecek butonların adları.</summary>

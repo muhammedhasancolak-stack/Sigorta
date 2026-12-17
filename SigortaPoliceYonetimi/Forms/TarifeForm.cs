@@ -19,6 +19,7 @@ namespace SigortaPoliceYonetimi.Forms
         {
             InitializeComponent();
             Tema.Uygula(this);
+            DisariAktarma.ButonEkle(pnlAlt, "Tarifeler", () => new[] { new AktarilacakTablo("Prim tarifeleri", dgvTarifeler) });
             lblBilgi.ForeColor = Tema.IkincilMetin;
             cmbTur.Items.Add("Tümü");
             foreach (DataRow r in islemler.SigortaTurleri().Rows)
