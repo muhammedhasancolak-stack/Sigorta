@@ -9,8 +9,8 @@ using System.Windows.Forms;
 namespace SigortaPoliceYonetimi.Forms
 {
     /// <summary>
-    /// "Kurumsal lacivert" temasını (docs/DESIGN.md) formlara uygular. Açık ve koyu iki mod vardır;
-    /// seçilen mod kullanıcının bilgisayarında saklanır. Renkler tek yerde durur, tema değişirse yalnızca burası değişir.
+    /// "Zümrüt" temasını (docs/DESIGN.md) formlara uygular. Şimdilik yalnız açık tema vardır; koyu mod kodu
+    /// duruyor ama kapalı (sonra eklenip ona göre düzenlenecek). Renkler tek yerde durur, tema değişirse yalnızca burası değişir.
     /// </summary>
     public static class Tema
     {
@@ -31,8 +31,8 @@ namespace SigortaPoliceYonetimi.Forms
         /// <summary>Kayıtlı modu okur (uygulama açılırken bir kez çağrılır).</summary>
         public static void Yukle()
         {
-            try { Koyu = File.Exists(AyarDosyasi) && File.ReadAllText(AyarDosyasi).Trim() == "koyu"; }
-            catch (Exception) { Koyu = false; }   // ayar okunamazsa açık mod
+            // 0.9: koyu mod bu sürümde kapalı; kayıtlı "koyu" tercihi yok sayılır (görünümü bozuyordu).
+            Koyu = false;
         }
 
         /// <summary>Modu değiştirir ve bir sonraki açılış için saklar.</summary>
@@ -53,37 +53,45 @@ namespace SigortaPoliceYonetimi.Forms
         private static Color Sec(string acik, string koyu) { return H(Koyu ? koyu : acik); }
 
         /// <summary>Başlıklar, logo yazısı, vurgulu metin.</summary>
-        public static Color KoyuAna { get { return Sec("#0C2D57", "#8AB4F0"); } }
+        public static Color KoyuAna { get { return Sec("#0B4F3C", "#8AB4F0"); } }
         /// <summary>Birincil buton, tablo başlığı.</summary>
-        public static Color Ana { get { return Sec("#1F5FAF", "#3B7DD8"); } }
+        public static Color Ana { get { return Sec("#0E7C5A", "#3B7DD8"); } }
         /// <summary>Birincil butonun üzerine gelince.</summary>
-        public static Color AnaUzerinde { get { return Sec("#174C8F", "#5591E3"); } }
+        public static Color AnaUzerinde { get { return Sec("#0B5D46", "#5591E3"); } }
         /// <summary>Seçili satır, seçili öğe zemini.</summary>
-        public static Color AcikVurgu { get { return Sec("#E3EDF9", "#22385C"); } }
+        public static Color AcikVurgu { get { return Sec("#E8F5EF", "#22385C"); } }
         /// <summary>Tablolarda alternatif satır.</summary>
-        public static Color SatirZemini { get { return Sec("#F3F7FC", "#1A2436"); } }
+        public static Color SatirZemini { get { return Sec("#F3F6F5", "#1A2436"); } }
         /// <summary>Form arka planı.</summary>
-        public static Color SayfaZemini { get { return Sec("#F5F7FA", "#0F1623"); } }
+        public static Color SayfaZemini { get { return Sec("#F6F8F7", "#0F1623"); } }
         /// <summary>Kartlar, giriş kutuları, tablolar.</summary>
         public static Color Yuzey { get { return Sec("#FFFFFF", "#172033"); } }
-        public static Color Kenarlik { get { return Sec("#DDE3EC", "#2B3850"); } }
-        public static Color Metin { get { return Sec("#14213D", "#E6ECF5"); } }
-        public static Color IkincilMetin { get { return Sec("#4A5873", "#9AA8BF"); } }
+        public static Color Kenarlik { get { return Sec("#E3E8E6", "#2B3850"); } }
+        public static Color Metin { get { return Sec("#14231D", "#E6ECF5"); } }
+        public static Color IkincilMetin { get { return Sec("#4B5B55", "#9AA8BF"); } }
 
         /// <summary>Sol menü ve giriş ekranının marka alanı (iki modda da koyu lacivert).</summary>
-        public static Color MenuZemini { get { return Sec("#0C2D57", "#0B1220"); } }
-        public static Color MenuSecili { get { return Sec("#1A4377", "#1B2A45"); } }
-        public static Color MenuUzerinde { get { return Sec("#143A69", "#151F33"); } }
+        public static Color MenuZemini { get { return Sec("#0B4F3C", "#0B1220"); } }
+        public static Color MenuSecili { get { return Sec("#17664F", "#1B2A45"); } }
+        public static Color MenuUzerinde { get { return Sec("#125A45", "#151F33"); } }
         public static Color MenuMetin { get { return H("#FFFFFF"); } }
-        public static Color MenuIkincilMetin { get { return Sec("#A9BEDB", "#8796B0"); } }
-        public static Color MenuCizgi { get { return H("#5B9BF0"); } }
+        public static Color MenuIkincilMetin { get { return Sec("#CFE5DC", "#8796B0"); } }
+        public static Color MenuCizgi { get { return H("#1FA37A"); } }
 
-        public static Color Basari { get { return Sec("#1E7B34", "#5CC27A"); } }
-        public static Color Uyari { get { return Sec("#A15C00", "#E7A940"); } }
-        public static Color Hata { get { return Sec("#C62828", "#F07070"); } }
-        public static Color BasariZemini { get { return Sec("#E6F4EA", "#16301F"); } }
-        public static Color UyariZemini { get { return Sec("#FFF3E0", "#3A2C12"); } }
-        public static Color HataZemini { get { return Sec("#FDECEA", "#3D1C1F"); } }
+        /// <summary>Tehlikeli butonlar (Sil, Reddet, İptal): dolu kırmızı zemin.</summary>
+        public static Color Tehlike { get { return H("#C4321F"); } }
+        public static Color TehlikeUzerinde { get { return H("#A82A1A"); } }
+        /// <summary>Giriş kutuları ve ikincil butonların çerçevesi.</summary>
+        public static Color KutuKenari { get { return H("#CBD5D1"); } }
+        /// <summary>Zil, "Hasar bildir" uyarı ikonu gibi dikkat çeken sarı.</summary>
+        public static Color Sari { get { return H("#C98A00"); } }
+
+        public static Color Basari { get { return Sec("#0D6B3F", "#5CC27A"); } }
+        public static Color Uyari { get { return Sec("#8F5200", "#E7A940"); } }
+        public static Color Hata { get { return Sec("#B42318", "#F07070"); } }
+        public static Color BasariZemini { get { return Sec("#E2F4EA", "#16301F"); } }
+        public static Color UyariZemini { get { return Sec("#FDF0D9", "#3A2C12"); } }
+        public static Color HataZemini { get { return Sec("#FDE7E5", "#3D1C1F"); } }
 
         public static readonly Font Yazi = new Font("Segoe UI", 9F);
         public static readonly Font Baslik = new Font("Segoe UI Semibold", 14F);
