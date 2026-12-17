@@ -56,3 +56,9 @@ Projede yapılan her anlamlı adım buraya eklenir (en yeni en altta).
 | 15 Ara | `telefon`, `v2` ve `main`'e merge edildi ve GitHub'a gönderildi | `main` = `v2` (`6b5066c`) |
 | 15 Ara | Ara sunum için Claude Doc hazırlandı: proje özeti ve durum, ne yaptık, ne kullandık (mimari çizimi), 5 dk demo senaryosu, olası sorular | [Sigorta360 – Proje Sunum Notu](https://claude.ai/artifact/PNVCKE9BB1Yf7DWuKBorcz) |
 | 17 Ara | Hocanın yeni istekleri, Hiro'nun ek özellik listesi ve Claude önerileri birlikte netleştirildi; sürümlere ayrılmış yol haritası yazıldı, README'ye özeti eklendi | `docs/YOL_HARITASI.md`, `README.md` |
+| 17 Ara | Durum değerlendirmesi: eksikler Hafta 6 maddeleri ve gerçek yapay zeka özelliği; okul ağında telefon bağlantısı ve iPhone denenmedi | Sohbet |
+| 17 Ara | Yeni görünüm (sol menü, özet ekranı, lacivert açık/koyu tema, logo ve ikon, buton ikonları, renkli durum etiketleri) `gorunum` branch'inde yapıldı; ayrıntılı satırları o branch'in günlüğünde, merge edilince buraya gelir. Masaüstü kısayolu bu sürümü açıyor, GitHub'a gönderilmedi | `gorunum` (`712f299`, `2b47234`) |
+| 17 Ara | Hiro yeni görünümü yeterli bulmadı, modern SaaS görünüm istedi. Hoca hazır WinForms arayüz kütüphanesine izin verdi (listeler DataGridView kalmalı); Guna UI2 ücretli olduğu için elendi, ReaLTaiizor / Siticone aday | Sohbet |
+| 17 Ara | SaaS görünüm seçenekleri canvas'ı hazırlandı: A zümrüt (Hiro'nun örneği), B lacivert (Poliçe Yönetimi tasarım sistemi), C açık indigo; seçim bekliyor | [Görünüm seçenekleri](https://claude.ai/artifact/E5Jaotkqv4nXFoavaMZxEo) |
+| 17 Ara | Yol haritası `v2` ve `main`'e merge edilip GitHub'a gönderildi | `main` = `v2` (`c48fdb8`) |
+| 17 Ara | Çalışma düzeni: küçük işler Sonnet alt ajan (1 adet), asıl iş Opus 5.5, planlama ve kontrol Fable 5.2 danışman | Claude Code ayarı |
