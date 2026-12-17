@@ -14,7 +14,7 @@ Ek olarak **telefon kamerasıyla hasar fotoğrafı yükleme** ve **yapay zeka il
 | **Veritabanı** | Microsoft SQL Server (`SigortaDB`) |
 | **IDE** | Visual Studio |
 | **Uygulama adı** | Sigorta360 (geçici ad) |
-| **Güncel sürüm** | `v2` branch'i – Sürüm 0.6 (piyasa değerleri + Google ile giriş) · `main` branch'inde v1 (Hafta 1–3) korunur |
+| **Güncel sürüm** | `v2` branch'i – Sürüm 0.7 (yeni görünüm: sol menü, özet ekranı, lacivert açık/koyu tema) · `main` branch'inde v1 (Hafta 1–3) korunur |
 
 ---
 
@@ -110,7 +110,7 @@ erDiagram
 | Her poliçe türü için kurucuda zorunlu alan kontrolü (plaka, araç değeri, m², deprem bölgesi, tarih sırası...) | Alt sınıf kurucuları |
 | Veritabanındaki `Tur` değerine göre doğru nesneyi üreten fabrika metodu | [`Models/PoliceFabrikasi.cs`](SigortaPoliceYonetimi/Models/PoliceFabrikasi.cs) |
 | Poliçe oluşturma/düzenleme formu: türe göre alanlar, çok şekilli prim hesabı | `Forms/PoliceDetayForm` |
-| `List<Police>` üzerinde döngüyle çok şekilli prim ve hasar kontrolü | `Forms/PrimListesiForm` (menü: Poliçeler → Prim Listesi) |
+| `List<Police>` üzerinde döngüyle çok şekilli prim ve hasar kontrolü | `Forms/PrimListesiForm` (sol menü: Prim listesi) |
 
 ## ✅ Hafta 4 – Operatörler ve kaynak temizliği (v2)
 
@@ -121,7 +121,7 @@ erDiagram
 | `IDisposable` + yıkıcı (`~LogYazici`): bağlantıyı açık tutan log sınıfı; poliçe kapanırken (iptal) `using` ile log yazılır | [`Data/LogYazici.cs`](SigortaPoliceYonetimi/Data/LogYazici.cs), `PoliceIslemleri.IptalEt` |
 | Hasar bildirimi ve onay/red ekranı: liste (durum filtresi, arama), bildirim, fotoğraf, uzman kararı | `Forms/HasarListeForm`, `Forms/HasarDetayForm` |
 | Giriş ekranı (SHA-256 şifre) ve rol bazlı menü (acente, hasar uzmanı, yönetici) | `Forms/GirisForm`, [`Models/Kullanici.cs`](SigortaPoliceYonetimi/Models/Kullanici.cs) |
-| "Ferah turkuaz" tema tüm formlarda | [`Forms/Tema.cs`](SigortaPoliceYonetimi/Forms/Tema.cs), [`docs/DESIGN.md`](docs/DESIGN.md) |
+| Tema tüm formlarda (v0.7'de "Kurumsal lacivert", açık/koyu mod, sol menü ve özet ekranı) | [`Forms/Tema.cs`](SigortaPoliceYonetimi/Forms/Tema.cs), [`docs/DESIGN.md`](docs/DESIGN.md) |
 
 ## ✅ Hafta 5 – İş kuralları ve raporlar (v2)
 
@@ -213,7 +213,7 @@ Demo kullanıcıları (şifre: `1234`):
 └── SigortaPoliceYonetimi/
     ├── Models/                   Police (+3 alt sınıf), Musteri, Prim, Hasar, Kullanici/Oturum
     ├── Data/                     VeriTabani, *Islemleri sınıfları, LogYazici (IDisposable), RaporIslemleri
-    ├── Forms/                    Windows Forms ekranları + Tema (turkuaz)
+    ├── Forms/                    Windows Forms ekranları + Tema (lacivert, açık/koyu) + Logo
     ├── App.config                Bağlantı dizesi
     └── Program.cs                Giriş ekranı → ana menü
 ```

@@ -175,6 +175,25 @@ namespace SigortaPoliceYonetimi.Data
             return t;
         }
 
+        // ---------------- 4) Ana ekran özeti ----------------
+
+        /// <summary>
+        /// Ana ekrandaki özet kartları için sayılar: süresi devam eden aktif poliçe, bekleyen hasar,
+        /// aktif poliçelerin toplam primi ve 30 gün içinde bitecek poliçe sayısı.
+        /// </summary>
+        public DataRow Ozet()
+        {
+            DataTable t = vt.ExecuteQuery(@"
+                SELECT (SELECT COUNT(*) FROM vw_PoliceListesi WHERE Durum = N'Aktif' AND KalanGun >= 0) AS AktifPolice,
+                       (SELECT COUNT(*) FROM Hasarlar WHERE Durum = N'Beklemede')                     AS BekleyenHasar,
+                       (SELECT ISNULL(SUM(PrimTutari), 0) FROM vw_PoliceListesi
+                         WHERE Durum = N'Aktif' AND KalanGun >= 0)                                     AS ToplamPrim,
+                       (SELECT COUNT(*) FROM vw_PoliceListesi
+                         WHERE Durum = N'Aktif' AND KalanGun BETWEEN 0 AND 30)                         AS YaklasanPolice,
+                       (SELECT COUNT(*) FROM Musteriler)                                               AS Musteri");
+            return t.Rows[0];
+        }
+
         /// <summary>Hasar oranı yüzdesi. Prim sıfırsa oran sıfırdır.</summary>
         public static decimal Oran(Prim odenenHasar, Prim toplamPrim)
         {

@@ -1,30 +1,38 @@
-/* Sigorta360 telefon sayfaları – "Ferah turkuaz" (docs/DESIGN.md) */
+/* Sigorta360 telefon sayfaları – "Kurumsal lacivert" (docs/DESIGN.md).
+   Telefon koyu moddaysa sayfalar da otomatik koyu görünür. */
 :root {
-  --koyu: #0B6B5D; --ana: #0E8A77; --vurgu: #DDF2EC; --zemin: #F5F8F7;
-  --kenar: #DDE7E4; --metin: #12302B; --ikincil: #3E5A55;
-  --basari: #2E7D32; --uyari: #B26A00; --hata: #C62828;
+  --koyu: #0C2D57; --ana: #1F5FAF; --ana-basili: #174C8F; --vurgu: #E3EDF9; --zemin: #F5F7FA; --yuzey: #FFFFFF;
+  --kenar: #DDE3EC; --metin: #14213D; --ikincil: #4A5873; --baslik: #0C2D57; --vurgu-metin: #A9BEDB;
+  --basari: #1E7B34; --uyari: #A15C00; --hata: #C62828;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --koyu: #8AB4F0; --ana: #3B7DD8; --ana-basili: #2C66B5; --vurgu: #22385C; --zemin: #0F1623; --yuzey: #172033;
+    --kenar: #2B3850; --metin: #E6ECF5; --ikincil: #9AA8BF; --baslik: #0B1220; --vurgu-metin: #8796B0;
+    --basari: #5CC27A; --uyari: #E7A940; --hata: #F07070;
+  }
 }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: "Segoe UI", -apple-system, Roboto, sans-serif; background: var(--zemin);
        color: var(--metin); font-size: 16px; line-height: 1.5; }
-header { background: var(--koyu); color: #fff; padding: 18px 20px 16px; }
+header { background: var(--baslik); color: #fff; padding: 18px 20px 16px; }
 header .logo { font-size: 22px; font-weight: 600; letter-spacing: .2px; }
 header .logo span { opacity: .75; font-weight: 400; }
-header p { margin: 4px 0 0; color: var(--vurgu); font-size: 14px; }
+header p { margin: 4px 0 0; color: var(--vurgu-metin); font-size: 14px; }
 main { max-width: 520px; margin: 0 auto; padding: 18px 16px 40px; }
-.kart { background: #fff; border: 1px solid var(--kenar); border-radius: 12px; padding: 18px; margin-bottom: 14px; }
+.kart { background: var(--yuzey); border: 1px solid var(--kenar); border-radius: 12px; padding: 18px; margin-bottom: 14px; }
 h2 { font-size: 18px; margin: 0 0 12px; color: var(--koyu); }
 label { display: block; font-size: 14px; color: var(--ikincil); margin: 12px 0 4px; }
 input, textarea { width: 100%; font: inherit; padding: 12px; border: 1px solid var(--kenar); border-radius: 8px;
-                  background: #fff; color: var(--metin); }
+                  background: var(--yuzey); color: var(--metin); }
 input:focus, textarea:focus { outline: 2px solid var(--ana); border-color: var(--ana); }
 textarea { min-height: 96px; resize: vertical; }
 button, .dugme { display: block; width: 100%; margin-top: 16px; padding: 14px; font: inherit; font-weight: 600;
                  border: 0; border-radius: 10px; background: var(--ana); color: #fff; text-align: center;
                  text-decoration: none; cursor: pointer; }
-button:active, .dugme:active { background: var(--koyu); }
+button:active, .dugme:active { background: var(--ana-basili); }
 button:disabled { opacity: .6; }
-.ikincil { background: #fff; color: var(--metin); border: 1px solid var(--kenar); }
+.ikincil { background: var(--yuzey); color: var(--metin); border: 1px solid var(--kenar); }
 .bilgi { background: var(--vurgu); border-radius: 8px; padding: 12px; font-size: 14px; }
 .bilgi b { color: var(--koyu); }
 .hata { color: var(--hata); font-size: 14px; margin-top: 10px; min-height: 1em; }

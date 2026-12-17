@@ -15,11 +15,28 @@ namespace SigortaPoliceYonetimi.Forms
         {
             InitializeComponent();
             Tema.Uygula(this);
-            pnlBaslik.BackColor = Tema.KoyuAna;
-            lblLogo.ForeColor = System.Drawing.Color.White;
-            lblSlogan.ForeColor = Tema.AcikVurgu;
+            pnlBaslik.BackColor = Tema.MenuZemini;
+            picLogo.Image = Logo.Ciz(96);
+            picLogo.BackColor = pnlBaslik.BackColor;
+            lblLogo.ForeColor = Tema.MenuMetin;
+            lblSlogan.ForeColor = Tema.MenuIkincilMetin;
+            lblGirisBaslik.ForeColor = Tema.KoyuAna;
             lblHata.ForeColor = Tema.Hata;
             lblIpucu.ForeColor = Tema.IkincilMetin;
+            lblVeya.ForeColor = Tema.IkincilMetin;
+            lblVeya.Paint += VeyaCizgileri;
+        }
+
+        /// <summary>"veya" yazısının iki yanına ince ayırıcı çizgi çizer.</summary>
+        private void VeyaCizgileri(object sender, System.Windows.Forms.PaintEventArgs e)
+        {
+            int yazi = System.Windows.Forms.TextRenderer.MeasureText("veya", lblVeya.Font).Width + 16;
+            int orta = lblVeya.Height / 2, sol = (lblVeya.Width - yazi) / 2;
+            using (System.Drawing.Pen p = new System.Drawing.Pen(Tema.Kenarlik))
+            {
+                e.Graphics.DrawLine(p, 0, orta, sol, orta);
+                e.Graphics.DrawLine(p, sol + yazi, orta, lblVeya.Width, orta);
+            }
         }
 
         private void btnGiris_Click(object sender, EventArgs e)
@@ -99,7 +116,7 @@ namespace SigortaPoliceYonetimi.Forms
                 {
                     lblHata.Text = "Bu Google hesabı bir kullanıcıya bağlı değil.";
                     MessageBox.Show(eposta + " hesabı henüz bir kullanıcıya bağlanmamış.\n\n"
-                        + "Önce kullanıcı adı ve şifreyle giriş yapıp Dosya → \"Google Hesabımı Bağla\" menüsünü kullanın.",
+                        + "Önce kullanıcı adı ve şifreyle giriş yapıp sol menüdeki \"Google hesabımı bağla\" öğesini kullanın.",
                         "Google ile giriş", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
