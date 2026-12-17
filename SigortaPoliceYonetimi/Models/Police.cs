@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace SigortaPoliceYonetimi.Models
 {
@@ -96,6 +97,15 @@ namespace SigortaPoliceYonetimi.Models
         public virtual bool HasarKarsilanirMi(Prim hasarTutari)
         {
             return GecerliMi() && hasarTutari > Prim.Sifir && hasarTutari <= Teminat;   // Prim operatörleri
+        }
+
+        /// <summary>
+        /// Belgede (PDF) gösterilecek türe özel bilgiler: başlık–değer çiftleri.
+        /// Taban sınıfta boştur; her alt sınıf kendi alanlarını ekler (çok şekillilik).
+        /// </summary>
+        public virtual List<KeyValuePair<string, string>> TureOzelBilgiler()
+        {
+            return new List<KeyValuePair<string, string>>();
         }
 
         /// <summary>Poliçenin özet bilgisini metin olarak döndürür. Alt sınıflar türe özel bilgileri ekler.</summary>

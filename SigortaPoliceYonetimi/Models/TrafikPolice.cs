@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace SigortaPoliceYonetimi.Models
 {
@@ -63,6 +64,16 @@ namespace SigortaPoliceYonetimi.Models
             return new Prim(Tarife.Deger("Trafik", "Tavan." + AracTuru))
                    * Tarife.Deger("Trafik", "Il." + Il)
                    * Tarife.Deger("Trafik", "Basamak." + Basamak);
+        }
+
+        public override List<KeyValuePair<string, string>> TureOzelBilgiler()
+        {
+            List<KeyValuePair<string, string>> l = base.TureOzelBilgiler();
+            l.Add(new KeyValuePair<string, string>("Plaka", Plaka));
+            l.Add(new KeyValuePair<string, string>("Araç türü", AracTuru));
+            l.Add(new KeyValuePair<string, string>("İl", Il));
+            l.Add(new KeyValuePair<string, string>("Basamak", Basamak + ". basamak"));
+            return l;
         }
 
         public override string BilgiYaz()

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace SigortaPoliceYonetimi.Models
 {
@@ -86,6 +87,17 @@ namespace SigortaPoliceYonetimi.Models
         public override bool HasarKarsilanirMi(Prim hasarTutari)
         {
             return base.HasarKarsilanirMi(hasarTutari) && hasarTutari >= Teminat * MuafiyetOrani;
+        }
+
+        public override List<KeyValuePair<string, string>> TureOzelBilgiler()
+        {
+            List<KeyValuePair<string, string>> l = base.TureOzelBilgiler();
+            l.Add(new KeyValuePair<string, string>("Konut adresi", KonutAdresi));
+            l.Add(new KeyValuePair<string, string>("Alan", Metrekare + " m²"));
+            l.Add(new KeyValuePair<string, string>("Yapı tarzı", YapiTarzi == "Diger" ? "Diğer yapı" : YapiTarzi));
+            l.Add(new KeyValuePair<string, string>("Deprem risk grubu", DepremBolgesi + ". grup"));
+            l.Add(new KeyValuePair<string, string>("Bina yaşı", BinaYasi + " yıl"));
+            return l;
         }
 
         public override string BilgiYaz()

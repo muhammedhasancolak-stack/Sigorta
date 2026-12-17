@@ -36,6 +36,13 @@ namespace SigortaPoliceYonetimi.Forms
         {
             this.policeId = policeId;
             Text = "Poliçe Düzenle";
+            // Kayıtlı poliçenin belgesi; veritabanındaki son kayıtlı hâli kullanılır (kaydedilmemiş değişiklikler değil).
+            BelgePdf.ButonEkle(btnKaydet, () => DisariAktarma.DosyaKaydet("PDF dosyası (*.pdf)|*.pdf",
+                "Police_" + txtPoliceNo.Text, yol =>
+                {
+                    Police p = policeIslemleri.Getir(policeId);
+                    BelgePdf.PoliceBelgesi(yol, p, p == null ? null : musteriIslemleri.Getir(p.MusteriId));
+                }));
         }
 
         private void PoliceDetayForm_Load(object sender, EventArgs e)

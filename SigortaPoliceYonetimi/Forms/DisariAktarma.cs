@@ -81,17 +81,27 @@ namespace SigortaPoliceYonetimi.Forms
                 return;
             }
 
+            DosyaKaydet(excel ? "Excel dosyası (*.xlsx)|*.xlsx" : "PDF dosyası (*.pdf)|*.pdf",
+                dosyaAdi + "_" + DateTime.Now.ToString("yyyy-MM-dd"),
+                yol => { if (excel) ExcelYaz(yol, tablolar); else PdfYaz(yol, tablolar); });
+        }
+
+        /// <summary>
+        /// Ortak kaydetme akışı: kayıt yerini sorar, dosyayı <paramref name="yaz"/> ile üretir,
+        /// hataları Türkçe gösterir ve dosyayı açmayı önerir. Tek belge PDF'leri de bunu kullanır.
+        /// </summary>
+        public static void DosyaKaydet(string filtre, string onerilenAd, Action<string> yaz)
+        {
             using (var dialog = new SaveFileDialog())
             {
-                dialog.Filter = excel ? "Excel dosyası (*.xlsx)|*.xlsx" : "PDF dosyası (*.pdf)|*.pdf";
-                dialog.FileName = dosyaAdi + "_" + DateTime.Now.ToString("yyyy-MM-dd");
+                dialog.Filter = filtre;
+                dialog.FileName = onerilenAd;
                 if (dialog.ShowDialog() != DialogResult.OK) return;
 
                 try
                 {
                     Cursor.Current = Cursors.WaitCursor;
-                    if (excel) ExcelYaz(dialog.FileName, tablolar);
-                    else PdfYaz(dialog.FileName, tablolar);
+                    yaz(dialog.FileName);
                 }
                 catch (IOException)
                 {

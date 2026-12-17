@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.IO;
 using SigortaPoliceYonetimi.Models;
@@ -133,6 +134,38 @@ namespace SigortaPoliceYonetimi.Data
                        CAST(CASE WHEN Veri IS NULL THEN 0 ELSE 1 END AS BIT) AS VeriVar
                 FROM   HasarFotograflari WHERE HasarId = @id ORDER BY YuklemeTarihi",
                 VeriTabani.Parametre("@id", hasarId));
+        }
+
+        /// <summary>Hasar dosyası belgesi için ek bilgiler: karar veren uzmanın adı ve bildirim kaynağı.</summary>
+        public DataRow BelgeBilgisi(int hasarId)
+        {
+            DataTable t = vt.ExecuteQuery(@"
+                SELECT u.AdSoyad AS Uzman, h.BildirimTarihi,
+                       CASE h.BildirimKaynagi WHEN N'Telefon' THEN N'Telefon' ELSE N'Masaüstü' END AS Kaynak
+                FROM   Hasarlar h LEFT JOIN Kullanicilar u ON u.KullaniciId = h.UzmanId
+                WHERE  h.HasarId = @id",
+                VeriTabani.Parametre("@id", hasarId));
+            return t.Rows.Count == 0 ? null : t.Rows[0];
+        }
+
+        /// <summary>
+        /// Hasarın tüm fotoğraflarının baytları (telefondan gelenler veritabanından, masaüstünden
+        /// eklenenler Fotograflar klasöründen). Dosyası silinmiş fotoğraflar atlanır.
+        /// </summary>
+        public List<byte[]> FotografBaytlari(int hasarId)
+        {
+            var sonuc = new List<byte[]>();
+            foreach (DataRow r in Fotograflar(hasarId).Rows)
+            {
+                byte[] veri = Convert.ToBoolean(r["VeriVar"]) ? FotografVerisi(Convert.ToInt32(r["FotografId"])) : null;
+                if (veri == null)
+                {
+                    string yol = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, r["DosyaYolu"].ToString());
+                    if (File.Exists(yol)) veri = File.ReadAllBytes(yol);
+                }
+                if (veri != null) sonuc.Add(veri);
+            }
+            return sonuc;
         }
 
         /// <summary>Telefondan gelen fotoğrafın kendisi (veritabanında saklanır); yoksa null.</summary>

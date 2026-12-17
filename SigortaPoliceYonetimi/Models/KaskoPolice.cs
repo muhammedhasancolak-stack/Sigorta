@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
 namespace SigortaPoliceYonetimi.Models
@@ -61,6 +62,17 @@ namespace SigortaPoliceYonetimi.Models
         public override Prim PrimHesapla()
         {
             return new Prim(AracDegeri) * Tarife.Deger("Kasko", "TemelOran") * (1 - HasarsizlikIndirimi);
+        }
+
+        public override List<KeyValuePair<string, string>> TureOzelBilgiler()
+        {
+            List<KeyValuePair<string, string>> l = base.TureOzelBilgiler();
+            l.Add(new KeyValuePair<string, string>("Plaka", Plaka));
+            l.Add(new KeyValuePair<string, string>("Marka / model", MarkaModel));
+            l.Add(new KeyValuePair<string, string>("Model yılı", ModelYili.ToString()));
+            l.Add(new KeyValuePair<string, string>("Araç değeri", AracDegeri.ToString("N0") + " TL"));
+            l.Add(new KeyValuePair<string, string>("Hasarsızlık", HasarsizlikYili + " yıl"));
+            return l;
         }
 
         public override string BilgiYaz()
