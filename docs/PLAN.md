@@ -43,6 +43,8 @@ Hocanın 6 haftalık planı: [`hoca/proje-plani.md`](hoca/proje-plani.md). Hafta
 - [ ] Veritabanı yedeği ve 5–7 dakikalık demo
 
 ## Teslimden sonra (sırasıyla)
+Ayrıntılı ve sürümlere ayrılmış plan: [`YOL_HARITASI.md`](YOL_HARITASI.md)
+
 1. Yapay zeka özelliği (hoca 1 tane istiyor): hasar fotoğrafı ön analizi; veritabanında alanları hazır (`Hasarlar.Yz*`). Başka bir YZ fikri de olabilir.
 2. ~~Gmail ile giriş~~ ✅ çalışıyor (Google Cloud projesi `sigorta360`, test modunda)
 3. Parmak izi ile giriş

@@ -170,6 +170,19 @@ Fotoğraflar veritabanında (`HasarFotograflari.Veri`) saklanır. Telefon sunucu
 |---|---|
 | **Yapay zeka hasar analizi** | Fotoğraftan hasar türü, şiddeti (Hafif / Orta / Ağır) ve tahmini tutar önerilir; hasar uzmanı son kararı verir. Veritabanı alanları hazır (`Hasarlar.Yz*`). |
 
+## 🗺️ Yol haritası (gelecek güncellemeler)
+
+| Sürüm | Planlanan |
+|---|---|
+| **0.8** | Excel ve PDF çıktısı, Bluetooth ile oturum güvenliği |
+| **0.9** | Modern SaaS görünüm: yuvarlak butonlar, renkli durum rozetleri, kullanıcı menüsü (profil, ayarlar, açık/koyu tema) |
+| **1.0** | Yeni giriş ekranı, müşteri kaydı, KVKK onayı, e-posta doğrulama kodu, şifremi unuttum, hesap kilidi, TC şifreleme, profil ve hesap ayarları |
+| **1.1** | Müşteri paneli: profil tamamlama kartı, sigorta türü kartları, kasko seçenekleri ve teklif |
+| **1.2** | Bildirimler (e-posta ve uygulama içi), yenileme hatırlatması, ödemeler / taksit takibi |
+| **1.3** | Kullanıcı yönetimi (yönetici paneli) |
+
+Ayrıntılar: [`docs/YOL_HARITASI.md`](docs/YOL_HARITASI.md)
+
 ---
 
 ## 🚀 Kurulum
