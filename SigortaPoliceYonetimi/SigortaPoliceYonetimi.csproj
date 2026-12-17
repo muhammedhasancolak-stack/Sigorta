@@ -13,6 +13,7 @@
     <FileAlignment>512</FileAlignment>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
     <Deterministic>true</Deterministic>
+    <RestoreProjectStyle>PackageReference</RestoreProjectStyle>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
     <PlatformTarget>AnyCPU</PlatformTarget>
@@ -33,6 +34,10 @@
     <ErrorReport>prompt</ErrorReport>
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="ClosedXML" Version="[0.105.1]" />
+    <PackageReference Include="PDFsharp-MigraDoc-GDI" Version="[6.2.4]" />
+  </ItemGroup>
   <ItemGroup>
     <Reference Include="System" />
     <Reference Include="Microsoft.VisualBasic" />
@@ -112,6 +117,7 @@
       <DependentUpon>RaporForm.cs</DependentUpon>
     </Compile>
     <Compile Include="Forms\Tema.cs" />
+    <Compile Include="Forms\DisariAktarma.cs" />
     <Compile Include="Forms\Logo.cs" />
     <Compile Include="Forms\OzetPaneli.cs">
       <SubType>UserControl</SubType>

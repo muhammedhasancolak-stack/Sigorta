@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Windows.Forms;
 using SigortaPoliceYonetimi.Data;
@@ -20,8 +21,23 @@ namespace SigortaPoliceYonetimi.Forms
             InitializeComponent();
             Tema.Uygula(this);
             lblHasarAciklama.ForeColor = Tema.IkincilMetin;
+            DisariAktarma.ButonEkle(pnlAlt, "Rapor", AktifRapor);
             // Tablo ekrana çizildikten sonra seçili ilk müşterinin poliçelerini göster.
             Shown += (s, e) => SeciliMusteriPoliceleri();
+        }
+
+        /// <summary>Açık sekmedeki rapor tablo(lar)ı; müşteri raporunda seçili müşterinin poliçeleri de eklenir.</summary>
+        private IList<AktarilacakTablo> AktifRapor()
+        {
+            if (tabRaporlar.SelectedTab == tabBitis)
+                return new[] { new AktarilacakTablo("Bitişi yaklaşan poliçeler", dgvBitis) };
+            if (tabRaporlar.SelectedTab == tabHasar)
+                return new[] { new AktarilacakTablo("Hasar oranı", dgvHasarOrani) };
+            return new[]
+            {
+                new AktarilacakTablo("Müşteri bazlı prim", dgvMusteriler),
+                new AktarilacakTablo("Seçili müşterinin poliçeleri", dgvMusteriPoliceleri)
+            };
         }
 
         private void RaporForm_Load(object sender, EventArgs e)

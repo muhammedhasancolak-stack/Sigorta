@@ -14,6 +14,7 @@ namespace SigortaPoliceYonetimi.Forms
         {
             InitializeComponent();
             Tema.Uygula(this);
+            DisariAktarma.ButonEkle(pnlAlt, "Policeler", () => new[] { new AktarilacakTablo("Poliçeler", dgvPoliceler) });
             cmbTur.Items.Add("Tümü");
             foreach (System.Data.DataRow r in new TarifeIslemleri().SigortaTurleri().Rows)
                 cmbTur.Items.Add(r["TurKodu"].ToString());   // türler tablodan gelir
