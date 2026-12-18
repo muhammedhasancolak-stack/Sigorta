@@ -34,7 +34,7 @@ namespace SigortaPoliceYonetimi.Forms
 
         /// <summary>
         /// Giriş kutusunu yuvarlak çerçeveli yapar: kutunun kendi köşeli kenarlığı kaldırılır (tarih seçicide
-        /// kırpılır), çerçeveyi kart çizer (8 px köşe, odakta yeşil, salt okunur/pasifte gri zemin).
+        /// kırpılır), çerçeveyi kart çizer (8 px köşe, odakta yeşil, iç dolgu kutunun zemin rengi).
         /// Kutunun adı, yeri, olayları değişmez; çerçeve kutunun çevresine <see cref="KutuPayX"/>/<see cref="KutuPayY"/> kadar taşar,
         /// bu yüzden yerleşimde kutular arasında bu kadar boşluk bırakılmalıdır.
         /// </summary>
@@ -81,28 +81,21 @@ namespace SigortaPoliceYonetimi.Forms
                 using (Pen p = new Pen(Cerceve.IsEmpty ? Tema.Kenarlik : Cerceve)) g.DrawPath(p, yol);
             }
 
+            // Çerçevenin içi kutunun kendi zemin rengiyle doldurulur (salt okunur kutular zaten gri); pasif kutuyu
+            // Windows beyaz çizdiği için gri dolgu iki tonlu görünüyordu; pasiflik gri yazıdan anlaşılır.
             foreach (Control k in kutular)
             {
                 if (!k.Visible || k.Parent != this) continue;
                 bool odak = k.ContainsFocus;
-                bool soluk = !k.Enabled || KutuSaltOkunur(k);
                 int cerceveBoyu = Math.Max(k.Height + 2 * KutuPayY, KutuYuksekligi);
                 float ust = k.Top + k.Height / 2f - cerceveBoyu / 2f;
                 RectangleF r = new RectangleF(k.Left - KutuPayX + 0.5f, ust + 0.5f, k.Width + 2 * KutuPayX - 1f, cerceveBoyu - 1f);
                 using (GraphicsPath yol = Tema.YuvarlakYol(r, 8f * olcek))
                 {
-                    using (SolidBrush b = new SolidBrush(soluk ? Tema.SatirZemini : k.BackColor)) g.FillPath(b, yol);
+                    using (SolidBrush b = new SolidBrush(k.BackColor)) g.FillPath(b, yol);
                     using (Pen p = new Pen(odak ? Tema.Ana : Tema.KutuKenari, odak ? 1.5f : 1f)) g.DrawPath(p, yol);
                 }
             }
-        }
-
-        private static bool KutuSaltOkunur(Control k)
-        {
-            TextBoxBase t = k as TextBoxBase;
-            if (t != null) return t.ReadOnly;
-            NumericUpDown n = k as NumericUpDown;
-            return n != null && n.ReadOnly;
         }
     }
 
