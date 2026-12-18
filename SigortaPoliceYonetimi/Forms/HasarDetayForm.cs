@@ -22,16 +22,99 @@ namespace SigortaPoliceYonetimi.Forms
         private Button btnPdf;        // hasar dosyasını PDF olarak kaydeder
         private Police seciliPolice;  // yeni bildirimde seçilen poliçe
 
+        // Kart düzeni (onaylı maket): üst başlık, kaydırılabilir kart alanı, alt buton çubuğu
+        private PencereBasligi baslik;
+        private AltCubuk altCubuk;
+        private Panel icerik;
+
         /// <summary>Yeni hasar bildirimi.</summary>
         public HasarDetayForm()
         {
             InitializeComponent();
+            // KartPanel tema dışı başlar; içindeki kutular da boyansın diye işaret kaldırılır.
+            foreach (KartPanel k in new[] { grpBildirim, grpFotograf, grpKarar }) k.Tag = null;
             Tema.Uygula(this);
+            KartDuzeni();
             btnPdf = BelgePdf.ButonEkle(btnKapat, () => DisariAktarma.DosyaKaydet("PDF dosyası (*.pdf)|*.pdf",
                 "Hasar_" + hasarId, yol => BelgePdf.HasarDosyasi(yol, islemler.Getir(hasarId),
                     new MusteriIslemleri().Getir(hasar.Police.MusteriId), islemler.BelgeBilgisi(hasarId),
                     islemler.FotografBaytlari(hasarId), islemler.Fotograflar(hasarId).Rows.Count)));
             btnPdf.Visible = false;   // kayıtlı hasar açılınca görünür
+            altCubuk.SolaEkle(btnPdf);                       // makette PDF butonu alt çubuğun solunda
+            altCubuk.Sol.Controls.SetChildIndex(btnPdf, 0);  // durum yazısından önce
+        }
+
+        /// <summary>
+        /// Kart düzeni: solda "Hasar bildirimi", sağda "Fotoğraflar", altta tam genişlikte "Hasar uzmanı kararı".
+        /// Alt çubukta solda PDF + durum yazısı, sağda Kapat + Hasarı bildir. Kontroller (adları, olayları)
+        /// tasarımcıdakilerle aynıdır; yalnızca yerleri değişir.
+        /// </summary>
+        private void KartDuzeni()
+        {
+            SuspendLayout();
+            baslik = new PencereBasligi();
+            altCubuk = new AltCubuk();
+            icerik = PencereDuzeni.IcerikAlani();
+
+            const int genislik = 920;
+            int ic = PencereDuzeni.IcBosluk;
+            int sutun = (genislik - 2 * PencereDuzeni.Kenar - PencereDuzeni.KartAraligi) / 2;
+            int tam = 2 * sutun + PencereDuzeni.KartAraligi;
+
+            // Hasar bildirimi: bilgi yazıları iki satıra sarılabilsin
+            lblPoliceBilgi.Height = 34;
+            lblKapsam.Height = 36;
+            txtAciklama.Height = 50;
+            lblYz.Height = 32;
+            PencereDuzeni.KartDoldur(grpBildirim, sutun, lblPolice, cmbPolice, null, lblPoliceBilgi, lblTarih, dtpTarih,
+                lblTalep, nudTalep, lblAciklama, txtAciklama, null, lblKapsam);
+
+            // Fotoğraflar: üstte liste, altta önizleme ve sağında butonlar
+            int y = PencereDuzeni.KartDoldur(grpFotograf, sutun);
+            foreach (Control c in grpFotograf.Controls) c.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            lstFotograflar.IntegralHeight = false;
+            lstFotograflar.SetBounds(ic, y, sutun - 2 * ic, 92);
+            y = lstFotograflar.Bottom + 10;
+            picOnizleme.BackColor = Tema.SatirZemini;
+            picOnizleme.SetBounds(ic, y, 210, 136);
+            int bx = picOnizleme.Right + 12, bg = sutun - ic - bx;
+            btnFotoEkle.SetBounds(bx, y, bg, PencereDuzeni.ButonYuksekligi);
+            btnTelefonFoto.SetBounds(bx, btnFotoEkle.Bottom + 8, bg, PencereDuzeni.ButonYuksekligi);
+            lblFotoBilgi.ForeColor = Tema.IkincilMetin;
+            lblFotoBilgi.SetBounds(bx, btnTelefonFoto.Bottom + 8, bg, 40);
+            int ustBoy = Math.Max(grpBildirim.Height, picOnizleme.Bottom + ic);
+            grpBildirim.Height = ustBoy;   // yan yana iki kart aynı boyda
+            grpFotograf.Height = ustBoy;
+
+            // Hasar uzmanı kararı: YZ ön analizi, onaylanan tutar (yanında Onayla / Reddet), karar notu
+            PencereDuzeni.KartDoldur(grpKarar, tam, null, lblYz, lblOnaylanan, nudOnaylanan, lblNot, txtNot);
+            nudOnaylanan.Width = 180;
+            int orta = nudOnaylanan.Top + nudOnaylanan.Height / 2;
+            btnReddet.Anchor = btnOnayla.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            btnReddet.SetBounds(tam - ic - 120, orta - PencereDuzeni.ButonYuksekligi / 2, 120, PencereDuzeni.ButonYuksekligi);
+            btnOnayla.SetBounds(btnReddet.Left - 10 - 120, btnReddet.Top, 120, PencereDuzeni.ButonYuksekligi);
+            int kayma = btnReddet.Bottom + 8 - txtNot.Top;   // not satırı butonlara değmesin
+            if (kayma > 0)
+            {
+                txtNot.Top += kayma;
+                lblNot.Top += kayma;
+                grpKarar.Height += kayma;
+            }
+
+            int x = PencereDuzeni.Kenar, ust = PencereDuzeni.UstBosluk;
+            grpBildirim.Location = new Point(x, ust);
+            grpFotograf.Location = new Point(grpBildirim.Right + PencereDuzeni.KartAraligi, ust);
+            grpKarar.Location = new Point(x, grpBildirim.Bottom + PencereDuzeni.KartAraligi);
+            icerik.Controls.Add(grpBildirim);
+            icerik.Controls.Add(grpFotograf);
+            icerik.Controls.Add(grpKarar);
+
+            altCubuk.SagaEkle(btnBildir, btnKapat);   // "Hasarı bildir" en sağda; kayıtlı hasarda gizlenir, Kapat sağa kayar
+            altCubuk.SolaEkle(lblDurumBilgi);
+
+            PencereDuzeni.Kur(this, genislik, grpKarar.Bottom, baslik, icerik, altCubuk);
+            baslik.Ayarla("Hasar bildir", "", null);
+            ResumeLayout(true);
         }
 
         /// <summary>Kayıtlı hasarı inceleme / karar verme (aşırı yüklenmiş kurucu).</summary>
@@ -78,6 +161,7 @@ namespace SigortaPoliceYonetimi.Forms
                 lblKapsam.Text = "Hasar açılabilecek aktif poliçe yok.";
             }
             PoliceSecildi(null, EventArgs.Empty);
+            baslik.Ayarla("Hasar bildir", "Poliçeyi seçip hasar bilgilerini girin.", null);
         }
 
         private void PoliceSecildi(object sender, EventArgs e)
@@ -190,6 +274,9 @@ namespace SigortaPoliceYonetimi.Forms
                 + (beklemede && !uzman ? "  (karar hasar uzmanına aittir)" : "");
             lblDurumBilgi.ForeColor = hasar.Durum == Hasar.Onaylandi ? Tema.Basari
                                     : hasar.Durum == Hasar.Reddedildi ? Tema.Hata : Tema.Uyari;
+
+            baslik.Ayarla("Hasar detayı", PoliceDetayForm.AltBaslikYazisi("Hasar #" + hasarId, hasar.Police.PoliceNo,
+                hasar.Police.Tur, hasar.Police.MusteriAdi), hasar.Durum);
         }
 
         private void YzGoster()

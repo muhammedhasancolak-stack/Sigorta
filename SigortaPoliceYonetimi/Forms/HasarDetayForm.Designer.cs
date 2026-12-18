@@ -21,7 +21,7 @@ namespace SigortaPoliceYonetimi.Forms
 
         private void InitializeComponent()
         {
-            this.grpBildirim = new System.Windows.Forms.GroupBox();
+            this.grpBildirim = new SigortaPoliceYonetimi.Forms.KartPanel();
             this.lblPolice = new System.Windows.Forms.Label();
             this.cmbPolice = new System.Windows.Forms.ComboBox();
             this.lblPoliceBilgi = new System.Windows.Forms.Label();
@@ -33,13 +33,13 @@ namespace SigortaPoliceYonetimi.Forms
             this.txtAciklama = new System.Windows.Forms.TextBox();
             this.lblKapsam = new System.Windows.Forms.Label();
             this.btnBildir = new System.Windows.Forms.Button();
-            this.grpFotograf = new System.Windows.Forms.GroupBox();
+            this.grpFotograf = new SigortaPoliceYonetimi.Forms.KartPanel();
             this.lstFotograflar = new System.Windows.Forms.ListBox();
             this.picOnizleme = new System.Windows.Forms.PictureBox();
             this.btnFotoEkle = new System.Windows.Forms.Button();
             this.lblFotoBilgi = new System.Windows.Forms.Label();
             this.btnTelefonFoto = new System.Windows.Forms.Button();
-            this.grpKarar = new System.Windows.Forms.GroupBox();
+            this.grpKarar = new SigortaPoliceYonetimi.Forms.KartPanel();
             this.lblYz = new System.Windows.Forms.Label();
             this.lblOnaylanan = new System.Windows.Forms.Label();
             this.nudOnaylanan = new System.Windows.Forms.NumericUpDown();
@@ -84,7 +84,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.lblPolice.Name = "lblPolice";
             this.lblPolice.Size = new System.Drawing.Size(40, 13);
             this.lblPolice.TabIndex = 0;
-            this.lblPolice.Text = "Poliçe:";
+            this.lblPolice.Text = "Poliçe";
             //
             // cmbPolice
             //
@@ -110,7 +110,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.lblTarih.Name = "lblTarih";
             this.lblTarih.Size = new System.Drawing.Size(67, 13);
             this.lblTarih.TabIndex = 3;
-            this.lblTarih.Text = "Hasar tarihi:";
+            this.lblTarih.Text = "Hasar tarihi";
             //
             // dtpTarih
             //
@@ -127,7 +127,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.lblTalep.Name = "lblTalep";
             this.lblTalep.Size = new System.Drawing.Size(95, 13);
             this.lblTalep.TabIndex = 5;
-            this.lblTalep.Text = "Talep tutarı (TL):";
+            this.lblTalep.Text = "Talep tutarı (TL)";
             //
             // nudTalep
             //
@@ -149,7 +149,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.lblAciklama.Name = "lblAciklama";
             this.lblAciklama.Size = new System.Drawing.Size(53, 13);
             this.lblAciklama.TabIndex = 7;
-            this.lblAciklama.Text = "Açıklama:";
+            this.lblAciklama.Text = "Açıklama";
             //
             // txtAciklama
             //
@@ -270,7 +270,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.lblOnaylanan.Name = "lblOnaylanan";
             this.lblOnaylanan.Size = new System.Drawing.Size(118, 13);
             this.lblOnaylanan.TabIndex = 1;
-            this.lblOnaylanan.Text = "Onaylanan tutar (TL):";
+            this.lblOnaylanan.Text = "Onaylanan tutar (TL)";
             //
             // nudOnaylanan
             //
@@ -291,7 +291,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.lblNot.Name = "lblNot";
             this.lblNot.Size = new System.Drawing.Size(133, 13);
             this.lblNot.TabIndex = 3;
-            this.lblNot.Text = "Karar notu / red nedeni:";
+            this.lblNot.Text = "Karar notu / red nedeni";
             //
             // txtNot
             //
@@ -371,7 +371,7 @@ namespace SigortaPoliceYonetimi.Forms
 
         #endregion
 
-        private System.Windows.Forms.GroupBox grpBildirim;
+        private SigortaPoliceYonetimi.Forms.KartPanel grpBildirim;
         private System.Windows.Forms.Label lblPolice;
         private System.Windows.Forms.ComboBox cmbPolice;
         private System.Windows.Forms.Label lblPoliceBilgi;
@@ -383,13 +383,13 @@ namespace SigortaPoliceYonetimi.Forms
         private System.Windows.Forms.TextBox txtAciklama;
         private System.Windows.Forms.Label lblKapsam;
         private System.Windows.Forms.Button btnBildir;
-        private System.Windows.Forms.GroupBox grpFotograf;
+        private SigortaPoliceYonetimi.Forms.KartPanel grpFotograf;
         private System.Windows.Forms.ListBox lstFotograflar;
         private System.Windows.Forms.PictureBox picOnizleme;
         private System.Windows.Forms.Button btnFotoEkle;
         private System.Windows.Forms.Label lblFotoBilgi;
         private System.Windows.Forms.Button btnTelefonFoto;
-        private System.Windows.Forms.GroupBox grpKarar;
+        private SigortaPoliceYonetimi.Forms.KartPanel grpKarar;
         private System.Windows.Forms.Label lblYz;
         private System.Windows.Forms.Label lblOnaylanan;
         private System.Windows.Forms.NumericUpDown nudOnaylanan;

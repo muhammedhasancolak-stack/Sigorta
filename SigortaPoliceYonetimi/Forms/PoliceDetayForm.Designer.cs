@@ -17,7 +17,7 @@
 
         private void InitializeComponent()
         {
-            this.grpGenel = new System.Windows.Forms.GroupBox();
+            this.grpGenel = new SigortaPoliceYonetimi.Forms.KartPanel();
             this.lblTur = new System.Windows.Forms.Label();
             this.cmbTur = new System.Windows.Forms.ComboBox();
             this.lblPoliceNo = new System.Windows.Forms.Label();
@@ -32,9 +32,9 @@
             this.nudTeminat = new System.Windows.Forms.NumericUpDown();
             this.lblDurum = new System.Windows.Forms.Label();
             this.cmbDurum = new System.Windows.Forms.ComboBox();
-            this.grpKasko = new System.Windows.Forms.GroupBox();
-            this.grpTrafik = new System.Windows.Forms.GroupBox();
-            this.grpKonut = new System.Windows.Forms.GroupBox();
+            this.grpKasko = new SigortaPoliceYonetimi.Forms.KartPanel();
+            this.grpTrafik = new SigortaPoliceYonetimi.Forms.KartPanel();
+            this.grpKonut = new SigortaPoliceYonetimi.Forms.KartPanel();
             this.lblKaskoPlaka = new System.Windows.Forms.Label();
             this.txtKaskoPlaka = new System.Windows.Forms.TextBox();
             this.lblMarkaModel = new System.Windows.Forms.Label();
@@ -106,7 +106,7 @@
             this.grpGenel.Size = new System.Drawing.Size(355, 250);
             this.grpGenel.TabIndex = 1;
             this.grpGenel.TabStop = false;
-            this.grpGenel.Text = "Genel Bilgiler";
+            this.grpGenel.Text = "Genel bilgiler";
             this.grpGenel.Name = "grpGenel";
             //
             // lblTur
@@ -242,7 +242,7 @@
             this.grpKasko.Size = new System.Drawing.Size(360, 250);
             this.grpKasko.TabIndex = 16;
             this.grpKasko.TabStop = false;
-            this.grpKasko.Text = "Kasko Bilgileri";
+            this.grpKasko.Text = "Kasko bilgileri";
             this.grpKasko.Name = "grpKasko";
             //
             // grpTrafik
@@ -260,7 +260,7 @@
             this.grpTrafik.Size = new System.Drawing.Size(360, 250);
             this.grpTrafik.TabIndex = 17;
             this.grpTrafik.TabStop = false;
-            this.grpTrafik.Text = "Trafik Bilgileri";
+            this.grpTrafik.Text = "Trafik bilgileri";
             this.grpTrafik.Visible = false;
             this.grpTrafik.Name = "grpTrafik";
             //
@@ -281,7 +281,7 @@
             this.grpKonut.Size = new System.Drawing.Size(360, 250);
             this.grpKonut.TabIndex = 18;
             this.grpKonut.TabStop = false;
-            this.grpKonut.Text = "Konut Bilgileri";
+            this.grpKonut.Text = "Konut bilgileri";
             this.grpKonut.Visible = false;
             this.grpKonut.Name = "grpKonut";
             //
@@ -652,7 +652,7 @@
 
         #endregion
 
-        private System.Windows.Forms.GroupBox grpGenel;
+        private SigortaPoliceYonetimi.Forms.KartPanel grpGenel;
         private System.Windows.Forms.Label lblTur;
         private System.Windows.Forms.ComboBox cmbTur;
         private System.Windows.Forms.Label lblPoliceNo;
@@ -667,9 +667,9 @@
         private System.Windows.Forms.NumericUpDown nudTeminat;
         private System.Windows.Forms.Label lblDurum;
         private System.Windows.Forms.ComboBox cmbDurum;
-        private System.Windows.Forms.GroupBox grpKasko;
-        private System.Windows.Forms.GroupBox grpTrafik;
-        private System.Windows.Forms.GroupBox grpKonut;
+        private SigortaPoliceYonetimi.Forms.KartPanel grpKasko;
+        private SigortaPoliceYonetimi.Forms.KartPanel grpTrafik;
+        private SigortaPoliceYonetimi.Forms.KartPanel grpKonut;
         private System.Windows.Forms.Label lblKaskoPlaka;
         private System.Windows.Forms.TextBox txtKaskoPlaka;
         private System.Windows.Forms.Label lblMarkaModel;

@@ -1,5 +1,6 @@
 using System;
 using System.Data;
+using System.Drawing;
 using System.Windows.Forms;
 using SigortaPoliceYonetimi.Data;
 using SigortaPoliceYonetimi.Models;
@@ -17,9 +18,17 @@ namespace SigortaPoliceYonetimi.Forms
         private readonly MusteriIslemleri musteriIslemleri = new MusteriIslemleri();
         private readonly int policeId;   // 0 ise yeni poliçe
 
+        // Kart düzeni (onaylı maket): üst başlık, kaydırılabilir kart alanı, alt buton çubuğu
+        private PencereBasligi baslik;
+        private AltCubuk altCubuk;
+        private Panel icerik;
+        private KartPanel kartPrim;      // prim hesabı kartı (tam genişlik)
+
         public PoliceDetayForm()
         {
             InitializeComponent();
+            // KartPanel tema dışı başlar; içindeki kutular da boyansın diye işaret kaldırılır.
+            foreach (KartPanel k in new[] { grpGenel, grpKasko, grpTrafik, grpKonut }) k.Tag = null;
             Tema.Uygula(this);
             // Türler SigortaTurleri tablosundan, seçenekler PrimTarifeleri'nden gelir (kodda sabit liste yok).
             foreach (DataRow r in new TarifeIslemleri().SigortaTurleri().Rows)
@@ -30,6 +39,7 @@ namespace SigortaPoliceYonetimi.Forms
             cmbDurum.Items.AddRange(new object[] { "Aktif", "Iptal", "SuresiDoldu" });
             nudModelYili.Maximum = DateTime.Today.Year + 1;
             Text = "Yeni Poliçe";
+            KartDuzeni();
         }
 
         public PoliceDetayForm(int policeId) : this()
@@ -37,12 +47,127 @@ namespace SigortaPoliceYonetimi.Forms
             this.policeId = policeId;
             Text = "Poliçe Düzenle";
             // Kayıtlı poliçenin belgesi; veritabanındaki son kayıtlı hâli kullanılır (kaydedilmemiş değişiklikler değil).
-            BelgePdf.ButonEkle(btnKaydet, () => DisariAktarma.DosyaKaydet("PDF dosyası (*.pdf)|*.pdf",
+            Button pdf = BelgePdf.ButonEkle(btnKaydet, () => DisariAktarma.DosyaKaydet("PDF dosyası (*.pdf)|*.pdf",
                 "Police_" + txtPoliceNo.Text, yol =>
                 {
                     Police p = policeIslemleri.Getir(policeId);
                     BelgePdf.PoliceBelgesi(yol, p, p == null ? null : musteriIslemleri.Getir(p.MusteriId));
                 }));
+            altCubuk.SolaEkle(pdf);   // makette PDF butonu alt çubuğun solunda
+        }
+
+        /// <summary>
+        /// Kart düzeni: solda "Genel bilgiler", sağda seçilen türün kartı (kasko/trafik/konut), altta tam genişlikte
+        /// prim kartı. Kontroller (adları, olayları) tasarımcıdakilerle aynıdır; yalnızca yerleri değişir.
+        /// </summary>
+        private void KartDuzeni()
+        {
+            SuspendLayout();
+            baslik = new PencereBasligi();
+            altCubuk = new AltCubuk();
+            icerik = PencereDuzeni.IcerikAlani();
+
+            const int genislik = 880;
+            int sutun = (genislik - 2 * PencereDuzeni.Kenar - PencereDuzeni.KartAraligi) / 2;
+
+            PencereDuzeni.KartDoldur(grpGenel, sutun, lblTur, cmbTur, lblPoliceNo, txtPoliceNo, lblMusteri, cmbMusteri,
+                lblBaslangic, dtpBaslangic, lblBitis, dtpBitis, lblTeminat, nudTeminat, lblDurum, cmbDurum);
+            PencereDuzeni.KartDoldur(grpKasko, sutun, lblKaskoPlaka, txtKaskoPlaka, lblMarkaModel, txtMarkaModel,
+                lblModelYili, nudModelYili, lblAracDegeri, nudAracDegeri, lblHasarsizlik, nudHasarsizlik, null, lblKaskoNot);
+            PencereDuzeni.KartDoldur(grpTrafik, sutun, lblTrafikPlaka, txtTrafikPlaka, lblAracTuru, cmbAracTuru,
+                lblIl, cmbIl, lblBasamak, nudBasamak, null, lblTrafikNot);
+            PencereDuzeni.KartDoldur(grpKonut, sutun, lblKonutAdres, txtKonutAdres, lblMetrekare, nudMetrekare,
+                lblDeprem, nudDeprem, lblBinaYasi, nudBinaYasi, lblYapiTarzi, cmbYapiTarzi, null, lblKonutNot);
+
+            // Prim kartı: [Primi hesapla]  Hesaplanan prim  ₺…   / altında hesap açıklaması (salt okunur)
+            int ic = PencereDuzeni.IcBosluk;
+            kartPrim = new KartPanel { Font = Tema.Yazi, Width = 2 * sutun + PencereDuzeni.KartAraligi, TabIndex = 20 };
+            kartPrim.Controls.Add(btnHesapla);
+            kartPrim.Controls.Add(lblPrimBaslik);
+            kartPrim.Controls.Add(lblPrim);
+            kartPrim.Controls.Add(txtBilgi);
+            foreach (Control c in kartPrim.Controls) c.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            btnHesapla.SetBounds(ic, ic, 150, PencereDuzeni.ButonYuksekligi);
+            PencereDuzeni.IkincilYap(btnHesapla, "btnPrimiHesapla", Tema.Ikon.Hesap);   // makette ikincil buton
+            lblPrimBaslik.Text = "Hesaplanan prim";
+            lblPrimBaslik.ForeColor = Tema.IkincilMetin;
+            lblPrimBaslik.Location = new Point(btnHesapla.Right + 16, ic + (PencereDuzeni.ButonYuksekligi - lblPrimBaslik.PreferredHeight) / 2);
+            lblPrim.ForeColor = Tema.KoyuAna;
+            lblPrim.Location = new Point(lblPrimBaslik.Left + lblPrimBaslik.PreferredWidth + 10,
+                ic + (PencereDuzeni.ButonYuksekligi - lblPrim.PreferredHeight) / 2);
+            int bilgiY = btnHesapla.Bottom + 10;
+            txtBilgi.SetBounds(ic, bilgiY, kartPrim.Width - 2 * ic, 52);
+            kartPrim.Height = txtBilgi.Bottom + ic;
+
+            icerik.Controls.Add(grpGenel);
+            icerik.Controls.Add(kartPrim);
+            altCubuk.SagaEkle(btnKaydet, btnVazgec);   // Kaydet en sağda
+
+            // Pencere boyu en uzun tür kartına göre: tür değişince pencere boyu oynamaz.
+            int enUzun = Math.Max(grpGenel.Height, Math.Max(grpKasko.Height, Math.Max(grpTrafik.Height, grpKonut.Height)));
+            int icerikAlti = PencereDuzeni.UstBosluk + enUzun + PencereDuzeni.KartAraligi + kartPrim.Height;
+            PencereDuzeni.Kur(this, genislik, icerikAlti, baslik, icerik, altCubuk);
+            KartlariYerlestir();   // tür kartları yalnızca seçilince içerik alanına girer
+            BasligiGuncelle();
+            ResumeLayout(true);
+
+            // İçerik alanında olmayan (gizli) tür kartları formla birlikte temizlenmez; elle bırakılır.
+            Disposed += (s, e) =>
+            {
+                foreach (KartPanel k in new[] { grpKasko, grpTrafik, grpKonut })
+                    if (k.Parent == null) k.Dispose();
+            };
+        }
+
+        /// <summary>
+        /// Kartları dizer. Görünmeyen tür kartları içerik alanından çıkarılır (aynı yerde üst üste duran gizli
+        /// kartlar olmasın); seçilen türün kartı sağ sütuna, prim kartı iki sütunun altına konur.
+        /// </summary>
+        private void KartlariYerlestir()
+        {
+            if (icerik == null) return;
+            string tur = cmbTur.SelectedItem as string;
+            KartPanel aktif = tur == "Kasko" ? grpKasko : tur == "Trafik" ? grpTrafik : tur == "Konut" ? grpKonut : null;
+            foreach (KartPanel k in new[] { grpKasko, grpTrafik, grpKonut })
+                if (k != aktif && k.Parent != null) k.Parent.Controls.Remove(k);
+
+            int x = PencereDuzeni.Kenar + icerik.AutoScrollPosition.X;
+            int y = PencereDuzeni.UstBosluk + icerik.AutoScrollPosition.Y;
+            grpGenel.Location = new Point(x, y);
+            int enAlt = grpGenel.Bottom;
+            if (aktif != null)
+            {
+                if (aktif.Parent != icerik) icerik.Controls.Add(aktif);
+                aktif.Location = new Point(grpGenel.Right + PencereDuzeni.KartAraligi, y);
+                enAlt = Math.Max(enAlt, aktif.Bottom);
+            }
+            kartPrim.Location = new Point(x, enAlt + PencereDuzeni.KartAraligi);
+        }
+
+        /// <summary>Üst başlık: yeni kayıtta "Yeni poliçe" (rozet yok), düzenlemede no · tür · müşteri ve durum rozeti.</summary>
+        private void BasligiGuncelle()
+        {
+            if (baslik == null) return;
+            string tur = cmbTur.SelectedItem as string;
+            if (policeId == 0)
+            {
+                baslik.Ayarla("Yeni poliçe", tur == null ? "Poliçe türünü seçip bilgileri girin."
+                    : AltBaslikYazisi(txtPoliceNo.Text, tur), null);
+                return;
+            }
+            string musteri = cmbMusteri.SelectedItem == null ? "" : cmbMusteri.GetItemText(cmbMusteri.SelectedItem);
+            int parantez = musteri.LastIndexOf(" (");   // "Ad Soyad (TC)" → "Ad Soyad"
+            if (parantez > 0) musteri = musteri.Substring(0, parantez);
+            baslik.Ayarla("Poliçe düzenle", AltBaslikYazisi(txtPoliceNo.Text, tur, musteri), cmbDurum.SelectedItem as string ?? "Aktif");
+        }
+
+        /// <summary>Boş olmayan parçaları " · " ile birleştirir.</summary>
+        internal static string AltBaslikYazisi(params string[] parcalar)
+        {
+            System.Collections.Generic.List<string> dolu = new System.Collections.Generic.List<string>();
+            foreach (string p in parcalar)
+                if (!string.IsNullOrWhiteSpace(p)) dolu.Add(p.Trim());
+            return string.Join(" · ", dolu);
         }
 
         private void PoliceDetayForm_Load(object sender, EventArgs e)
@@ -118,6 +243,7 @@ namespace SigortaPoliceYonetimi.Forms
             }
 
             PrimiGoster(p);
+            BasligiGuncelle();
         }
 
         private void cmbTur_SelectedIndexChanged(object sender, EventArgs e)
@@ -139,6 +265,9 @@ namespace SigortaPoliceYonetimi.Forms
                 try { txtPoliceNo.Text = policeIslemleri.YeniPoliceNo(tur); }
                 catch (Exception ex) { txtPoliceNo.Text = ""; txtBilgi.Text = "Poliçe no alınamadı: " + ex.Message; }
             }
+
+            KartlariYerlestir();                   // tür kartlarının boyu farklı: prim kartı ona göre kayar
+            if (policeId == 0) BasligiGuncelle();  // düzenlemede başlığı Doldur yazar
         }
 
         /// <summary>
@@ -235,6 +364,285 @@ namespace SigortaPoliceYonetimi.Forms
         {
             DialogResult = DialogResult.Cancel;
             Close();
+        }
+    }
+
+    // ======================================================================================================
+    //  Ekle/düzenle pencerelerinin ortak "kart düzeni" (onaylı maket: ZPencere). Poliçe, müşteri ve hasar
+    //  pencereleri kullanır: üstte başlık + alt başlık + durum rozeti, ortada kaydırılabilir alanda beyaz
+    //  kartlar, altta beyaz buton çubuğu (solda PDF, sağda İptal/Kapat + birincil buton).
+    // ======================================================================================================
+
+    /// <summary>Kart düzeninin ölçüleri ve yardımcı metotları.</summary>
+    internal static class PencereDuzeni
+    {
+        /// <summary>Pencere kenarı ile kartlar arasındaki boşluk.</summary>
+        public const int Kenar = 22;
+        /// <summary>Kartların üst ve alt boşluğu (içerik alanında).</summary>
+        public const int UstBosluk = 16;
+        public const int KartAraligi = 14;
+        /// <summary>Kartın iç kenar boşluğu.</summary>
+        public const int IcBosluk = 18;
+        /// <summary>Etiket sütununun en küçük genişliği (makette 120 px).</summary>
+        public const int EtiketGenisligi = 120;
+        public const int SatirAraligi = 10;
+        public const int ButonYuksekligi = 36;
+
+        private static readonly Font KartBaslikYazisi = new Font("Segoe UI Semibold", 10.5F);
+
+        /// <summary>Ortadaki kaydırılabilir kart alanı (zemin sayfa rengi; kart köşeleri bu renkle temizlenir).</summary>
+        public static Panel IcerikAlani()
+        {
+            return new Panel
+            {
+                Dock = DockStyle.Fill, AutoScroll = true, BackColor = Tema.SayfaZemini, TabIndex = 0, Font = Tema.Yazi,
+                AutoScrollMargin = new Size(0, UstBosluk)   // kaydırınca son kartın altında da boşluk kalsın
+            };
+        }
+
+        /// <summary>1366x768 ekranda görev çubuğu ve pencere başlığıyla birlikte sığan en büyük içerik yüksekliği.</summary>
+        public const int EnFazlaYukseklik = 676;
+
+        /// <summary>
+        /// Başlığı, içerik alanını ve alt çubuğu forma yerleştirir; formdaki eski kontroller önceden kartlara
+        /// taşınmış olmalıdır. Pencere boyu kartlara göre hesaplanır (en çok <see cref="EnFazlaYukseklik"/>; uzarsa
+        /// içerik kayar). Doldurulan (Fill) alan en önde olmalı ki üst ve alt şeritlerden sonra kalan yeri alsın.
+        /// </summary>
+        /// <param name="icerikAlti">Kaydırılmamış hâlde en alttaki kartın alt kenarı.</param>
+        public static void Kur(Form form, int genislik, int icerikAlti, PencereBasligi ust, Panel icerik, AltCubuk alt)
+        {
+            int yukseklik = ust.Alan.Height + alt.Alan.Height + icerikAlti + UstBosluk;
+            form.ClientSize = new Size(genislik, Math.Min(yukseklik, EnFazlaYukseklik));
+            form.Controls.Add(ust.Alan);
+            form.Controls.Add(alt.Alan);
+            form.Controls.Add(icerik);
+            icerik.BringToFront();
+        }
+
+        /// <summary>
+        /// Kartın başlığını (kartın Text'i) yazar, satırları alt alta dizer ve kartın boyunu ayarlar.
+        /// <paramref name="ciftler"/> sırayla etiket + giriş kontrolüdür; etiketi null olan satır, giriş sütunu
+        /// hizasında tam genişlikte bilgi yazısıdır. Giriş kontrolleri sütunu doldurur.
+        /// Dönen değer, son satırdan sonraki boş satırın üst kenarıdır (elle eklenecek satırlar için).
+        /// </summary>
+        public static int KartDoldur(KartPanel kart, int genislik, params Control[] ciftler)
+        {
+            kart.Font = Tema.Yazi;   // kart henüz forma bağlı değilken de ölçüler doğru yazıyla alınsın
+            kart.Width = genislik;   // önce genişlik: çocuklar sonra yerleşir, çapa kayması olmaz
+
+            Size baslikBoyu = TextRenderer.MeasureText(kart.Text, KartBaslikYazisi);
+            Label baslik = new Label
+            {
+                Text = kart.Text, AutoSize = false, Font = KartBaslikYazisi, ForeColor = Tema.KoyuAna, BackColor = Tema.Yuzey,
+                Bounds = new Rectangle(IcBosluk, IcBosluk - 2, genislik - 2 * IcBosluk, baslikBoyu.Height)
+            };
+            kart.Controls.Add(baslik);
+
+            // Etiket sütunu: en az 120 px, daha uzun etiket varsa ona göre genişler (yazı kesilmesin).
+            int etiketGen = EtiketGenisligi;
+            for (int i = 0; i < ciftler.Length; i += 2)
+                if (ciftler[i] != null)
+                    etiketGen = Math.Max(etiketGen, TextRenderer.MeasureText(ciftler[i].Text, ciftler[i].Font).Width + 4);
+
+            int girisX = IcBosluk + etiketGen + 10;
+            int girisGen = genislik - girisX - IcBosluk;
+            int y = baslik.Bottom + 10;
+
+            for (int i = 0; i + 1 < ciftler.Length; i += 2)
+            {
+                Control etiket = ciftler[i];
+                Control giris = ciftler[i + 1];
+                if (giris.Parent != kart) kart.Controls.Add(giris);
+                giris.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+
+                if (giris is Label)
+                {
+                    // Bilgi yazısı: sarılarak tam genişlikte, boyu yazıya göre (tasarımdaki boydan kısa değil)
+                    Label l = (Label)giris;
+                    l.AutoSize = false;
+                    l.ForeColor = Tema.IkincilMetin;   // renkli bilgi yazılarının rengini kod sonradan verir
+                    int boy = TextRenderer.MeasureText(l.Text, l.Font, new Size(girisGen, 0), TextFormatFlags.WordBreak).Height;
+                    l.SetBounds(girisX, y, girisGen, Math.Max(Math.Max(boy, 18), l.Height));
+                }
+                else
+                {
+                    giris.SetBounds(girisX, y, girisGen, giris.Height);
+                }
+
+                if (etiket != null)
+                {
+                    if (etiket.Parent != kart) kart.Controls.Add(etiket);
+                    Label le = etiket as Label;
+                    if (le != null) { le.AutoSize = false; le.AutoEllipsis = true; le.ForeColor = Tema.IkincilMetin; }
+                    etiket.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+                    int eb = 18;
+                    int ey = giris.Height > 30 ? y + 4 : y + (giris.Height - eb) / 2;
+                    etiket.SetBounds(IcBosluk, ey, etiketGen, eb);
+                }
+
+                y += Math.Max(giris.Height, 20) + SatirAraligi;
+            }
+
+            kart.Height = y - SatirAraligi + IcBosluk;
+            return y;
+        }
+
+        /// <summary>Durum kodunu ekranda görünen yazıya ve rozet renklerine çevirir (Aktif yeşil, Beklemede turuncu, İptal kırmızı…).</summary>
+        public static void DurumRenkleri(string durum, out string yazi, out Color renk, out Color zemin)
+        {
+            switch (durum)
+            {
+                case "Aktif":
+                    yazi = "Aktif"; renk = Tema.Basari; zemin = Tema.BasariZemini; break;
+                case "Onaylandi":
+                    yazi = "Onaylandı"; renk = Tema.Basari; zemin = Tema.BasariZemini; break;
+                case "Beklemede":
+                    yazi = "Beklemede"; renk = Tema.Uyari; zemin = Tema.UyariZemini; break;
+                case "Iptal":
+                    yazi = "İptal"; renk = Tema.Hata; zemin = Tema.HataZemini; break;
+                case "Reddedildi":
+                    yazi = "Reddedildi"; renk = Tema.Hata; zemin = Tema.HataZemini; break;
+                case "SuresiDoldu":
+                    yazi = "Süresi doldu"; renk = Tema.Hata; zemin = Tema.HataZemini; break;
+                default:
+                    yazi = durum ?? ""; renk = Tema.IkincilMetin; zemin = Tema.SatirZemini; break;
+            }
+        }
+
+        /// <summary>Butonu ikincil (beyaz, gri çerçeve) görünüme çevirir; tema stili buton adından seçtiği için ad değişir.</summary>
+        public static void IkincilYap(Button b, string yeniAd, char ikon)
+        {
+            b.Name = yeniAd;
+            Tema.ButonBoya(b);
+            Tema.ButonaIkonKoy(b, ikon);
+        }
+    }
+
+    /// <summary>Pencerenin üst başlık şeridi: büyük başlık, gri alt başlık, sağda durum rozeti (yeni kayıtta yok).</summary>
+    internal sealed class PencereBasligi
+    {
+        public readonly Panel Alan;
+        private readonly Label lblBaslik, lblAltBaslik;
+        private readonly Rozet rozet;
+        private bool rozetVar;
+
+        public PencereBasligi()
+        {
+            Alan = new Panel { Dock = DockStyle.Top, Height = 70, Font = Tema.Yazi, BackColor = Tema.SayfaZemini, TabIndex = 2 };
+            lblBaslik = new Label
+            {
+                AutoSize = false, AutoEllipsis = true, Font = Tema.Baslik, ForeColor = Tema.Metin,
+                BackColor = Tema.SayfaZemini, Location = new Point(PencereDuzeni.Kenar, 14), Size = new Size(300, 28)
+            };
+            lblAltBaslik = new Label
+            {
+                AutoSize = false, AutoEllipsis = true, ForeColor = Tema.IkincilMetin,
+                BackColor = Tema.SayfaZemini, Location = new Point(PencereDuzeni.Kenar, 44), Size = new Size(300, 18)
+            };
+            rozet = new Rozet("-", Tema.SatirZemini, Tema.IkincilMetin) { Visible = false };
+            Alan.Controls.Add(lblBaslik);
+            Alan.Controls.Add(lblAltBaslik);
+            Alan.Controls.Add(rozet);
+            Alan.Resize += (s, e) => Yerlestir();
+        }
+
+        /// <summary>Başlığı yazar; <paramref name="durum"/> null ise rozet gizlenir (yeni kayıt).</summary>
+        public void Ayarla(string baslik, string altBaslik, string durum)
+        {
+            lblBaslik.Text = baslik;
+            lblAltBaslik.Text = altBaslik ?? "";
+            rozetVar = durum != null;
+            if (rozetVar)
+            {
+                string yazi; Color renk, zemin;
+                PencereDuzeni.DurumRenkleri(durum, out yazi, out renk, out zemin);
+                rozet.Ayarla(yazi, zemin, renk);
+            }
+            rozet.Visible = rozetVar;
+            Yerlestir();
+        }
+
+        /// <summary>Rozet sağa yaslanır; yazılar rozete kadar uzanır (uzunsa "…" ile kısalır, üst üste binmez).</summary>
+        private void Yerlestir()
+        {
+            int sag = Alan.ClientSize.Width - PencereDuzeni.Kenar;
+            if (rozetVar)
+            {
+                rozet.Location = new Point(sag - rozet.Width, (Alan.Height - rozet.Height) / 2);
+                sag = rozet.Left - 12;
+            }
+            int gen = Math.Max(50, sag - PencereDuzeni.Kenar);
+            lblBaslik.Width = gen;
+            lblAltBaslik.Width = gen;
+        }
+    }
+
+    /// <summary>
+    /// Pencerenin alt buton çubuğu: beyaz zemin, üstte ince çizgi. Sağdaki akış sağdan sola dizer (ilk eklenen en
+    /// sağda), soldaki akış soldan sağa. Gizli (Visible = false) kontroller yer kaplamaz, üst üste binme olmaz.
+    /// </summary>
+    internal sealed class AltCubuk
+    {
+        public readonly Panel Alan;
+        public readonly FlowLayoutPanel Sol, Sag;
+
+        public AltCubuk()
+        {
+            Alan = new Panel { Dock = DockStyle.Bottom, Height = 65, Font = Tema.Yazi, BackColor = Tema.Yuzey, Padding = new Padding(0, 1, 0, 0), TabIndex = 1 };
+            Alan.Paint += (s, e) =>
+            {
+                using (Pen p = new Pen(Tema.Kenarlik)) e.Graphics.DrawLine(p, 0, 0, Alan.Width, 0);
+            };
+            Sag = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Right, FlowDirection = FlowDirection.RightToLeft, WrapContents = false,
+                AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, BackColor = Tema.Yuzey,
+                Padding = new Padding(0, 13, PencereDuzeni.Kenar, 0), TabIndex = 1
+            };
+            Sol = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = false,
+                BackColor = Tema.Yuzey, Padding = new Padding(PencereDuzeni.Kenar, 13, 0, 0), TabIndex = 0
+            };
+            Alan.Controls.Add(Sag);
+            Alan.Controls.Add(Sol);
+            Sol.BringToFront();
+        }
+
+        /// <summary>Butonları sağa ekler; ilk verilen en sağda durur (birincil buton önce verilir).</summary>
+        public void SagaEkle(params Button[] butonlar)
+        {
+            foreach (Button b in butonlar)
+            {
+                Hazirla(b, 110);
+                b.Margin = new Padding(10, 0, 0, 0);
+                Sag.Controls.Add(b);
+            }
+        }
+
+        /// <summary>Kontrolü sola ekler (PDF butonu, durum yazısı).</summary>
+        public void SolaEkle(Control c)
+        {
+            if (c is Button)
+            {
+                Hazirla((Button)c, c.Width);
+                c.Margin = new Padding(0, 0, 12, 0);
+            }
+            else
+            {
+                Label l = c as Label;
+                if (l != null) { l.AutoSize = true; l.BackColor = Tema.Yuzey; }
+                int boy = l != null ? l.PreferredHeight : c.Height;
+                c.Margin = new Padding(0, Math.Max(0, (PencereDuzeni.ButonYuksekligi - boy) / 2), 12, 0);
+            }
+            Sol.Controls.Add(c);
+        }
+
+        private static void Hazirla(Button b, int enAzGenislik)
+        {
+            b.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            int gen = Math.Max(enAzGenislik, TextRenderer.MeasureText(b.Text, b.Font).Width + (b.Image != null ? 16 + 6 : 0) + 32);
+            b.Size = new Size(gen, PencereDuzeni.ButonYuksekligi);
         }
     }
 }
