@@ -13,7 +13,24 @@ namespace SigortaPoliceYonetimi.Forms
         {
             InitializeComponent();
             Tema.Uygula(this);
+            KutuCercevesi.Yerlestir(txtAra);
+            FiltreleriDiz();
             DisariAktarma.ButonEkle(pnlAlt, "Musteriler", () => new[] { new AktarilacakTablo("Müşteriler", dgvMusteriler) });
+        }
+
+        /// <summary>
+        /// Arama çubuğunu yuvarlak çerçeveye göre dizer: etiket ile kutu arasında 8 px; ikisi sağdaki butonlarla aynı
+        /// orta çizgide. Panel çerçeve kırpılmayacak kadar uzatılır. Ölçüler tema yazı tipinden sonraki gerçek boyutlardır.
+        /// </summary>
+        private void FiltreleriDiz()
+        {
+            const int bosluk = 8, kenar = 10;
+            int yarim = KutuCercevesi.Yukseklik / 2;
+            int orta = Math.Max(btnYeni.Top + btnYeni.Height / 2, kenar + yarim);
+            if (lblAra.AutoSize) lblAra.Size = lblAra.PreferredSize;
+            lblAra.Location = new System.Drawing.Point(12, orta - lblAra.Height / 2);
+            txtAra.Location = new System.Drawing.Point(lblAra.Right + bosluk + KutuCercevesi.PayX, orta - txtAra.Height / 2);
+            pnlUst.Height = orta + yarim + kenar;
         }
 
         private void MusteriListeForm_Load(object sender, EventArgs e)

@@ -20,7 +20,39 @@ namespace SigortaPoliceYonetimi.Forms
         {
             InitializeComponent();
             Tema.Uygula(this);
+            UstCubuguDuzenle();
             DisariAktarma.ButonEkle(pnlAlt, "Prim_Listesi", () => new[] { new AktarilacakTablo("Prim listesi", dgvPrimler) });
+        }
+
+        /// <summary>
+        /// Hasar tutarı kutusunu yuvarlak çerçeveli yapar ve satırı çerçeveye göre dizer: çerçeve açıklama yazısının
+        /// 8 px altından başlar, etiket çerçevenin dikey ortasında durur, panel çerçeveyi kırpmayacak kadar uzar.
+        /// Tema.Uygula'dan sonra çağrılır (yazı tipi değişince ölçüler büyür; yerleşim gerçek ölçülerle yapılır).
+        /// </summary>
+        private void UstCubuguDuzenle()
+        {
+            KutuCercevesi.Yerlestir(nudHasarTutari);
+            int yarim = KutuCercevesi.Yukseklik / 2;
+            lblAciklama.Size = lblAciklama.PreferredSize;   // AutoSize; yeni yazı tipindeki gerçek boy
+            int orta = lblAciklama.Bottom + 8 + yarim;
+            SatirDiz(lblAciklama.Left, orta, lblHasarTutari, nudHasarTutari);
+            pnlUst.Height = Math.Max(pnlUst.Height, orta + yarim + 8);
+        }
+
+        /// <summary>
+        /// Öğeleri soldan sağa aynı orta çizgide, aralarında 8 px boşlukla dizer. Yuvarlak çerçeveli kutularda
+        /// çerçeve payı (<see cref="KutuCercevesi.PayX"/>) hesaba katılır. Son öğenin (çerçevesinin) sağ kenarını döndürür.
+        /// </summary>
+        private static int SatirDiz(int x, int orta, params Control[] ogeler)
+        {
+            foreach (Control c in ogeler)
+            {
+                if (c.AutoSize && (c is Label || c is CheckBox)) c.Size = c.PreferredSize;
+                int pay = KutuCercevesi.Kayitli(c) ? KutuCercevesi.PayX : 0;
+                c.Location = new System.Drawing.Point(x + pay, orta - c.Height / 2);
+                x = c.Right + pay + 8;
+            }
+            return x - 8;
         }
 
         private void PrimListesiForm_Load(object sender, EventArgs e)

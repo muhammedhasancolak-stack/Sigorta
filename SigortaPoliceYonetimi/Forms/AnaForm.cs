@@ -327,7 +327,8 @@ namespace SigortaPoliceYonetimi.Forms
                 foreach (Control d in kap.Controls)
                 {
                     if (d == c || !d.Visible || d.Dock != DockStyle.None || (d.Anchor & AnchorStyles.Right) != 0) continue;
-                    if (d.Top < c.Bottom && d.Bottom > c.Top) solSinir = Math.Max(solSinir, d.Right);
+                    if (d.Top < c.Bottom && d.Bottom > c.Top)
+                        solSinir = Math.Max(solSinir, d.Right + (KutuCercevesi.Kayitli(d) ? KutuCercevesi.PayX : 0));   // yuvarlak çerçeve kutudan taşar
                 }
                 gerekli = Math.Max(gerekli, solSinir + 10 + (kapGenislik - c.Left));
             }

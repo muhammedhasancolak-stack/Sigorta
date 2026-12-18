@@ -19,12 +19,43 @@ namespace SigortaPoliceYonetimi.Forms
         {
             InitializeComponent();
             Tema.Uygula(this);
+            UstCubuguDuzenle();
             DisariAktarma.ButonEkle(pnlAlt, "Tarifeler", () => new[] { new AktarilacakTablo("Prim tarifeleri", dgvTarifeler) });
             lblBilgi.ForeColor = Tema.IkincilMetin;
             cmbTur.Items.Add("Tümü");
             foreach (DataRow r in islemler.SigortaTurleri().Rows)
                 cmbTur.Items.Add(r["TurKodu"].ToString());
             cmbTur.SelectedIndex = 0;
+        }
+
+        /// <summary>
+        /// Tür kutusunu yuvarlak çerçeveli yapar ve üst çubuğu çerçeveye göre dizer: "Tür:" etiketi, kutu ve bilgi
+        /// yazısı aynı orta çizgide, aralarında 8 px boşluk; sağdaki buton da aynı çizgide. Panel üstte ve altta en az
+        /// 10 px boşluk kalacak kadar yüksek tutulur. Tema.Uygula'dan sonra çağrılır.
+        /// </summary>
+        private void UstCubuguDuzenle()
+        {
+            KutuCercevesi.Yerlestir(cmbTur);
+            pnlUst.Height = Math.Max(pnlUst.Height, KutuCercevesi.Yukseklik + 2 * 10);
+            int orta = pnlUst.Height / 2;
+            SatirDiz(lblTur.Left, orta, lblTur, cmbTur, lblBilgi);
+            btnGuncelle.Top = orta - btnGuncelle.Height / 2;
+        }
+
+        /// <summary>
+        /// Öğeleri soldan sağa aynı orta çizgide, aralarında 8 px boşlukla dizer. Yuvarlak çerçeveli kutularda
+        /// çerçeve payı (<see cref="KutuCercevesi.PayX"/>) hesaba katılır. Son öğenin (çerçevesinin) sağ kenarını döndürür.
+        /// </summary>
+        private static int SatirDiz(int x, int orta, params Control[] ogeler)
+        {
+            foreach (Control c in ogeler)
+            {
+                if (c.AutoSize && (c is Label || c is CheckBox)) c.Size = c.PreferredSize;
+                int pay = KutuCercevesi.Kayitli(c) ? KutuCercevesi.PayX : 0;
+                c.Location = new System.Drawing.Point(x + pay, orta - c.Height / 2);
+                x = c.Right + pay + 8;
+            }
+            return x - 8;
         }
 
         private void TarifeForm_Load(object sender, EventArgs e)

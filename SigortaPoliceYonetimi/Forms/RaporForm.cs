@@ -20,10 +20,70 @@ namespace SigortaPoliceYonetimi.Forms
         {
             InitializeComponent();
             Tema.Uygula(this);
+            UstCubuklariDuzenle();
             lblHasarAciklama.ForeColor = Tema.IkincilMetin;
             DisariAktarma.ButonEkle(pnlAlt, "Rapor", AktifRapor);
             // Tablo ekrana çizildikten sonra seçili ilk müşterinin poliçelerini göster.
             Shown += (s, e) => SeciliMusteriPoliceleri();
+        }
+
+        /// <summary>
+        /// Sekmelerin üst çubuklarındaki kutuları (müşteri arama, gün sayısı) yuvarlak çerçeveli yapar ve çubukları
+        /// çerçeveye göre dizer: etiketler, kutular ve onay kutusu aynı orta çizgide, aralarında 8 px boşluk.
+        /// Sağdaki özet yazıları satırın bittiği yerden panelin sağ kenarına kadar uzanır (sola + sağa yapışık);
+        /// böylece dar pencerede kutunun çerçevesinin üstüne kaymazlar. Tema.Uygula'dan sonra çağrılır.
+        /// </summary>
+        private void UstCubuklariDuzenle()
+        {
+            KutuCercevesi.Yerlestir(txtMusteriAra);
+            KutuCercevesi.Yerlestir(nudGun);
+
+            int orta = CubukYuksekligi(pnlMusteriUst);
+            int sag = SatirDiz(lblMusteriAra.Left, orta, lblMusteriAra, txtMusteriAra);
+            OzetiUzat(lblMusteriOzet, sag, orta);
+
+            orta = CubukYuksekligi(pnlBitisUst);
+            sag = SatirDiz(lblGun1.Left, orta, lblGun1, nudGun, lblGun2, chkDolmus);
+            OzetiUzat(lblBitisOzet, sag, orta);
+
+            // Hasar sekmesinde kutu yok; sekmeler arasında geçerken çubuk boyu aynı kalsın diye yalnızca hizalanır.
+            orta = CubukYuksekligi(pnlHasarUst);
+            SatirDiz(lblHasarAciklama.Left, orta, lblHasarAciklama);
+        }
+
+        /// <summary>Paneli çerçevenin üstünde ve altında en az 10 px kalacak kadar yükseltir; dikey ortayı döndürür.</summary>
+        private static int CubukYuksekligi(Panel panel)
+        {
+            panel.Height = Math.Max(panel.Height, KutuCercevesi.Yukseklik + 2 * 10);
+            return panel.Height / 2;
+        }
+
+        /// <summary>
+        /// Sağa dayalı özet yazısını satırın sonundan (12 px boşlukla) panelin sağ kenarına kadar uzatır; sağ boşluğu
+        /// korur, yazı sağa hizalı kalır.
+        /// </summary>
+        private static void OzetiUzat(Label ozet, int solSinir, int orta)
+        {
+            int sagBosluk = ozet.Parent.ClientSize.Width - ozet.Right;
+            int sol = solSinir + 12;
+            ozet.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            ozet.SetBounds(sol, orta - ozet.Height / 2, Math.Max(0, ozet.Parent.ClientSize.Width - sagBosluk - sol), ozet.Height);
+        }
+
+        /// <summary>
+        /// Öğeleri soldan sağa aynı orta çizgide, aralarında 8 px boşlukla dizer. Yuvarlak çerçeveli kutularda
+        /// çerçeve payı (<see cref="KutuCercevesi.PayX"/>) hesaba katılır. Son öğenin (çerçevesinin) sağ kenarını döndürür.
+        /// </summary>
+        private static int SatirDiz(int x, int orta, params Control[] ogeler)
+        {
+            foreach (Control c in ogeler)
+            {
+                if (c.AutoSize && (c is Label || c is CheckBox)) c.Size = c.PreferredSize;
+                int pay = KutuCercevesi.Kayitli(c) ? KutuCercevesi.PayX : 0;
+                c.Location = new System.Drawing.Point(x + pay, orta - c.Height / 2);
+                x = c.Right + pay + 8;
+            }
+            return x - 8;
         }
 
         /// <summary>Açık sekmedeki rapor tablo(lar)ı; müşteri raporunda seçili müşterinin poliçeleri de eklenir.</summary>

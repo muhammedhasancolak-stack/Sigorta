@@ -16,12 +16,44 @@ namespace SigortaPoliceYonetimi.Forms
         {
             InitializeComponent();
             Tema.Uygula(this);
+            KutuCercevesi.Yerlestir(cmbDurum);
+            KutuCercevesi.Yerlestir(txtAra);
+            FiltreleriDiz();
             DisariAktarma.ButonEkle(pnlAlt, "Hasarlar", () => new[] { new AktarilacakTablo("Hasarlar", dgvHasarlar) });
             cmbDurum.Items.AddRange(new object[] { "Tümü", "Beklemede", "Onaylandı", "Reddedildi" });
             cmbDurum.SelectedIndex = 0;
 
             // Hasar bildirimini acente (ve yönetici) açar; hasar uzmanı yalnızca inceler.
             btnYeni.Visible = Oturum.Aktif == null || Oturum.Yetkili(KullaniciRolu.Acente);
+        }
+
+        /// <summary>
+        /// Filtre çubuğunu yuvarlak çerçevelere göre dizer: etiket ile kutusu arasında 8 px, çerçeve ile sonraki etiket
+        /// arasında 16 px; hepsi sağdaki butonlarla aynı orta çizgide. Panel çerçeveler kırpılmayacak kadar uzatılır.
+        /// Ölçüler tema yazı tipi uygulandıktan sonraki gerçek boyutlardan hesaplanır.
+        /// </summary>
+        private void FiltreleriDiz()
+        {
+            const int bosluk = 8, grupBoslugu = 16, kenar = 10;
+            int yarim = KutuCercevesi.Yukseklik / 2;
+            int orta = Math.Max(btnIncele.Top + btnIncele.Height / 2, kenar + yarim);
+            int x = Yerles(lblDurum, 12, orta, false) + bosluk;
+            x = Yerles(cmbDurum, x, orta, true) + grupBoslugu;
+            x = Yerles(lblAra, x, orta, false) + bosluk;
+            Yerles(txtAra, x, orta, true);
+            pnlUst.Height = orta + yarim + kenar;
+        }
+
+        /// <summary>
+        /// Öğeyi verilen sol kenardan başlatıp dikey ortaya koyar; çerçeveli kutuda sol kenar çerçevenin kenarıdır
+        /// (kutu <see cref="KutuCercevesi.PayX"/> içeride). Öğenin (ya da çerçevesinin) sağ kenarını döndürür.
+        /// </summary>
+        private static int Yerles(Control c, int sol, int orta, bool cerceveli)
+        {
+            if (c.AutoSize && (c is Label || c is CheckBox)) c.Size = c.PreferredSize;   // yazı kutusunun AutoSize'ı yalnız boyunu ayarlar; genişliği korunmalı
+            int pay = cerceveli ? KutuCercevesi.PayX : 0;
+            c.Location = new System.Drawing.Point(sol + pay, orta - c.Height / 2);
+            return c.Right + pay;
         }
 
         private void HasarListeForm_Load(object sender, EventArgs e)

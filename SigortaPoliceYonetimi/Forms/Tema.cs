@@ -194,7 +194,7 @@ namespace SigortaPoliceYonetimi.Forms
                 else if (c is DataGridView) TabloBoya((DataGridView)c);
                 else if (c is TextBoxBase) KutuBoya(c, ((TextBoxBase)c).ReadOnly);
                 else if (c is ComboBox) AcilirListeBoya((ComboBox)c);
-                else if (c is NumericUpDown) { ((NumericUpDown)c).BorderStyle = BorderStyle.FixedSingle; KutuBoya(c, ((NumericUpDown)c).ReadOnly); }
+                else if (c is NumericUpDown) { if (!KutuCercevesi.Kayitli(c)) ((NumericUpDown)c).BorderStyle = BorderStyle.FixedSingle; KutuBoya(c, ((NumericUpDown)c).ReadOnly); }
                 else if (c is ListBox) KutuBoya(c, false);
                 else if (c is Label) c.ForeColor = MetinRengi(c.ForeColor);
                 else if (c is CheckBox || c is RadioButton) c.ForeColor = MetinRengi(c.ForeColor);
@@ -251,7 +251,7 @@ namespace SigortaPoliceYonetimi.Forms
         {
             c.BackColor = saltOkunur ? SatirZemini : Yuzey;
             c.ForeColor = Metin;
-            if (c is TextBox) ((TextBox)c).BorderStyle = BorderStyle.FixedSingle;
+            if (c is TextBox && !KutuCercevesi.Kayitli(c)) ((TextBox)c).BorderStyle = BorderStyle.FixedSingle;   // yuvarlak çerçeveli kutuya dokunma
         }
 
         /// <summary>Butonun görünüm türü: adına göre belirlenir.</summary>

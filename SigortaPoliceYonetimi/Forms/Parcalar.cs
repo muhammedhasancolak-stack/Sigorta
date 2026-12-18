@@ -23,50 +23,16 @@ namespace SigortaPoliceYonetimi.Forms
             Tag = Tema.TemaDisi;   // içindekiler tek tek boyanır
         }
 
-        /// <summary>Yuvarlak çerçevesi kart tarafından çizilen giriş kutuları (yazı, sayı, liste, tarih).</summary>
-        private readonly List<Control> kutular = new List<Control>();
-
         /// <summary>Giriş kutusunun kendi kenarlığına göre çerçevenin kutudan taşma payı (yatay, dikey).</summary>
-        public const int KutuPayX = 9, KutuPayY = 6;
+        public const int KutuPayX = KutuCercevesi.PayX, KutuPayY = KutuCercevesi.PayY;
 
         /// <summary>Tek satırlı kutuların çerçeve yüksekliği: kutu türü ne olursa olsun çerçeveler aynı boyda, kutu ortada.</summary>
-        public const int KutuYuksekligi = 34;
+        public const int KutuYuksekligi = KutuCercevesi.Yukseklik;
 
-        /// <summary>
-        /// Giriş kutusunu yuvarlak çerçeveli yapar: kutunun kendi köşeli kenarlığı kaldırılır (tarih seçicide
-        /// kırpılır), çerçeveyi kart çizer (8 px köşe, odakta yeşil, iç dolgu kutunun zemin rengi).
-        /// Kutunun adı, yeri, olayları değişmez; çerçeve kutunun çevresine <see cref="KutuPayX"/>/<see cref="KutuPayY"/> kadar taşar,
-        /// bu yüzden yerleşimde kutular arasında bu kadar boşluk bırakılmalıdır.
-        /// </summary>
+        /// <summary>Giriş kutusunu yuvarlak çerçeveli yapar (bkz. <see cref="KutuCercevesi.Ekle"/>); çerçeveyi kart çizer.</summary>
         public void KutuEkle(Control kutu)
         {
-            if (kutu == null || kutular.Contains(kutu)) return;
-            kutular.Add(kutu);
-            if (kutu is TextBox) ((TextBox)kutu).BorderStyle = BorderStyle.None;
-            else if (kutu is NumericUpDown) ((NumericUpDown)kutu).BorderStyle = BorderStyle.None;
-            else if (kutu is ListBox) ((ListBox)kutu).BorderStyle = BorderStyle.None;
-            if (kutu is DateTimePicker || kutu is NumericUpDown || kutu is ComboBox) { kutu.SizeChanged += KenarKirp; KenarKirp(kutu, EventArgs.Empty); }
-
-            EventHandler yenile = (s, e) => Invalidate();
-            kutu.GotFocus += yenile; kutu.LostFocus += yenile;
-            kutu.Enter += yenile; kutu.Leave += yenile;
-            kutu.VisibleChanged += yenile; kutu.EnabledChanged += yenile;
-            kutu.LocationChanged += yenile; kutu.SizeChanged += yenile;
-            kutu.BackColorChanged += yenile;
-            Invalidate();
-        }
-
-        /// <summary>
-        /// Kenarlığı tam kapatılamayan kutular (tarih seçici 2 px; sayı kutusu ve pasif açılır liste 1 px)
-        /// kenarlıklarından bölgeyle (Region) kırpılır; çerçeveyi kart çizer.
-        /// </summary>
-        private static void KenarKirp(object sender, EventArgs e)
-        {
-            Control c = (Control)sender;
-            int p = c is DateTimePicker ? 2 : 1;
-            Region eski = c.Region;
-            c.Region = new Region(new Rectangle(p, p, Math.Max(1, c.Width - 2 * p), Math.Max(1, c.Height - 2 * p)));
-            if (eski != null) eski.Dispose();
+            KutuCercevesi.Ekle(kutu);
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -81,20 +47,113 @@ namespace SigortaPoliceYonetimi.Forms
                 using (Pen p = new Pen(Cerceve.IsEmpty ? Tema.Kenarlik : Cerceve)) g.DrawPath(p, yol);
             }
 
-            // Çerçevenin içi kutunun kendi zemin rengiyle doldurulur (salt okunur kutular zaten gri); pasif kutuyu
-            // Windows beyaz çizdiği için gri dolgu iki tonlu görünüyordu; pasiflik gri yazıdan anlaşılır.
-            foreach (Control k in kutular)
+            KutuCercevesi.Ciz(this, g);
+        }
+    }
+
+    /// <summary>
+    /// Giriş kutularının yuvarlak çerçevesi (0.9). Kutunun kendi köşeli kenarlığı kaldırılır (kaldırılamayanlar
+    /// bölgeyle kırpılır), çerçeveyi kutunun içinde durduğu panel çizer: 8 px köşe, odakta yeşil, iç dolgu kutunun
+    /// zemin rengi. Kutunun adı, yeri ve olayları değişmez. Çerçeve kutunun çevresine <see cref="PayX"/>/<see cref="PayY"/>
+    /// kadar taşar (tek satırlı kutularda en az <see cref="Yukseklik"/> boyunda, kutu dikey ortada); yerleşimde bu pay bırakılmalıdır.
+    /// Kutu, panele eklendikten sonra ve Tema.Uygula'dan sonra kaydedilmelidir.
+    /// </summary>
+    public static class KutuCercevesi
+    {
+        public const int PayX = 9, PayY = 6, Yukseklik = 34;
+
+        /// <summary>Kaydedilen kutular; tema bunların köşeli kenarlığını geri koymaz.</summary>
+        private static readonly HashSet<Control> kayitli = new HashSet<Control>();
+        /// <summary>Çizim olayı bağlanmış düz paneller (KartPanel kendi OnPaint'inde çizer).</summary>
+        private static readonly HashSet<Control> paneller = new HashSet<Control>();
+
+        public static bool Kayitli(Control c) { return kayitli.Contains(c); }
+
+        /// <summary>
+        /// Tasarımcıda yerleştirilmiş tek satırlı kutuyu (filtre çubukları) çerçeveye uyarlar: kutu kaydedilir, iki yandan
+        /// <see cref="PayX"/> kadar daraltılır ve eski dikey ortasında kalır; böylece çerçeve eski kutunun yerini alır,
+        /// yanındaki etiketlere taşmaz. Aynı satırdaki farklı türde kutular aynı orta çizgide durur.
+        /// </summary>
+        public static void Yerlestir(Control kutu)
+        {
+            if (kutu == null || kutu.Parent == null || kayitli.Contains(kutu)) return;
+            int orta = kutu.Top + kutu.Height / 2;
+            int sol = kutu.Left, gen = kutu.Width;
+            Ekle(kutu);   // kenarlık kalkınca kutunun boyu değişebilir
+            kutu.SetBounds(sol + PayX, orta - kutu.Height / 2, Math.Max(20, gen - 2 * PayX), kutu.Height);
+        }
+
+        public static void Ekle(Control kutu)
+        {
+            if (kutu == null || kutu.Parent == null || kayitli.Contains(kutu)) return;
+            kayitli.Add(kutu);
+            kutu.Disposed += (s, e) => kayitli.Remove((Control)s);
+            if (kutu is TextBox) ((TextBox)kutu).BorderStyle = BorderStyle.None;
+            else if (kutu is NumericUpDown) ((NumericUpDown)kutu).BorderStyle = BorderStyle.None;
+            else if (kutu is ListBox) ((ListBox)kutu).BorderStyle = BorderStyle.None;
+            if (kutu is DateTimePicker || kutu is NumericUpDown || kutu is ComboBox) { kutu.SizeChanged += KenarKirp; KenarKirp(kutu, EventArgs.Empty); }
+
+            EventHandler yenile = (s, e) => { if (((Control)s).Parent != null) ((Control)s).Parent.Invalidate(); };
+            kutu.GotFocus += yenile; kutu.LostFocus += yenile;
+            kutu.Enter += yenile; kutu.Leave += yenile;
+            kutu.VisibleChanged += yenile; kutu.EnabledChanged += yenile;
+            kutu.LocationChanged += yenile; kutu.SizeChanged += yenile;
+            kutu.BackColorChanged += yenile;
+
+            Control panel = kutu.Parent;
+            if (!(panel is KartPanel) && !paneller.Contains(panel))
             {
-                if (!k.Visible || k.Parent != this) continue;
-                bool odak = k.ContainsFocus;
-                int cerceveBoyu = Math.Max(k.Height + 2 * KutuPayY, KutuYuksekligi);
-                float ust = k.Top + k.Height / 2f - cerceveBoyu / 2f;
-                RectangleF r = new RectangleF(k.Left - KutuPayX + 0.5f, ust + 0.5f, k.Width + 2 * KutuPayX - 1f, cerceveBoyu - 1f);
-                using (GraphicsPath yol = Tema.YuvarlakYol(r, 8f * olcek))
+                paneller.Add(panel);
+                panel.Disposed += (s, e) => paneller.Remove((Control)s);
+                typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                    .SetValue(panel, true, null);   // çerçeve çizilirken titreme olmasın
+                panel.Paint += (s, e) => Ciz((Control)s, e.Graphics);
+            }
+            panel.Invalidate();
+        }
+
+        /// <summary>
+        /// Kenarlığı tam kapatılamayan kutular (tarih seçici 2 px; sayı kutusu ve açılır liste 1 px)
+        /// kenarlıklarından bölgeyle (Region) kırpılır.
+        /// </summary>
+        private static void KenarKirp(object sender, EventArgs e)
+        {
+            Control c = (Control)sender;
+            int p = c is DateTimePicker ? 2 : 1;
+            Region eski = c.Region;
+            c.Region = new Region(new Rectangle(p, p, Math.Max(1, c.Width - 2 * p), Math.Max(1, c.Height - 2 * p)));
+            if (eski != null) eski.Dispose();
+        }
+
+        /// <summary>
+        /// Panelin içindeki kayıtlı kutuların çerçevelerini çizer. İç dolgu kutunun kendi zemin rengidir (salt okunur
+        /// kutular zaten gri); pasif kutuyu Windows beyaz çizdiği için gri dolgu iki tonlu görünüyordu.
+        /// Grafik durumu (yumuşatma) çizimden sonra geri alınır.
+        /// </summary>
+        public static void Ciz(Control panel, Graphics g)
+        {
+            GraphicsState durum = g.Save();
+            try
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                float olcek = panel.DeviceDpi / 96f;
+                foreach (Control k in panel.Controls)
                 {
-                    using (SolidBrush b = new SolidBrush(k.BackColor)) g.FillPath(b, yol);
-                    using (Pen p = new Pen(odak ? Tema.Ana : Tema.KutuKenari, odak ? 1.5f : 1f)) g.DrawPath(p, yol);
+                    if (!k.Visible || !kayitli.Contains(k)) continue;
+                    bool odak = k.ContainsFocus;
+                    int cerceveBoyu = Math.Max(k.Height + 2 * PayY, Yukseklik);
+                    float ust = k.Top + k.Height / 2f - cerceveBoyu / 2f;
+                    RectangleF r = new RectangleF(k.Left - PayX + 0.5f, ust + 0.5f, k.Width + 2 * PayX - 1f, cerceveBoyu - 1f);
+                    using (GraphicsPath yol = Tema.YuvarlakYol(r, 8f * olcek))
+                    {
+                        using (SolidBrush b = new SolidBrush(k.BackColor)) g.FillPath(b, yol);
+                        using (Pen p = new Pen(odak ? Tema.Ana : Tema.KutuKenari, odak ? 1.5f : 1f)) g.DrawPath(p, yol);
+                    }
                 }
+            }
+            finally
+            {
+                g.Restore(durum);
             }
         }
     }

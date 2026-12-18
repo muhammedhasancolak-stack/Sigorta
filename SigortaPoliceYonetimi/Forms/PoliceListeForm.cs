@@ -14,6 +14,9 @@ namespace SigortaPoliceYonetimi.Forms
         {
             InitializeComponent();
             Tema.Uygula(this);
+            foreach (Control kutu in new Control[] { cmbTur, txtAra, dtpBas, dtpSon })
+                KutuCercevesi.Yerlestir(kutu);
+            FiltreleriDiz();
             DisariAktarma.ButonEkle(pnlAlt, "Policeler", () => new[] { new AktarilacakTablo("Poliçeler", dgvPoliceler) });
             cmbTur.Items.Add("Tümü");
             foreach (System.Data.DataRow r in new TarifeIslemleri().SigortaTurleri().Rows)
@@ -28,6 +31,42 @@ namespace SigortaPoliceYonetimi.Forms
             dtpBas.Value = new DateTime(DateTime.Today.Year, 1, 1);
             dtpSon.Value = new DateTime(DateTime.Today.Year, 12, 31);
             dtpBas.Enabled = dtpSon.Enabled = false;
+        }
+
+        /// <summary>
+        /// Filtre çubuğunu yuvarlak çerçevelere göre dizer: etiket ile kutusu arasında 8 px, çerçeve ile sonraki öğe
+        /// arasında 16 px boşluk. 1. satır sağdaki butonlarla aynı orta çizgide, 2. satır (tarih aralığı) onun altında;
+        /// etiketler çerçevenin dikey ortasına hizalanır, panel çerçeveler kırpılmayacak kadar uzatılır.
+        /// Ölçüler tema yazı tipi uygulandıktan sonraki gerçek boyutlardan hesaplanır.
+        /// </summary>
+        private void FiltreleriDiz()
+        {
+            const int bosluk = 8, grupBoslugu = 16, satirBoslugu = 10, kenar = 10;
+            int yarim = KutuCercevesi.Yukseklik / 2;
+            int orta1 = Math.Max(btnYeni.Top + btnYeni.Height / 2, kenar + yarim);
+            int x = Yerles(lblTur, 12, orta1, false) + bosluk;
+            x = Yerles(cmbTur, x, orta1, true) + grupBoslugu;
+            x = Yerles(lblAra, x, orta1, false) + bosluk;
+            Yerles(txtAra, x, orta1, true);
+
+            int orta2 = orta1 + 2 * yarim + satirBoslugu;
+            x = Yerles(chkTarih, 12, orta2, false) + bosluk;
+            x = Yerles(dtpBas, x, orta2, true) + bosluk;
+            x = Yerles(lblTire, x, orta2, false) + bosluk;
+            Yerles(dtpSon, x, orta2, true);
+            pnlUst.Height = orta2 + yarim + kenar;
+        }
+
+        /// <summary>
+        /// Öğeyi verilen sol kenardan başlatıp dikey ortaya koyar; çerçeveli kutuda sol kenar çerçevenin kenarıdır
+        /// (kutu <see cref="KutuCercevesi.PayX"/> içeride). Öğenin (ya da çerçevesinin) sağ kenarını döndürür.
+        /// </summary>
+        private static int Yerles(Control c, int sol, int orta, bool cerceveli)
+        {
+            if (c.AutoSize && (c is Label || c is CheckBox)) c.Size = c.PreferredSize;   // yazı kutusunun AutoSize'ı yalnız boyunu ayarlar; genişliği korunmalı
+            int pay = cerceveli ? KutuCercevesi.PayX : 0;
+            c.Location = new System.Drawing.Point(sol + pay, orta - c.Height / 2);
+            return c.Right + pay;
         }
 
         /// <summary>Seçili poliçeyi kapatır (iptal). İşlem IDisposable LogYazici ile loglanır.</summary>
