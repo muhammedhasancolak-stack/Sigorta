@@ -141,6 +141,7 @@
             this.txtPoliceNo.TabIndex = 5;
             this.txtPoliceNo.ReadOnly = true;
             this.txtPoliceNo.Name = "txtPoliceNo";
+            this.txtPoliceNo.TabStop = false;   // salt okunur: açılışta odak buraya düşmesin
             //
             // lblMusteri
             //

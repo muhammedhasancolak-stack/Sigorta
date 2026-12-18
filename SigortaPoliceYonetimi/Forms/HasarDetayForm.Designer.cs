@@ -299,7 +299,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.txtNot.MaxLength = 500;
             this.txtNot.Multiline = true;
             this.txtNot.Name = "txtNot";
-            this.txtNot.Size = new System.Drawing.Size(460, 40);
+            this.txtNot.Size = new System.Drawing.Size(460, 36);
             this.txtNot.TabIndex = 4;
             //
             // btnOnayla

@@ -95,9 +95,12 @@ namespace SigortaPoliceYonetimi.Forms
             lblPrim.ForeColor = Tema.KoyuAna;
             lblPrim.Location = new Point(lblPrimBaslik.Left + lblPrimBaslik.PreferredWidth + 10,
                 ic + (PencereDuzeni.ButonYuksekligi - lblPrim.PreferredHeight) / 2);
-            int bilgiY = btnHesapla.Bottom + 10;
-            txtBilgi.SetBounds(ic, bilgiY, kartPrim.Width - 2 * ic, 52);
-            kartPrim.Height = txtBilgi.Bottom + ic;
+            // Açıklama kutusunun yuvarlak çerçevesini kart çizer; çerçeve kutudan KutuPayX/KutuPayY kadar taşar.
+            kartPrim.KutuEkle(txtBilgi);
+            int bilgiY = btnHesapla.Bottom + 10;   // çerçevenin üst kenarı
+            txtBilgi.SetBounds(ic + KartPanel.KutuPayX, bilgiY + KartPanel.KutuPayY,
+                kartPrim.Width - 2 * ic - 2 * KartPanel.KutuPayX, 52);
+            kartPrim.Height = txtBilgi.Bottom + KartPanel.KutuPayY + ic;
 
             icerik.Controls.Add(grpGenel);
             icerik.Controls.Add(kartPrim);
@@ -386,6 +389,8 @@ namespace SigortaPoliceYonetimi.Forms
         /// <summary>Etiket sütununun en küçük genişliği (makette 120 px).</summary>
         public const int EtiketGenisligi = 120;
         public const int SatirAraligi = 10;
+        /// <summary>Yuvarlak çerçeveli iki giriş kutusunun çerçeveleri arasındaki boşluk.</summary>
+        public const int KutuAraligi = 6;
         public const int ButonYuksekligi = 36;
 
         private static readonly Font KartBaslikYazisi = new Font("Segoe UI Semibold", 10.5F);
@@ -400,8 +405,8 @@ namespace SigortaPoliceYonetimi.Forms
             };
         }
 
-        /// <summary>1366x768 ekranda görev çubuğu ve pencere başlığıyla birlikte sığan en büyük içerik yüksekliği.</summary>
-        public const int EnFazlaYukseklik = 676;
+        /// <summary>1366x768 ekranda sığan en büyük içerik yüksekliği: 768 - 48 (görev çubuğu) - 29 (pencere başlığı ve kenarı) = 691, 5 px pay.</summary>
+        public const int EnFazlaYukseklik = 686;
 
         /// <summary>
         /// Başlığı, içerik alanını ve alt çubuğu forma yerleştirir; formdaki eski kontroller önceden kartlara
@@ -422,8 +427,12 @@ namespace SigortaPoliceYonetimi.Forms
         /// <summary>
         /// Kartın başlığını (kartın Text'i) yazar, satırları alt alta dizer ve kartın boyunu ayarlar.
         /// <paramref name="ciftler"/> sırayla etiket + giriş kontrolüdür; etiketi null olan satır, giriş sütunu
-        /// hizasında tam genişlikte bilgi yazısıdır. Giriş kontrolleri sütunu doldurur.
-        /// Dönen değer, son satırdan sonraki boş satırın üst kenarıdır (elle eklenecek satırlar için).
+        /// hizasında tam genişlikte bilgi yazısıdır. Giriş kontrolleri (etiket olmayanlar) karta
+        /// <see cref="KartPanel.KutuEkle"/> ile kaydedilir: yuvarlak çerçeve giriş sütununu kaplar, kutu çerçevenin
+        /// içinde <see cref="KartPanel.KutuPayX"/>/<see cref="KartPanel.KutuPayY"/> kadar içeride durur.
+        /// Tema.Uygula'dan sonra çağrılmalıdır (tema yazı kutusunun köşeli kenarlığını geri koyar).
+        /// Dönen değer, son satırdan sonraki boş satırın üst kenarıdır (elle eklenecek satırlar için); oraya
+        /// çerçeveli kutu konacaksa kutunun üstü buna <see cref="KartPanel.KutuPayY"/> eklenerek verilmelidir.
         /// </summary>
         public static int KartDoldur(KartPanel kart, int genislik, params Control[] ciftler)
         {
@@ -466,8 +475,19 @@ namespace SigortaPoliceYonetimi.Forms
                 }
                 else
                 {
-                    giris.SetBounds(girisX, y, girisGen, giris.Height);
+                    // Yuvarlak çerçeveyi kart çizer. Önce kaydedilir: kenarlık kalkınca tek satırlı yazı ve sayı
+                    // kutuları kısalır, boy ancak bundan sonra doğru okunur. Çerçeve eski giriş sütununu kaplar,
+                    // kutu çerçevenin içinde KutuPayX/KutuPayY kadar içeride durur.
+                    kart.KutuEkle(giris);
+                    giris.SetBounds(girisX + KartPanel.KutuPayX, y + KartPanel.KutuPayY,
+                        girisGen - 2 * KartPanel.KutuPayX, giris.Height);
+                        // Tek satırlı kutu, sabit yükseklikteki çerçevenin dikey ortasına
+                        if (giris.Height + 2 * KartPanel.KutuPayY < KartPanel.KutuYuksekligi)
+                            giris.Top = y + (KartPanel.KutuYuksekligi - giris.Height) / 2;
                 }
+
+                bool cerceveli = !(giris is Label);
+                int satirBoyu = cerceveli ? Math.Max(giris.Height + 2 * KartPanel.KutuPayY, KartPanel.KutuYuksekligi) : Math.Max(giris.Height, 20);
 
                 if (etiket != null)
                 {
@@ -476,14 +496,19 @@ namespace SigortaPoliceYonetimi.Forms
                     if (le != null) { le.AutoSize = false; le.AutoEllipsis = true; le.ForeColor = Tema.IkincilMetin; }
                     etiket.Anchor = AnchorStyles.Top | AnchorStyles.Left;
                     int eb = 18;
-                    int ey = giris.Height > 30 ? y + 4 : y + (giris.Height - eb) / 2;
+                    // Çok satırlı kutuda etiket ilk satır hizasında, tek satırlıda çerçeveye göre dikey ortada
+                    TextBox tb = giris as TextBox;
+                    bool cokSatir = (tb != null && tb.Multiline) || giris is ListBox;
+                    int ey = cokSatir ? y + KartPanel.KutuPayY - 1 : y + (satirBoyu - eb) / 2;
                     etiket.SetBounds(IcBosluk, ey, etiketGen, eb);
                 }
 
-                y += Math.Max(giris.Height, 20) + SatirAraligi;
+                y += satirBoyu + (cerceveli ? KutuAraligi : SatirAraligi);
             }
 
-            kart.Height = y - SatirAraligi + IcBosluk;
+            // Son satırın ardındaki aralık düşülür; çerçevenin alt payı satır boyunun içindedir.
+            int sonAralik = ciftler.Length >= 2 && !(ciftler[ciftler.Length - 1] is Label) ? KutuAraligi : SatirAraligi;
+            kart.Height = y - sonAralik + IcBosluk;
             return y;
         }
 
