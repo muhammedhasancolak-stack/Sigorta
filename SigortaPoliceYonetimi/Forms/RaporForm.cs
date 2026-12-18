@@ -140,7 +140,7 @@ namespace SigortaPoliceYonetimi.Forms
             else
             {
                 e.CellStyle.ForeColor = kalan <= 7 ? Tema.Hata : kalan <= 15 ? Tema.Uyari : Tema.Metin;
-                e.CellStyle.Font = new System.Drawing.Font("Segoe UI Semibold", 9F);
+                e.CellStyle.Font = Tema.KalinYazi;   // her hücrede yeni yazı tipi oluşturulmaz (PERFORMANS.md #3)
             }
         }
 
@@ -172,7 +172,7 @@ namespace SigortaPoliceYonetimi.Forms
             if (e.RowIndex < 0) return;
             DataGridViewRow satir = dgvHasarOrani.Rows[e.RowIndex];
             if (satir.Cells["Tür"].Value != null && satir.Cells["Tür"].Value.ToString() == "TOPLAM")
-                e.CellStyle.Font = new System.Drawing.Font("Segoe UI Semibold", 9F);
+                e.CellStyle.Font = Tema.KalinYazi;   // her hücrede yeni yazı tipi oluşturulmaz (PERFORMANS.md #3)
 
             if (dgvHasarOrani.Columns[e.ColumnIndex].Name == "Hasar Oranı (%)" && e.Value != null && e.Value != DBNull.Value)
             {

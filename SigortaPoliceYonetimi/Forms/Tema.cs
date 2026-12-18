@@ -411,40 +411,75 @@ namespace SigortaPoliceYonetimi.Forms
             return yol;
         }
 
-        /// <summary>DataGridView: lacivert başlık, alternatif satır rengi, rahat satır yüksekliği, renkli "Durum" sütunu.</summary>
+        /// <summary>
+        /// DataGridView (0.9): açık gri başlık, 44 px ferah satırlar, ince yatay çizgiler, açık yeşil seçili satır,
+        /// "Durum" sütununda hap şeklinde renkli rozet. Çift tamponlama açıktır (titreme ve kaydırma kasması olmaz).
+        /// </summary>
         public static void TabloBoya(DataGridView g)
         {
             g.BackgroundColor = Yuzey;
             g.BorderStyle = BorderStyle.None;
-            g.GridColor = Kenarlik;
+            g.GridColor = H("#EDF1EF");
             g.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
             g.EnableHeadersVisualStyles = false;
             g.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
-            g.ColumnHeadersDefaultCellStyle.BackColor = Koyu ? H("#1E2D47") : Ana;
-            g.ColumnHeadersDefaultCellStyle.ForeColor = Koyu ? Metin : Color.White;
-            g.ColumnHeadersDefaultCellStyle.SelectionBackColor = g.ColumnHeadersDefaultCellStyle.BackColor;
-            g.ColumnHeadersDefaultCellStyle.SelectionForeColor = g.ColumnHeadersDefaultCellStyle.ForeColor;
+            g.ColumnHeadersDefaultCellStyle.BackColor = SatirZemini;
+            g.ColumnHeadersDefaultCellStyle.ForeColor = IkincilMetin;
+            g.ColumnHeadersDefaultCellStyle.SelectionBackColor = SatirZemini;
+            g.ColumnHeadersDefaultCellStyle.SelectionForeColor = IkincilMetin;
             g.ColumnHeadersDefaultCellStyle.Font = KalinYazi;
-            g.ColumnHeadersDefaultCellStyle.Padding = new Padding(4, 0, 0, 0);
+            g.ColumnHeadersDefaultCellStyle.Padding = new Padding(8, 0, 4, 0);
             g.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            g.ColumnHeadersHeight = 34;
+            g.ColumnHeadersHeight = 40;
             g.DefaultCellStyle.BackColor = Yuzey;
             g.DefaultCellStyle.ForeColor = Metin;
             g.DefaultCellStyle.SelectionBackColor = AcikVurgu;
             g.DefaultCellStyle.SelectionForeColor = Metin;
-            g.DefaultCellStyle.Padding = new Padding(4, 0, 0, 0);
-            g.AlternatingRowsDefaultCellStyle.BackColor = SatirZemini;
+            g.DefaultCellStyle.Padding = new Padding(8, 0, 4, 0);
+            g.AlternatingRowsDefaultCellStyle.BackColor = Yuzey;
             g.AlternatingRowsDefaultCellStyle.ForeColor = Metin;
-            g.RowTemplate.Height = 30;
+            g.RowTemplate.Height = 44;
+            foreach (DataGridViewRow r in g.Rows) r.Height = 44;
             g.RowHeadersVisible = false;
+
+            // Titreme olmasın diye çift tamponlama (korumalı özellik; yansıma ile açılır)
+            typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                .SetValue(g, true, null);
 
             g.CellFormatting -= DurumHucresi;
             g.CellFormatting += DurumHucresi;
+            g.CellPainting -= DurumRozeti;
+            g.CellPainting += DurumRozeti;
+            g.DataBindingComplete -= DurumSutunuGenislet;
+            g.DataBindingComplete += DurumSutunuGenislet;
+        }
+
+        /// <summary>Rozet kırpılmasın: "Durum" sütunu en az 130 px.</summary>
+        private static void DurumSutunuGenislet(object sender, DataGridViewBindingCompleteEventArgs e)
+        {
+            foreach (DataGridViewColumn c in ((DataGridView)sender).Columns)
+                if (c.HeaderText == "Durum" && c.MinimumWidth < 130) { c.MinimumWidth = 130; if (c.Width < 130) c.Width = 130; }
+        }
+
+        /// <summary>Durum yazısına göre rozet renkleri (yazı, zemin); durum değilse false.</summary>
+        private static bool DurumRenkleri(string d, out Color yazi, out Color zemin)
+        {
+            switch (d)
+            {
+                case "Aktif": case "Onaylandi": case "Onaylandı":
+                    yazi = Basari; zemin = BasariZemini; return true;
+                case "Beklemede":
+                    yazi = Uyari; zemin = UyariZemini; return true;
+                case "Iptal": case "İptal": case "Reddedildi": case "SuresiDoldu": case "Süresi doldu":
+                    yazi = Hata; zemin = HataZemini; return true;
+                default:
+                    yazi = Metin; zemin = Yuzey; return false;
+            }
         }
 
         /// <summary>
-        /// "Durum" sütunundaki değerleri renkli etiket gibi gösterir:
-        /// Aktif / Onaylandı yeşil, Beklemede turuncu, İptal / Reddedildi / Süresi doldu kırmızı.
+        /// "Durum" sütununda kod değerlerini düzgün Türkçe yazar ("Iptal" → "İptal"). Hücrenin asıl değeri değişmez;
+        /// dışa aktarma (Excel/PDF) bu gösterilen yazıyı alır. Rengi <see cref="DurumRozeti"/> çizer.
         /// </summary>
         private static void DurumHucresi(object sender, DataGridViewCellFormattingEventArgs e)
         {
@@ -453,30 +488,31 @@ namespace SigortaPoliceYonetimi.Forms
             if (g.Columns[e.ColumnIndex].HeaderText != "Durum") return;
 
             string d = e.Value.ToString();
-            Color yazi, zemin;
-            switch (d)
-            {
-                case "Aktif": case "Onaylandi": case "Onaylandı":
-                    yazi = Basari; zemin = BasariZemini; break;
-                case "Beklemede":
-                    yazi = Uyari; zemin = UyariZemini; break;
-                case "Iptal": case "İptal": case "Reddedildi": case "SuresiDoldu":
-                    yazi = Hata; zemin = HataZemini; break;
-                default:
-                    return;
-            }
-
-            // Veritabanındaki kod değerleri ekranda düzgün Türkçe görünsün (hücrenin asıl değeri değişmez).
             if (d == "Iptal") { e.Value = "İptal"; e.FormattingApplied = true; }
             else if (d == "SuresiDoldu") { e.Value = "Süresi doldu"; e.FormattingApplied = true; }
             else if (d == "Onaylandi") { e.Value = "Onaylandı"; e.FormattingApplied = true; }
+        }
 
-            e.CellStyle.ForeColor = yazi;
-            e.CellStyle.BackColor = zemin;
-            e.CellStyle.SelectionForeColor = yazi;
-            e.CellStyle.SelectionBackColor = zemin;
-            e.CellStyle.Font = KalinYazi;
-            e.CellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        /// <summary>"Durum" hücresini hap şeklinde renkli rozet olarak çizer (Aktif yeşil, Beklemede turuncu, İptal kırmızı…).</summary>
+        private static void DurumRozeti(object sender, DataGridViewCellPaintingEventArgs e)
+        {
+            DataGridView g = (DataGridView)sender;
+            if (e.ColumnIndex < 0 || e.RowIndex < 0 || g.Columns[e.ColumnIndex].HeaderText != "Durum") return;
+            string yazi = e.FormattedValue == null ? "" : e.FormattedValue.ToString();
+            Color yaziRengi, zemin;
+            if (!DurumRenkleri(yazi, out yaziRengi, out zemin)) return;
+
+            e.PaintBackground(e.CellBounds, (e.State & DataGridViewElementStates.Selected) != 0);
+            Size boy = TextRenderer.MeasureText(e.Graphics, yazi, KalinYazi, Size.Empty, TextFormatFlags.NoPadding);
+            int yuk = boy.Height + 8, gen = boy.Width + 22;
+            Rectangle r = new Rectangle(e.CellBounds.X + 8, e.CellBounds.Y + (e.CellBounds.Height - yuk) / 2, gen, yuk);
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            using (GraphicsPath yol = YuvarlakYol(r, yuk / 2f))
+            using (SolidBrush b = new SolidBrush(zemin))
+                e.Graphics.FillPath(b, yol);
+            TextRenderer.DrawText(e.Graphics, yazi, KalinYazi, r, yaziRengi,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            e.Handled = true;
         }
 
         /// <summary>Sekmeleri tema renkleriyle çizer (standart sekmeler koyu modda beyaz kalıyordu).</summary>
