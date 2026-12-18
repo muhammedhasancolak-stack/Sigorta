@@ -190,8 +190,17 @@ namespace SigortaPoliceYonetimi.Data
                          WHERE Durum = N'Aktif' AND KalanGun >= 0)                                     AS ToplamPrim,
                        (SELECT COUNT(*) FROM vw_PoliceListesi
                          WHERE Durum = N'Aktif' AND KalanGun BETWEEN 0 AND 30)                         AS YaklasanPolice,
-                       (SELECT COUNT(*) FROM Musteriler)                                               AS Musteri");
+                       (SELECT COUNT(*) FROM Musteriler)                                               AS Musteri,
+                       (SELECT COUNT(*) FROM Policeler)                                                AS ToplamPolice,
+                       (SELECT COUNT(*) FROM Hasarlar WHERE Durum = N'Beklemede' AND BildirimKaynagi = N'Telefon') AS TelefonHasar");
             return t.Rows[0];
+        }
+
+        /// <summary>Özet ekranındaki halka grafik için sigorta türlerine göre poliçe sayısı (Tur, Adet).</summary>
+        public DataTable TurDagilimi()
+        {
+            return vt.ExecuteQuery(@"
+                SELECT Tur, COUNT(*) AS Adet FROM Policeler GROUP BY Tur ORDER BY COUNT(*) DESC, Tur");
         }
 
         /// <summary>Hasar oranı yüzdesi. Prim sıfırsa oran sıfırdır.</summary>
