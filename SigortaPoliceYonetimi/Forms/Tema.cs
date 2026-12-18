@@ -493,7 +493,11 @@ namespace SigortaPoliceYonetimi.Forms
             else if (d == "Onaylandi") { e.Value = "Onaylandı"; e.FormattingApplied = true; }
         }
 
-        /// <summary>"Durum" hücresini hap şeklinde renkli rozet olarak çizer (Aktif yeşil, Beklemede turuncu, İptal kırmızı…).</summary>
+        /// <summary>
+        /// "Durum" hücresini hap şeklinde renkli rozet olarak çizer (Aktif yeşil, Beklemede turuncu, İptal kırmızı…).
+        /// Tablo bütün hücreler için aynı Graphics nesnesini kullanır; bu yüzden yumuşatma ayarı çizimden sonra
+        /// eski hâline döndürülür (yoksa sonraki hücrelerin zemini yumuşatılıp dikey çizgi/çerçeve gibi görünüyordu).
+        /// </summary>
         private static void DurumRozeti(object sender, DataGridViewCellPaintingEventArgs e)
         {
             DataGridView g = (DataGridView)sender;
@@ -503,13 +507,22 @@ namespace SigortaPoliceYonetimi.Forms
             if (!DurumRenkleri(yazi, out yaziRengi, out zemin)) return;
 
             e.PaintBackground(e.CellBounds, (e.State & DataGridViewElementStates.Selected) != 0);
+            e.Paint(e.CellBounds, DataGridViewPaintParts.Border);   // alt yatay çizgi diğer hücrelerle aynı olsun
             Size boy = TextRenderer.MeasureText(e.Graphics, yazi, KalinYazi, Size.Empty, TextFormatFlags.NoPadding);
             int yuk = boy.Height + 8, gen = boy.Width + 22;
             Rectangle r = new Rectangle(e.CellBounds.X + 8, e.CellBounds.Y + (e.CellBounds.Height - yuk) / 2, gen, yuk);
-            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            using (GraphicsPath yol = YuvarlakYol(r, yuk / 2f))
-            using (SolidBrush b = new SolidBrush(zemin))
-                e.Graphics.FillPath(b, yol);
+            GraphicsState durum = e.Graphics.Save();
+            try
+            {
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                using (GraphicsPath yol = YuvarlakYol(r, yuk / 2f))
+                using (SolidBrush b = new SolidBrush(zemin))
+                    e.Graphics.FillPath(b, yol);
+            }
+            finally
+            {
+                e.Graphics.Restore(durum);
+            }
             TextRenderer.DrawText(e.Graphics, yazi, KalinYazi, r, yaziRengi,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
             e.Handled = true;

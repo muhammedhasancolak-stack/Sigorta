@@ -57,6 +57,11 @@ namespace SigortaPoliceYonetimi.Forms
             hizli.FlowDirection = FlowDirection.RightToLeft;
             hizli.WrapContents = false;
             hizli.AutoSize = true;
+            // GrowAndShrink şart: varsayılan GrowOnly, panelin 100 px'lik ilk yüksekliğini korur ve
+            // butonların altındaki boş (opak) alan sayı kartlarının üstünü kapatır.
+            hizli.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            hizli.Padding = Padding.Empty;
+            hizli.Margin = Padding.Empty;
             hizli.BackColor = Tema.SayfaZemini;
             bool acente = Oturum.Aktif == null || Oturum.Yetkili(KullaniciRolu.Acente);
             if (acente)
@@ -118,8 +123,13 @@ namespace SigortaPoliceYonetimi.Forms
             lblMerhaba.Location = new Point(kenar + sx, 22 + sy);
             lblTarih.Location = new Point(kenar + 2 + sx, 58 + sy);
             hizli.Location = new Point(kenar + genislik - hizli.Width + sx, 34 + sy);
+            // Dar pencerede/uzun isimde butonlar karşılama yazısına binerse butonları tarihin altına indir
+            if (hizli.Left < Math.Max(lblMerhaba.Right, lblTarih.Right) + aralik)
+                hizli.Location = new Point(kenar + genislik - hizli.Width + sx, lblTarih.Bottom + 10);
 
-            int y = 98;
+            // Kartlar, üst bölümün (karşılama + butonlar) gerçek altından başlar; Bottom değerleri kaydırmayı
+            // zaten içerdiği için sy çıkarılır. En az 98 px (maketteki yerleşim).
+            int y = Math.Max(98, Math.Max(hizli.Bottom, lblTarih.Bottom) - sy + aralik);
             int kartGen = (genislik - 3 * aralik) / 4;
             SayiKarti[] kartlar = { kartPolice, kartHasar, kartPrim, kartYaklasan };
             for (int i = 0; i < 4; i++)
