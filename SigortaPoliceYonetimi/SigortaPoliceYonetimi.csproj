@@ -122,6 +122,10 @@
     <Compile Include="Forms\TelefonBaglaForm.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Forms\Parcalar.cs" />
+    <Compile Include="Forms\HesapAyarlariPaneli.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
     <Compile Include="Forms\BelgePdf.cs" />
     <Compile Include="Forms\DisariAktarma.cs" />
     <Compile Include="Forms\Logo.cs" />

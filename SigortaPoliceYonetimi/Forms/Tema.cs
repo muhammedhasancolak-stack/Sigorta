@@ -115,7 +115,7 @@ namespace SigortaPoliceYonetimi.Forms
                 Telefon = '', Uyari = '', Engel = '', Kapat = '', GirisKapisi = '',
                 Eposta = '', Ev = '', Kisiler = '', Belge = '', Liste = '',
                 Araba = '', Kart = '', Rapor = '', Etiket = '', Gunes = '',
-                Ay = '', Bilgi = '', Takvim = '', DisariAktar = '\uE896';
+                Ay = '', Ayar = '\uE713', Zil = '\uEA8F', Kilit = '\uE72E', Yukari = '\uE70E', Asagi = '\uE70D', Bilgi = '', Takvim = '', DisariAktar = '\uE896';
         }
 
         /// <summary>Bir ikonu verilen renkte ve boyutta resme çevirir (butonlara ve menüye koymak için).</summary>
