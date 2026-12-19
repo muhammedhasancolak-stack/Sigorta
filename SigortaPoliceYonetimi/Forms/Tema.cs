@@ -456,8 +456,9 @@ namespace SigortaPoliceYonetimi.Forms
 
         /// <summary>
         /// Verilen sütunlarda hücreleri ve başlığı aynı tarafa hizalar (sayılar sağa, sayaçlar ortaya).
-        /// Sıralanabilir başlık sıralama oku için sağda yer ayırdığından sağa/ortaya hizalı başlık hücrelerden kayık
-        /// görünür; bu yüzden bu sütunlarda başlığa tıklayarak sıralama kapatılır (başlık ve hücre dolgusu aynı: 8, 4).
+        /// Sıralanabilir başlık, sıralama oku için yazının sağında yer ayırır; bu yüzden sağa/ortaya hizalı başlık
+        /// hücrelerden kayık görünürdü. Sıralama açık kalsın diye bu başlıklar <see cref="BaslikCiz"/> ile çizilir:
+        /// yazı hücrelerle aynı dolguyla hizalanır, ok yazının üstüne binmeyen ayrı bir köşeye konur.
         /// Sütunlar her DataSource bağlamasında yeniden oluştuğu için bağlamadan SONRA çağrılmalıdır.
         /// Listede olmayan sütun adı atlanır.
         /// </summary>
@@ -469,8 +470,75 @@ namespace SigortaPoliceYonetimi.Forms
                 DataGridViewColumn c = g.Columns[ad];
                 c.DefaultCellStyle.Alignment = hiza;
                 c.HeaderCell.Style.Alignment = hiza;
-                if (hiza != DataGridViewContentAlignment.MiddleLeft) c.SortMode = DataGridViewColumnSortMode.NotSortable;
             }
+            g.CellPainting -= BaslikCiz;
+            g.CellPainting += BaslikCiz;
+        }
+
+        /// <summary>
+        /// <see cref="SutunHizala"/> ile sağa ya da ortaya hizalanmış sütun başlığını çizer. Yazı, sıralanamaz başlıkla
+        /// aynı yere (dolgu + 2 px kenar payı) konur; böylece sıralama oku görünse de görünmese de hücrelerle aynı
+        /// çizgide biter/ortalanır. Ok: sağa hizalıda başlığın solunda, ortalıda sağ dolgu içinde (yazıya binmez).
+        /// Tablo bütün hücreler için aynı Graphics nesnesini kullandığından çizim durumu Save/Restore ile korunur.
+        /// </summary>
+        private static void BaslikCiz(object sender, DataGridViewCellPaintingEventArgs e)
+        {
+            if (e.RowIndex != -1 || e.ColumnIndex < 0) return;
+            DataGridView g = (DataGridView)sender;
+            DataGridViewColumn c = g.Columns[e.ColumnIndex];
+            DataGridViewContentAlignment hiza = c.HeaderCell.Style.Alignment;
+            bool sag = hiza == DataGridViewContentAlignment.MiddleRight;
+            bool orta = hiza == DataGridViewContentAlignment.MiddleCenter;
+            if (!sag && !orta) return;
+
+            const int kenarPayi = 2, okGen = 9, okYuk = 7, okBosluk = 4;
+            e.PaintBackground(e.CellBounds, false);
+            e.Paint(e.CellBounds, DataGridViewPaintParts.Border);
+
+            Rectangle h = e.CellBounds;
+            Padding d = e.CellStyle.Padding;
+            Rectangle yaziAlani = new Rectangle(h.X + d.Left + kenarPayi, h.Y + d.Top,
+                h.Width - d.Horizontal - 2 * kenarPayi, h.Height - d.Vertical);
+
+            SortOrder yon = c.HeaderCell.SortGlyphDirection;
+            Rectangle ok = Rectangle.Empty;
+            if (yon != SortOrder.None)
+            {
+                int okX = sag ? h.X + d.Left : h.Right - okGen - 2;
+                ok = new Rectangle(okX, h.Y + (h.Height - okYuk) / 2, okGen, okYuk);
+                if (sag)
+                {
+                    int yeniSol = ok.Right + okBosluk;
+                    yaziAlani.Width -= Math.Max(0, yeniSol - yaziAlani.X);
+                    yaziAlani.X = Math.Max(yaziAlani.X, yeniSol);
+                }
+            }
+
+            string yazi = e.FormattedValue == null ? "" : e.FormattedValue.ToString();
+            TextFormatFlags bicim = TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix
+                                    | TextFormatFlags.EndEllipsis | TextFormatFlags.PreserveGraphicsClipping
+                                    | (sag ? TextFormatFlags.Right : TextFormatFlags.HorizontalCenter);
+            if (yaziAlani.Width > 0)
+                TextRenderer.DrawText(e.Graphics, yazi, e.CellStyle.Font, yaziAlani, e.CellStyle.ForeColor, bicim);
+
+            if (yon != SortOrder.None)
+            {
+                Point[] uclar = yon == SortOrder.Ascending
+                    ? new[] { new Point(ok.Left, ok.Bottom), new Point(ok.Right, ok.Bottom), new Point(ok.Left + okGen / 2, ok.Top) }
+                    : new[] { new Point(ok.Left, ok.Top), new Point(ok.Right, ok.Top), new Point(ok.Left + okGen / 2, ok.Bottom) };
+                GraphicsState durum = e.Graphics.Save();
+                try
+                {
+                    e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                    using (SolidBrush b = new SolidBrush(e.CellStyle.ForeColor))
+                        e.Graphics.FillPolygon(b, uclar);
+                }
+                finally
+                {
+                    e.Graphics.Restore(durum);
+                }
+            }
+            e.Handled = true;
         }
 
         /// <summary>Rozet kırpılmasın: "Durum" sütunu en az 130 px.</summary>

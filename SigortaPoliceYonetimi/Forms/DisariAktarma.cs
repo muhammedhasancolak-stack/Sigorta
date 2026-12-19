@@ -57,6 +57,8 @@ namespace SigortaPoliceYonetimi.Forms
                 Name = "btnDisariAktar",
                 Text = "Dışa aktar",
                 Size = new Size(124, sagdaki != null ? sagdaki.Height : 28),
+                // Komşu butonla aynı çizgide (önceden Top verilmediği için 0'da kalıp ~8 px yukarıda duruyordu)
+                Top = sagdaki != null ? sagdaki.Top : Math.Max(0, (panel.ClientSize.Height - 28) / 2),
                 Anchor = AnchorStyles.Top | AnchorStyles.Right
             };
 
@@ -74,6 +76,7 @@ namespace SigortaPoliceYonetimi.Forms
         /// <summary>
         /// Paneldeki sağa yaslı (Anchor = Right) butonları sağdan sola, aralarında 8 px boşlukla dizer.
         /// <paramref name="enSagdaki"/> her zaman en sağda durur; diğerleri tasarımcıdaki sıralarını korur.
+        /// <paramref name="enSagdaki"/> komşusuyla aynı Top ve yükseklikte tutulur.
         /// Gizlenen buton yer kaplamaz. Panel her yerleşimde (boyut değişimi, buton gizlenmesi/gösterilmesi,
         /// panelin görünür olması) yeniden dizildiği için konum, gösterimden önce hesaplanan genişliğe takılı kalmaz.
         /// </summary>
@@ -100,6 +103,14 @@ namespace SigortaPoliceYonetimi.Forms
 
                     var sira = new List<Button> { enSagdaki };
                     sira.AddRange(butonlar.OrderByDescending(b => ilkKonum[b]));
+
+                    // En sağdaki, en yakın komşusuyla (gizli olsa da tasarımcı konumu geçerli) aynı Top ve yükseklikte
+                    if (sira.Count > 1)
+                    {
+                        Button komsu = sira[1];
+                        if (enSagdaki.Top != komsu.Top || enSagdaki.Height != komsu.Height)
+                            enSagdaki.SetBounds(enSagdaki.Left, komsu.Top, enSagdaki.Width, komsu.Height);
+                    }
 
                     int sag = panel.ClientSize.Width - sagBosluk;
                     foreach (Button b in sira)

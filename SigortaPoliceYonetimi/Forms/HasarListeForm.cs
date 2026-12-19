@@ -42,6 +42,42 @@ namespace SigortaPoliceYonetimi.Forms
             x = Yerles(lblAra, x, orta, false) + bosluk;
             Yerles(txtAra, x, orta, true);
             pnlUst.Height = orta + yarim + kenar;
+
+            // Dar alanda önce arama kutusu daralır (asgariye kadar); AnaForm.GerekliGenislik bu asgariyi hesaba katar.
+            aramaEnGenis = txtAra.Width;
+            txtAra.MinimumSize = new System.Drawing.Size(AramaEnDar, 0);
+            // Üstteki butonlar sağdan sola dizilir; rolüne göre gizlenen buton (Hasar Bildir) boşluk bırakmaz.
+            DisariAktarma.SagaYasliDiz(pnlUst, btnIncele, pnlUst.ClientSize.Width - btnIncele.Right);
+            pnlUst.Layout += (s, e) => AramaKutusunuBoyutla();
+        }
+
+        private const int AramaEnDar = 140, AramaButonBoslugu = 16;
+        private int aramaEnGenis;
+        private bool aramaBoyutlaniyor;
+
+        /// <summary>
+        /// Arama kutusunu, sağdaki görünür butonlara en az <see cref="AramaButonBoslugu"/> px kalacak şekilde
+        /// <see cref="AramaEnDar"/> ile tasarımcıdaki genişlik arasında boyutlar.
+        /// Panelin Layout olayında, <see cref="DisariAktarma.SagaYasliDiz"/> butonları dizdikten sonra çalışır.
+        /// </summary>
+        private void AramaKutusunuBoyutla()
+        {
+            if (aramaBoyutlaniyor || aramaEnGenis == 0) return;
+            aramaBoyutlaniyor = true;
+            try
+            {
+                int enSol = int.MaxValue;
+                foreach (Control c in pnlUst.Controls)
+                {
+                    if (!(c is Button) || !c.Visible || (c.Anchor & AnchorStyles.Right) == 0) continue;
+                    enSol = Math.Min(enSol, c.Left);
+                }
+                if (enSol == int.MaxValue) return;
+                int gen = enSol - AramaButonBoslugu - KutuCercevesi.PayX - txtAra.Left;
+                gen = Math.Max(AramaEnDar, Math.Min(aramaEnGenis, gen));
+                if (txtAra.Width != gen) txtAra.Width = gen;
+            }
+            finally { aramaBoyutlaniyor = false; }
         }
 
         /// <summary>
@@ -74,8 +110,8 @@ namespace SigortaPoliceYonetimi.Forms
                 dgvHasarlar.Columns["HasarId"].Visible = false;
                 dgvHasarlar.Columns["Talep"].DefaultCellStyle.Format = "N2";
                 dgvHasarlar.Columns["Onaylanan"].DefaultCellStyle.Format = "N2";
-                dgvHasarlar.Columns["Talep"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
-                dgvHasarlar.Columns["Onaylanan"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+                // Para sütunları başlıklarıyla birlikte sağa;
+                Tema.SutunHizala(dgvHasarlar, DataGridViewContentAlignment.MiddleRight, "Talep", "Onaylanan");
                 // Fotoğraf sayısı (1, 2, 3) başlığıyla birlikte ortalı; bağlamadan sonra (sütunlar yeni oluştu).
                 Tema.SutunHizala(dgvHasarlar, DataGridViewContentAlignment.MiddleCenter, "Fotoğraf");
                 dgvHasarlar.Columns["Açıklama"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;

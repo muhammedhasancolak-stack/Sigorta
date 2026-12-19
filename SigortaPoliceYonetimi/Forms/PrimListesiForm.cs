@@ -118,6 +118,8 @@ namespace SigortaPoliceYonetimi.Forms
             dgvPrimler.DataSource = tablo;
             dgvPrimler.Columns["Hesaplanan Prim"].DefaultCellStyle.Format = "N2";
             dgvPrimler.Columns["Kayıtlı Prim"].DefaultCellStyle.Format = "N2";
+            // Tutarlar başlıklarıyla birlikte sağa (bağlamadan sonra; sütunlar yeni oluştu).
+            Tema.SutunHizala(dgvPrimler, DataGridViewContentAlignment.MiddleRight, "Hesaplanan Prim", "Kayıtlı Prim");
 
             List<string> parcalar = new List<string>();
             foreach (KeyValuePair<string, Prim> t in turToplamlari)

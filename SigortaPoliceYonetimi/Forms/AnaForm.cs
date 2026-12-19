@@ -255,13 +255,9 @@ namespace SigortaPoliceYonetimi.Forms
                 f.TopLevel = false;
                 f.FormBorderStyle = FormBorderStyle.None;
                 f.Dock = DockStyle.None;
+                // Gizlenen Kapat yer kaplamaz: alt çubuk DisariAktarma.SagaYasliDiz ile yeniden dizilir.
                 foreach (Control kapat in f.Controls.Find("btnKapat", true))
-                {
                     kapat.Visible = false;
-                    // "Dışa aktar" hemen solundaysa, boş kalan Kapat yerine kayar
-                    foreach (Control aktar in kapat.Parent.Controls.Find("btnDisariAktar", false))
-                        if (aktar.Right + 8 == kapat.Left) aktar.Left = kapat.Right - aktar.Width;
-                }
                 f.FormClosed += (o, e) =>
                 {
                     if (!sayfaDegisiyor && !IsDisposed) BeginInvoke(new Action(() => SayfaAc("Özet")));
@@ -270,7 +266,8 @@ namespace SigortaPoliceYonetimi.Forms
             pnlSayfa.Controls.Add(yeni);
             yeni.Show();
             gomuluForm = f;
-            gerekliGenislik = f == null ? 0 : GerekliGenislik(f);
+            // Formun kendi en küçük genişliği de sayılır: alan ondan darsa form kırpılmaz, kaydırma çubuğu çıkar.
+            gerekliGenislik = f == null ? 0 : Math.Max(GerekliGenislik(f), f.MinimumSize.Width);
             pnlSayfa.AutoScroll = f != null;
             SayfayiBoyutla();
             pnlSayfa.ResumeLayout();
@@ -328,7 +325,11 @@ namespace SigortaPoliceYonetimi.Forms
                 {
                     if (d == c || !d.Visible || d.Dock != DockStyle.None || (d.Anchor & AnchorStyles.Right) != 0) continue;
                     if (d.Top < c.Bottom && d.Bottom > c.Top)
-                        solSinir = Math.Max(solSinir, d.Right + (KutuCercevesi.Kayitli(d) ? KutuCercevesi.PayX : 0));   // yuvarlak çerçeve kutudan taşar
+                    {
+                        // Daralabilen kutu (MinimumSize verilmiş, ör. Hasarlar'daki arama) en dar hâliyle sayılır
+                        int sagKenar = d.MinimumSize.Width > 0 && d.MinimumSize.Width < d.Width ? d.Left + d.MinimumSize.Width : d.Right;
+                        solSinir = Math.Max(solSinir, sagKenar + (KutuCercevesi.Kayitli(d) ? KutuCercevesi.PayX : 0));   // yuvarlak çerçeve kutudan taşar
+                    }
                 }
                 gerekli = Math.Max(gerekli, solSinir + 10 + (kapGenislik - c.Left));
             }
