@@ -78,6 +78,31 @@ namespace SigortaPoliceYonetimi.Forms
         public static Color MenuIkincilMetin { get { return Sec("#CFE5DC", "#8796B0"); } }
         public static Color MenuCizgi { get { return H("#1FA37A"); } }
 
+        // Sol alttaki hesap kartı ve üstünde açılan hesap menüsü (Öneri A)
+        /// <summary>Hesap kartının zemini (menü kapalıyken).</summary>
+        public static Color HesapKartZemini { get { return Sec("#0B4F3C", "#111A2B"); } }
+        /// <summary>Hesap kartının zemini: fare üzerindeyken ya da menü açıkken.</summary>
+        public static Color HesapKartAcik { get { return Sec("#125A45", "#1B2A45"); } }
+        public static Color HesapKartCerceve { get { return Sec("#1D6852", "#22314D"); } }
+        /// <summary>Menü açıkken kartın çerçevesi (canlı yeşil / mavi).</summary>
+        public static Color HesapKartAcikCerceve { get { return Sec("#1FA37A", "#3B7DD8"); } }
+        /// <summary>Kartta rol yazısı ("Yönetici").</summary>
+        public static Color HesapRolMetin { get { return Sec("#9FCBB9", "#8796B0"); } }
+        public static Color HesapRolMetinAcik { get { return Sec("#BFE0D2", "#A9B6CC"); } }
+        public static Color HesapAvatarZemini { get { return Sec("#DDF0E8", "#22385C"); } }
+        public static Color HesapAvatarMetin { get { return Sec("#0B5D46", "#E6ECF5"); } }
+        /// <summary>Hesap menüsü paneli: beyaz zemin, ince yeşilimsi çerçeve.</summary>
+        public static Color HesapMenuZemini { get { return Sec("#FFFFFF", "#172033"); } }
+        public static Color HesapMenuKenar { get { return Sec("#CFE5DC", "#2B3850"); } }
+        public static Color HesapMenuAyirici { get { return Sec("#E3E8E6", "#2B3850"); } }
+        /// <summary>Menü satırının üzerine gelince (belirgin olsun diye satır zemininden bir ton koyu).</summary>
+        public static Color HesapMenuUzerinde { get { return Sec("#EAF1EE", "#22385C"); } }
+        /// <summary>"Oturumu kapat" satırının üzerine gelince.</summary>
+        public static Color HesapMenuTehlikeUzerinde { get { return Sec("#FCEEEC", "#3D1C1F"); } }
+        /// <summary>"Hesap ayarları" ikon kutusu ve ikonu.</summary>
+        public static Color HesapMenuIkonZemini { get { return Sec("#E8F5EF", "#22385C"); } }
+        public static Color HesapMenuIkon { get { return Sec("#0E7C5A", "#8AB4F0"); } }
+
         /// <summary>Tehlikeli butonlar (Sil, Reddet, İptal): dolu kırmızı zemin.</summary>
         public static Color Tehlike { get { return H("#C4321F"); } }
         public static Color TehlikeUzerinde { get { return H("#A82A1A"); } }
@@ -476,8 +501,8 @@ namespace SigortaPoliceYonetimi.Forms
         }
 
         /// <summary>
-        /// <see cref="SutunHizala"/> ile sağa ya da ortaya hizalanmış sütun başlığını çizer. Yazı, sıralanamaz başlıkla
-        /// aynı yere (dolgu + 2 px kenar payı) konur; böylece sıralama oku görünse de görünmese de hücrelerle aynı
+        /// <see cref="SutunHizala"/> ile sağa ya da ortaya hizalanmış sütun başlığını çizer. Yazı, WinForms'un çizdiği
+        /// başlıkla aynı yere (dolgu + aynı kenar payları, aynı dikey ortalama) konur; böylece sıralama oku görünse de görünmese de hücrelerle aynı
         /// çizgide biter/ortalanır. Ok: sağa hizalıda başlığın solunda, ortalıda sağ dolgu içinde (yazıya binmez).
         /// Tablo bütün hücreler için aynı Graphics nesnesini kullandığından çizim durumu Save/Restore ile korunur.
         /// </summary>
@@ -491,14 +516,16 @@ namespace SigortaPoliceYonetimi.Forms
             bool orta = hiza == DataGridViewContentAlignment.MiddleCenter;
             if (!sag && !orta) return;
 
-            const int kenarPayi = 2, okGen = 9, okYuk = 7, okBosluk = 4;
+            // Yatayda dolgu + 2 px kenar payı (hücrelerle aynı çizgi). Dikeyde WinForms başlık yazısına üstte ve altta
+            // 1 px pay bırakır (DrawToBitmap ile piksel karşılaştırılarak doğrulandı); aynısı yapılınca yazı diğer başlıklarla aynı hizada.
+            const int solPay = 2, sagPay = 2, dikeyPay = 1, okGen = 9, okYuk = 7, okBosluk = 4;
             e.PaintBackground(e.CellBounds, false);
             e.Paint(e.CellBounds, DataGridViewPaintParts.Border);
 
             Rectangle h = e.CellBounds;
             Padding d = e.CellStyle.Padding;
-            Rectangle yaziAlani = new Rectangle(h.X + d.Left + kenarPayi, h.Y + d.Top,
-                h.Width - d.Horizontal - 2 * kenarPayi, h.Height - d.Vertical);
+            Rectangle yaziAlani = new Rectangle(h.X + d.Left + solPay, h.Y + d.Top + dikeyPay,
+                h.Width - d.Horizontal - solPay - sagPay, h.Height - d.Vertical - 2 * dikeyPay);
 
             SortOrder yon = c.HeaderCell.SortGlyphDirection;
             Rectangle ok = Rectangle.Empty;
@@ -515,8 +542,12 @@ namespace SigortaPoliceYonetimi.Forms
             }
 
             string yazi = e.FormattedValue == null ? "" : e.FormattedValue.ToString();
-            TextFormatFlags bicim = TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix
-                                    | TextFormatFlags.EndEllipsis | TextFormatFlags.PreserveGraphicsClipping
+            // Biçim de WinForms'unkiyle aynı: kaydırma açıksa (başlıklarda varsayılan) WordBreak, kapalıysa tek satır + "…".
+            // SingleLine'da Windows dikey ortalamayı farklı yuvarladığı için yazı 1-2 px yukarıda kalıyordu.
+            TextFormatFlags bicim = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.PreserveGraphicsClipping
+                                    | (e.CellStyle.WrapMode == DataGridViewTriState.False
+                                        ? TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis
+                                        : TextFormatFlags.WordBreak)
                                     | (sag ? TextFormatFlags.Right : TextFormatFlags.HorizontalCenter);
             if (yaziAlani.Width > 0)
                 TextRenderer.DrawText(e.Graphics, yazi, e.CellStyle.Font, yaziAlani, e.CellStyle.ForeColor, bicim);

@@ -35,7 +35,7 @@ namespace SigortaPoliceYonetimi.Forms
         /// <summary>Sol menüdeki bir ekran.</summary>
         private class Sayfa
         {
-            public string Anahtar, Baslik;
+            public string Grup, Anahtar, Baslik;   // Grup: sol menüdeki bölüm başlığı (Genel / Kayıtlar / Finans)
             public char Ikon;
             public bool Gorunur;
             public bool MenudeGoster = true;   // false: sol menüde yok (ör. Hesap ayarları, hesap kartından açılır)
@@ -135,43 +135,71 @@ namespace SigortaPoliceYonetimi.Forms
             bool yonetici = Oturum.Yetkili();   // yalnızca yönetici için true
             // Poliçe listesi, prim listesi ve hasarlar tüm rollere açık (hasar uzmanı inceleme yapar).
 
-            Ekle("Özet", "Özet", Tema.Ikon.Ev, true, () =>
+            Ekle(GrupGenel, "Özet", "Özet", Tema.Ikon.Ev, true, () =>
             {
                 OzetPaneli p = new OzetPaneli();
                 p.SayfaIstendi += SayfaAc;
                 return p;
             });
-            Ekle("Müşteriler", "Müşteriler", Tema.Ikon.Kisiler, acente, () => new MusteriListeForm());
-            Ekle("Poliçeler", "Poliçeler", Tema.Ikon.Belge, true, () => new PoliceListeForm());
-            Ekle("Prim listesi", "Prim listesi", Tema.Ikon.Liste, true, () => new PrimListesiForm());
-            Ekle("Hasarlar", "Hasarlar", Tema.Ikon.Araba, true, () => new HasarListeForm());
-            Ekle("Ödemeler", "Ödemeler", Tema.Ikon.Kart, acente, null).Tikla = () =>
+            Ekle(GrupKayitlar, "Müşteriler", "Müşteriler", Tema.Ikon.Kisiler, acente, () => new MusteriListeForm());
+            Ekle(GrupKayitlar, "Poliçeler", "Poliçeler", Tema.Ikon.Belge, true, () => new PoliceListeForm());
+            Ekle(GrupKayitlar, "Prim listesi", "Prim listesi", Tema.Ikon.Liste, true, () => new PrimListesiForm());
+            Ekle(GrupKayitlar, "Hasarlar", "Hasarlar", Tema.Ikon.Araba, true, () => new HasarListeForm());
+            Ekle(GrupFinans, "Ödemeler", "Ödemeler", Tema.Ikon.Kart, acente, null).Tikla = () =>
                 MessageBox.Show("Ödemeler ekranı sonraki sürümde eklenecek.", "Geliştirme aşamasında",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
-            Ekle("Raporlar", "Raporlar", Tema.Ikon.Rapor, yonetici, () => new RaporForm());
-            Ekle("Tarifeler", "Prim tarifeleri", Tema.Ikon.Etiket, yonetici, () => new TarifeForm());
-            Ekle("Hesap ayarları", "Hesap ayarları", Tema.Ikon.Ayar, true, () => new HesapAyarlariPaneli()).MenudeGoster = false;
+            Ekle(GrupFinans, "Raporlar", "Raporlar", Tema.Ikon.Rapor, yonetici, () => new RaporForm());
+            Ekle(GrupFinans, "Tarifeler", "Prim tarifeleri", Tema.Ikon.Etiket, yonetici, () => new TarifeForm());
+            Ekle(GrupGenel, "Hesap ayarları", "Hesap ayarları", Tema.Ikon.Ayar, true, () => new HesapAyarlariPaneli()).MenudeGoster = false;
         }
 
-        private Sayfa Ekle(string anahtar, string baslik, char ikon, bool gorunur, Func<Control> olustur)
+        private Sayfa Ekle(string grup, string anahtar, string baslik, char ikon, bool gorunur, Func<Control> olustur)
         {
-            Sayfa s = new Sayfa { Anahtar = anahtar, Baslik = baslik, Ikon = ikon, Gorunur = gorunur, Olustur = olustur };
+            Sayfa s = new Sayfa { Grup = grup, Anahtar = anahtar, Baslik = baslik, Ikon = ikon, Gorunur = gorunur, Olustur = olustur };
             sayfalar.Add(s);
             return s;
         }
 
-        // ---------------- Sol menü ----------------
+        // ---------------- Sol menü (Öneri A: beyaz aktif hap + ikon kutuları + grup başlıkları) ----------------
+
+        private const string GrupGenel = "Genel", GrupKayitlar = "Kayıtlar", GrupFinans = "Finans";
+
+        /// <summary>Sol menü renkleri: açık modda yeşil, koyu modda lacivert tonlar (Tema.Koyu'ya göre).</summary>
+        private static class MenuRenk
+        {
+            private static Color Sec(string acik, string koyu) { return ColorTranslator.FromHtml(Tema.Koyu ? koyu : acik); }
+
+            public static Color Yazi { get { return Sec("#F1F8F5", "#E3E9F4"); } }
+            public static Color IkonKutusu { get { return Sec("#125A45", "#151F33"); } }
+            public static Color Ikon { get { return Sec("#E3F2EC", "#C3CFE3"); } }
+            public static Color UzerindeZemin { get { return Sec("#125A45", "#151F33"); } }
+            public static Color UzerindeCerceve { get { return Sec("#2A7A61", "#2A3B5C"); } }
+            public static Color UzerindeIkonKutusu { get { return Sec("#17664F", "#1B2A45"); } }
+            public static Color AktifZemin { get { return Sec("#FFFFFF", "#E8EEF8"); } }
+            public static Color AktifYazi { get { return Sec("#0B4F3C", "#0B1220"); } }
+            public static Color AktifIkonKutusu { get { return Sec("#0E7C5A", "#3B5F9E"); } }
+            public static Color AktifIkon { get { return Color.White; } }
+            public static Color GrupYazi { get { return Sec("#A9D3C2", "#8796B0"); } }
+            public static Color GrupCizgi { get { return Sec("#2A7A61", "#1E2B44"); } }
+            public static Color LogoCizgi { get { return Sec("#1D6852", "#1E2B44"); } }
+            public static Color LogoAltYazi { get { return Sec("#9FCBB9", "#8796B0"); } }
+            public static Color Rozet { get { return ColorTranslator.FromHtml("#E2A93B"); } }
+            public static Color RozetYazi { get { return ColorTranslator.FromHtml("#3A2600"); } }
+            public static Color AktifRozet { get { return ColorTranslator.FromHtml("#9A6A12"); } }   // beyaz hapta koyu sarı
+            public static Color AktifRozetYazi { get { return Color.White; } }
+        }
 
         private void MenuyuOlustur()
         {
             pnlMenu.Controls.Clear();
-            pnlMenu.Width = 240;
+            pnlMenu.Width = 240;   // Hasarlar sayfası 1366 genişlikte ancak bu genişlikle sığıyor
+            DoubleBufferedYap(pnlMenu);
 
             // Üst: logo ve uygulama adı, altında ince çizgi
             Panel logo = new Panel { Dock = DockStyle.Top, Height = 86, BackColor = Tema.MenuZemini };
             logo.Paint += (o, e) =>
             {
-                using (Pen p = new Pen(ColorTranslator.FromHtml("#1D6852"))) e.Graphics.DrawLine(p, 16, logo.Height - 1, logo.Width - 16, logo.Height - 1);
+                using (Pen p = new Pen(MenuRenk.LogoCizgi)) e.Graphics.DrawLine(p, 18, logo.Height - 1, logo.Width - 18, logo.Height - 1);
             };
             PictureBox resim = new PictureBox { Image = Logo.Ciz(38), Size = new Size(38, 38), Location = new Point(20, 22), BackColor = Color.Transparent };
             Label ad = new Label
@@ -182,34 +210,60 @@ namespace SigortaPoliceYonetimi.Forms
             Label alt = new Label
             {
                 Text = "Poliçe yönetimi", AutoSize = true, Location = new Point(68, 46),
-                ForeColor = ColorTranslator.FromHtml("#9FCBB9"), BackColor = Color.Transparent
+                ForeColor = MenuRenk.LogoAltYazi, BackColor = Color.Transparent
             };
             logo.Controls.AddRange(new Control[] { resim, ad, alt });
 
-            // Orta: ekranlar (Dock=Top öğeler ters sırada eklenir)
-            Panel orta = new Panel { Dock = DockStyle.Fill, BackColor = Tema.MenuZemini, Padding = new Padding(0, 10, 0, 0) };
+            // Orta: grup başlığı + o gruptaki ekranlar. Görünürlük rol listesinden (Sayfa.Gorunur) hesaplanır;
+            // Control.Visible form gösterilmeden önce false döndüğü için ona bakılmaz.
+            // İçinde görünen ekran kalmayan grubun başlığı ve çizgisi hiç eklenmez (ör. hasar uzmanında Finans).
+            Panel orta = new Panel { Dock = DockStyle.Fill, BackColor = Tema.MenuZemini };
+            DoubleBufferedYap(orta);
+            List<Control> sirali = new List<Control>();   // yukarıdan aşağıya
             string bekleyenHasar = BekleyenHasarSayisi();
-            foreach (Sayfa s in sayfalar.Where(x => x.Gorunur && x.MenudeGoster).Reverse())
+            bool ilkGrup = true;
+            foreach (string grup in new[] { GrupGenel, GrupKayitlar, GrupFinans })
             {
-                Sayfa sayfa = s;
-                s.Oge = new MenuOgesi(s.Ikon, s.Anahtar, 42) { Rozet = s.Anahtar == "Hasarlar" ? bekleyenHasar : null };
-                s.Oge.Click += (o, e) => SayfaAc(sayfa.Anahtar);
-                orta.Controls.Add(s.Oge);
+                List<Sayfa> gruptakiler = sayfalar.Where(x => x.Grup == grup && x.Gorunur && x.MenudeGoster).ToList();
+                if (gruptakiler.Count == 0) continue;
+                sirali.Add(new GrupBasligi(grup, ilkGrup));
+                ilkGrup = false;
+                foreach (Sayfa s in gruptakiler)
+                {
+                    Sayfa sayfa = s;
+                    s.Oge = new MenuOgesi(s.Ikon, s.Anahtar) { Rozet = s.Anahtar == "Hasarlar" ? bekleyenHasar : null };
+                    s.Oge.Click += (o, e) => SayfaAc(sayfa.Anahtar);
+                    sirali.Add(s.Oge);
+                }
             }
+            sirali.Reverse();   // Dock=Top öğeler ters sırada eklenir
+            orta.Controls.AddRange(sirali.ToArray());
 
-            // Alt: hesap kartı; tıklanınca içinde Hesap ayarları ve Oturumu kapat açılır
+            // Alt: hesap kartı (Forms/HesapKarti.cs); tıklanınca üstünde Hesap ayarları ve Oturumu kapat açılır
             HesapKarti hesap = new HesapKarti(Oturum.Aktif == null ? "" : Oturum.Aktif.AdSoyad,
                                               Oturum.Aktif == null ? "" : Oturum.Aktif.RolAdi);
             hesap.HesapAyarlari += () => SayfaAc("Hesap ayarları");
             hesap.OturumuKapat += () => { OturumKapatildi = true; Close(); };
-            Panel altKisim = new Panel { Dock = DockStyle.Bottom, Height = hesap.Height + 28, BackColor = Tema.MenuZemini, Padding = new Padding(14, 14, 14, 14) };
+            const int altUst = 8, altAlt = 14;
+            Panel altKisim = new Panel
+            {
+                Dock = DockStyle.Bottom, Height = hesap.KartYuksekligi + altUst + altAlt,
+                BackColor = Tema.MenuZemini, Padding = new Padding(12, altUst, 12, altAlt)
+            };
             hesap.Dock = DockStyle.Fill;
-            hesap.YukseklikDegisti += () => altKisim.Height = hesap.KartYuksekligi + 28;
+            hesap.YukseklikDegisti += () => altKisim.Height = hesap.KartYuksekligi + altUst + altAlt;
             altKisim.Controls.Add(hesap);
 
             pnlMenu.Controls.Add(orta);
             pnlMenu.Controls.Add(altKisim);
             pnlMenu.Controls.Add(logo);
+        }
+
+        /// <summary>Panelin çift tamponlu çizimini açar (DoubleBuffered korumalı olduğu için yansıma ile).</summary>
+        private static void DoubleBufferedYap(Control c)
+        {
+            typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .SetValue(c, true, null);
         }
 
         /// <summary>Sol menüde Hasarlar'ın yanında görünen bekleyen hasar sayısı (yoksa boş).</summary>
@@ -348,25 +402,74 @@ namespace SigortaPoliceYonetimi.Forms
             base.OnFormClosing(e);
         }
 
-        /// <summary>Sol menüdeki tek satır: ikon + yazı; seçiliyse yuvarlak köşeli koyu yeşil zemin, isteğe bağlı sayı rozeti.</summary>
+        /// <summary>
+        /// Sol menüdeki grup başlığı (Genel / Kayıtlar / Finans): küçük kalın yazı ve sağına uzanan ince çizgi.
+        /// İlk grubun üst boşluğu biraz daha azdır (logo çizgisine yakın dursun).
+        /// </summary>
+        private class GrupBasligi : Control
+        {
+            private readonly Font yaziFont = new Font("Segoe UI Semibold", 9F);   // 12 px
+
+            public GrupBasligi(string baslik, bool ilk)
+            {
+                Text = baslik;
+                Height = ilk ? 30 : 32;   // üst boşluk (10/12) + yazı (16) + alt boşluk (4)
+                Dock = DockStyle.Top;
+                TabStop = false;
+                SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                         ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+            }
+
+            protected override void Dispose(bool disposing)
+            {
+                if (disposing) yaziFont.Dispose();
+                base.Dispose(disposing);
+            }
+
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                Graphics g = e.Graphics;
+                g.Clear(Tema.MenuZemini);
+                const int sol = 20, sag = 20, yaziYuksekligi = 16;
+                int ust = Height - 4 - yaziYuksekligi;
+                Size olcu = TextRenderer.MeasureText(g, Text, yaziFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+                TextRenderer.DrawText(g, Text, yaziFont, new Rectangle(sol, ust, Width - sol - sag, yaziYuksekligi), MenuRenk.GrupYazi,
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+                int cizgiBasi = sol + olcu.Width + 8, cizgiY = ust + yaziYuksekligi / 2;
+                if (cizgiBasi < Width - sag)
+                    using (Pen p = new Pen(MenuRenk.GrupCizgi))
+                        g.DrawLine(p, cizgiBasi, cizgiY, Width - sag, cizgiY);
+            }
+        }
+
+        /// <summary>
+        /// Sol menüdeki tek satır: 30 px yuvarlak kutuda ikon + 15 px yazı, isteğe bağlı sayı rozeti.
+        /// Seçiliyse beyaz hap (koyu yeşil kalın yazı, koyu ikon kutusu ve rozet); üzerindeyse koyu yeşil zemin + ince çerçeve.
+        /// </summary>
         private class MenuOgesi : Control
         {
+            private const int SatirYuksekligi = 48;           // 44 px hap + üstte/altta 2 px boşluk
+            private const int HapSol = 12, HapUst = 2, HapYuksekligi = 44;
+            private const int KutuBoyu = 30, KutuSol = HapSol + 7, IkonBoyu = 18;
+
             private readonly char ikon;
-            private readonly Font kalin;
+            private readonly Font normal = new Font("Segoe UI", 11.25F);            // 15 px
+            private readonly Font kalin = new Font("Segoe UI", 11.25F, FontStyle.Bold);
+            private readonly Font rozetFont = new Font("Segoe UI", 9.75F, FontStyle.Bold);   // 13 px
             private bool secili, uzerinde;
 
-            /// <summary>Sağda sarı rozette gösterilecek sayı (ör. bekleyen hasar); null ise rozet yok.</summary>
+            /// <summary>Sağda rozette gösterilecek sayı (ör. bekleyen hasar); null ise rozet yok.</summary>
             public string Rozet { get; set; }
 
-            public MenuOgesi(char ikon, string yazi, int yukseklik)
+            public MenuOgesi(char ikon, string yazi)
             {
                 this.ikon = ikon;
                 Text = yazi;
-                Height = yukseklik;
+                Height = SatirYuksekligi;
                 Dock = DockStyle.Top;
                 Cursor = Cursors.Hand;
-                Font = new Font("Segoe UI", 10.5F);
-                kalin = new Font("Segoe UI Semibold", 10.5F);
+                AccessibleName = yazi;
+                AccessibleRole = AccessibleRole.MenuItem;
                 SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
                          ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
             }
@@ -374,7 +477,7 @@ namespace SigortaPoliceYonetimi.Forms
             public bool Secili
             {
                 get { return secili; }
-                set { secili = value; Invalidate(); }
+                set { if (secili == value) return; secili = value; Invalidate(); }
             }
 
             protected override void OnMouseEnter(EventArgs e) { uzerinde = true; Invalidate(); base.OnMouseEnter(e); }
@@ -383,7 +486,7 @@ namespace SigortaPoliceYonetimi.Forms
 
             protected override void Dispose(bool disposing)
             {
-                if (disposing) kalin.Dispose();
+                if (disposing) { normal.Dispose(); kalin.Dispose(); rozetFont.Dispose(); }
                 base.Dispose(disposing);
             }
 
@@ -391,156 +494,61 @@ namespace SigortaPoliceYonetimi.Forms
             {
                 Graphics g = e.Graphics;
                 g.Clear(Tema.MenuZemini);
-                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-                if (secili || (uzerinde && Enabled))
-                    using (var yol = Tema.YuvarlakYol(new RectangleF(14, 2, Width - 28, Height - 4), 8f))
-                    using (SolidBrush b = new SolidBrush(secili ? Tema.MenuSecili : Tema.MenuUzerinde))
+                System.Drawing.Drawing2D.GraphicsState durum = g.Save();
+                try
+                {
+                    g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                    bool vurgulu = !secili && uzerinde && Enabled;
+
+                    // Hap: seçiliyse beyaz, üzerindeyse koyu yeşil + 1 px çerçeve
+                    RectangleF hap = new RectangleF(HapSol + 0.5f, HapUst + 0.5f, Width - 2 * HapSol - 1f, HapYuksekligi - 1f);
+                    if (secili || vurgulu)
+                        using (var yol = Tema.YuvarlakYol(hap, 10f))
+                        {
+                            using (SolidBrush b = new SolidBrush(secili ? MenuRenk.AktifZemin : MenuRenk.UzerindeZemin))
+                                g.FillPath(b, yol);
+                            if (vurgulu)
+                                using (Pen p = new Pen(MenuRenk.UzerindeCerceve))
+                                    g.DrawPath(p, yol);
+                        }
+
+                    // İkon kutusu (30 px, 8 px yuvarlak köşe)
+                    Rectangle kutu = new Rectangle(KutuSol, HapUst + (HapYuksekligi - KutuBoyu) / 2, KutuBoyu, KutuBoyu);
+                    Color kutuRengi = secili ? MenuRenk.AktifIkonKutusu : vurgulu ? MenuRenk.UzerindeIkonKutusu : MenuRenk.IkonKutusu;
+                    using (var yol = Tema.YuvarlakYol(kutu, 8f))
+                    using (SolidBrush b = new SolidBrush(kutuRengi))
                         g.FillPath(b, yol);
+                    Color ikonRengi = !Enabled ? MenuRenk.GrupYazi : secili ? MenuRenk.AktifIkon : MenuRenk.Ikon;
+                    using (Bitmap ik = Tema.IkonResmi(ikon, ikonRengi, IkonBoyu))
+                        g.DrawImage(ik, kutu.X + (KutuBoyu - IkonBoyu) / 2, kutu.Y + (KutuBoyu - IkonBoyu) / 2);
 
-                Color yazi = !Enabled ? Tema.MenuIkincilMetin : secili ? Tema.MenuMetin : Tema.MenuIkincilMetin;
-                const int ikonBoyu = 19;
-                using (Bitmap ik = Tema.IkonResmi(ikon, yazi, ikonBoyu))
-                    g.DrawImage(ik, 28, (Height - ikonBoyu) / 2);
-                int sagBosluk = 26;
-                if (!string.IsNullOrEmpty(Rozet))
-                {
-                    Size s = TextRenderer.MeasureText(Rozet, Tema.KalinYazi);
-                    int rg = Math.Max(22, s.Width + 10), ry = 20;
-                    RectangleF r = new RectangleF(Width - 26 - rg, (Height - ry) / 2f, rg, ry);
-                    using (var yol = Tema.YuvarlakYol(r, ry / 2f))
-                    using (SolidBrush b = new SolidBrush(ColorTranslator.FromHtml("#E2A93B")))
-                        g.FillPath(b, yol);
-                    TextRenderer.DrawText(g, Rozet, Tema.KalinYazi, Rectangle.Round(r), ColorTranslator.FromHtml("#3A2600"),
-                        TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-                    sagBosluk += rg + 6;
-                }
-                TextRenderer.DrawText(g, Text, secili ? kalin : Font,
-                    new Rectangle(58, 0, Width - 58 - sagBosluk, Height), yazi,
-                    TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
-            }
-        }
-
-        /// <summary>
-        /// Sol alttaki hesap kartı: avatar, ad, rol ve ok. Tıklanınca kartın içinde yukarı doğru
-        /// "Hesap ayarları" ve "Oturumu kapat" açılır; tekrar tıklanınca kapanır.
-        /// </summary>
-        private class HesapKarti : Control
-        {
-            public event Action HesapAyarlari, OturumuKapat, YukseklikDegisti;
-
-            private readonly string adSoyad, rol, basHarf;
-            private readonly Font adFont = new Font("Segoe UI Semibold", 10F);
-            private readonly Font kucukFont = new Font("Segoe UI", 8.5F);
-            private readonly Font harfFont = new Font("Segoe UI Semibold", 10F);
-            private bool acik;
-            private int uzerindeki = -1;   // 0: Hesap ayarları, 1: Oturumu kapat, 2: kart başı
-
-            private const int SatirY = 40, KartBasi = 60;
-
-            public int KartYuksekligi { get { return acik ? KartBasi + 2 * SatirY + 8 : KartBasi; } }
-
-            public HesapKarti(string adSoyad, string rol)
-            {
-                this.adSoyad = adSoyad;
-                this.rol = rol;
-                basHarf = Avatar.BasHarfler(adSoyad);
-                Height = KartBasi;
-                Cursor = Cursors.Hand;
-                SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
-                         ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-            }
-
-            protected override void Dispose(bool disposing)
-            {
-                if (disposing) { adFont.Dispose(); kucukFont.Dispose(); harfFont.Dispose(); }
-                base.Dispose(disposing);
-            }
-
-            private int Bolge(Point p)
-            {
-                if (!acik) return 2;
-                if (p.Y < 4 + SatirY) return 0;
-                if (p.Y < 4 + 2 * SatirY) return 1;
-                return 2;
-            }
-
-            protected override void OnMouseMove(MouseEventArgs e)
-            {
-                int b = Bolge(e.Location);
-                if (b != uzerindeki) { uzerindeki = b; Invalidate(); }
-                base.OnMouseMove(e);
-            }
-
-            protected override void OnMouseLeave(EventArgs e) { uzerindeki = -1; Invalidate(); base.OnMouseLeave(e); }
-
-            protected override void OnMouseClick(MouseEventArgs e)
-            {
-                base.OnMouseClick(e);
-                int b = Bolge(e.Location);
-                if (b == 0) { Kapat(); if (HesapAyarlari != null) HesapAyarlari(); }
-                else if (b == 1) { if (OturumuKapat != null) OturumuKapat(); }
-                else { acik = !acik; if (YukseklikDegisti != null) YukseklikDegisti(); Invalidate(); }
-            }
-
-            private void Kapat()
-            {
-                if (!acik) return;
-                acik = false;
-                if (YukseklikDegisti != null) YukseklikDegisti();
-                Invalidate();
-            }
-
-            protected override void OnPaint(PaintEventArgs e)
-            {
-                Graphics g = e.Graphics;
-                g.Clear(Tema.MenuZemini);
-                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-                Color kart = ColorTranslator.FromHtml(acik ? "#17664F" : "#0B4F3C");
-                Color cerceve = ColorTranslator.FromHtml(acik ? "#2A7A61" : "#1D6852");
-                using (var yol = Tema.YuvarlakYol(new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 12f))
-                {
-                    using (SolidBrush b = new SolidBrush(kart)) g.FillPath(b, yol);
-                    using (Pen p = new Pen(cerceve)) g.DrawPath(p, yol);
-                }
-
-                int y = 0;
-                if (acik)
-                {
-                    string[] yazilar = { "Hesap ayarları", "Oturumu kapat" };
-                    char[] ikonlar = { Tema.Ikon.Ayar, Tema.Ikon.GirisKapisi };
-                    for (int i = 0; i < 2; i++)
+                    // Rozet (ör. bekleyen hasar): beyaz hapta koyu varyant
+                    int sagBosluk = HapSol + 10;
+                    if (!string.IsNullOrEmpty(Rozet))
                     {
-                        Rectangle r = new Rectangle(6, 4 + i * SatirY, Width - 12, SatirY - 2);
-                        if (uzerindeki == i)
-                            using (var yol = Tema.YuvarlakYol(r, 8f))
-                            using (SolidBrush b = new SolidBrush(ColorTranslator.FromHtml("#1D7359"))) g.FillPath(b, yol);
-                        Color renk = i == 1 ? ColorTranslator.FromHtml("#FFB4A9") : ColorTranslator.FromHtml("#E3F2EC");
-                        using (Bitmap ik = Tema.IkonResmi(ikonlar[i], renk, 17)) g.DrawImage(ik, r.X + 10, r.Y + (r.Height - 17) / 2);
-                        TextRenderer.DrawText(g, yazilar[i], Font, new Rectangle(r.X + 38, r.Y, r.Width - 40, r.Height), renk,
-                            TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
+                        Size s = TextRenderer.MeasureText(g, Rozet, rozetFont, Size.Empty, TextFormatFlags.NoPadding);
+                        int rg = Math.Max(24, s.Width + 14), ry = 22;
+                        RectangleF r = new RectangleF(Width - sagBosluk - rg, HapUst + (HapYuksekligi - ry) / 2f, rg, ry);
+                        using (var yol = Tema.YuvarlakYol(r, ry / 2f))
+                        using (SolidBrush b = new SolidBrush(secili ? MenuRenk.AktifRozet : MenuRenk.Rozet))
+                            g.FillPath(b, yol);
+                        TextRenderer.DrawText(g, Rozet, rozetFont, Rectangle.Round(r), secili ? MenuRenk.AktifRozetYazi : MenuRenk.RozetYazi,
+                            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+                        sagBosluk += rg + 6;
                     }
-                    y = 4 + 2 * SatirY + 4;
-                    using (Pen p = new Pen(cerceve)) g.DrawLine(p, 1, y, Width - 2, y);
+
+                    // Yazı (15 px; seçiliyse kalın koyu yeşil)
+                    int yaziSol = kutu.Right + 12;
+                    Color yazi = !Enabled ? MenuRenk.GrupYazi : secili ? MenuRenk.AktifYazi : MenuRenk.Yazi;
+                    TextRenderer.DrawText(g, Text, secili ? kalin : normal,
+                        new Rectangle(yaziSol, HapUst, Width - yaziSol - sagBosluk, HapYuksekligi), yazi,
+                        TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
                 }
-
-                // Kart başı: avatar, ad, rol, ok
-                Rectangle bas = new Rectangle(0, y, Width, KartBasi);
-                if (!acik && uzerindeki == 2)
-                    using (var yol = Tema.YuvarlakYol(new RectangleF(1, 1, Width - 3, Height - 3), 11f))
-                    using (SolidBrush b = new SolidBrush(ColorTranslator.FromHtml("#125A45"))) g.FillPath(b, yol);
-                Rectangle av = new Rectangle(10, bas.Y + (KartBasi - 38) / 2, 38, 38);
-                using (SolidBrush b = new SolidBrush(ColorTranslator.FromHtml("#DDF0E8"))) g.FillEllipse(b, av);
-                TextRenderer.DrawText(g, basHarf, harfFont, av, ColorTranslator.FromHtml("#0B5D46"),
-                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
-                TextRenderer.DrawText(g, adSoyad, adFont, new Rectangle(56, bas.Y + 11, Width - 90, 20), Color.White,
-                    TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
-                TextRenderer.DrawText(g, rol, kucukFont, new Rectangle(56, bas.Y + 31, Width - 90, 18), ColorTranslator.FromHtml("#9FCBB9"),
-                    TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
-                using (Bitmap ok = Tema.IkonResmi(acik ? Tema.Ikon.Asagi : Tema.Ikon.Yukari, Color.White, 14))
-                    g.DrawImage(ok, Width - 28, bas.Y + (KartBasi - 14) / 2);
+                finally
+                {
+                    g.Restore(durum);
+                }
             }
-
-            protected override void OnSizeChanged(EventArgs e) { base.OnSizeChanged(e); Invalidate(); }
         }
 
         /// <summary>Üst çubuktaki sarı bildirim zili (yuvarlak köşeli kare buton).</summary>
