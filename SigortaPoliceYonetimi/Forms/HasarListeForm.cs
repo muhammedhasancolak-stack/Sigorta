@@ -76,6 +76,8 @@ namespace SigortaPoliceYonetimi.Forms
                 dgvHasarlar.Columns["Onaylanan"].DefaultCellStyle.Format = "N2";
                 dgvHasarlar.Columns["Talep"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
                 dgvHasarlar.Columns["Onaylanan"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+                // Fotoğraf sayısı (1, 2, 3) başlığıyla birlikte ortalı; bağlamadan sonra (sütunlar yeni oluştu).
+                Tema.SutunHizala(dgvHasarlar, DataGridViewContentAlignment.MiddleCenter, "Fotoğraf");
                 dgvHasarlar.Columns["Açıklama"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
 
                 // Toplamlar Prim değer sınıfının + operatörüyle hesaplanır.

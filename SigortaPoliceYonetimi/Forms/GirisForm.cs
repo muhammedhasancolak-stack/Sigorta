@@ -18,21 +18,9 @@ namespace SigortaPoliceYonetimi.Forms
 
         /// <summary>Maketteki slogan rengi (koyu yeşil zemin üstünde soluk yeşil).</summary>
         private static readonly Color SloganRengi = ColorTranslator.FromHtml("#9FCBB9");
-        /// <summary>Maketteki özellik listesinin tik rengi (logonun kalkan kenarıyla aynı yeşil).</summary>
-        private static readonly Color TikRengi = ColorTranslator.FromHtml("#43B794");
 
-        /// <summary>Sol alandaki kısa özellik listesi (şimdilik kalsın; Hiro).</summary>
-        private static readonly string[] Ozellikler =
-        {
-            "Gerçek piyasa tarifeleriyle prim hesabı",
-            "Telefondan fotoğraflı hasar bildirimi",
-            "Excel ve PDF çıktısı"
-        };
-
-        // Bir kez oluşturulup form kapanınca bırakılan çizim kaynakları
+        // Bir kez oluşturulup form kapanınca bırakılan çizim kaynağı
         private readonly Bitmap logoResmi = Logo.Ciz(84);
-        private readonly Bitmap tikResmi = Tema.IkonResmi(Tema.Ikon.Onayla, TikRengi, 18);
-        private readonly Font ozellikFontu = new Font("Segoe UI", 10.5F);
 
         private GirisKutusu kutuKullanici;
         private GirisKutusu kutuSifre;
@@ -70,7 +58,6 @@ namespace SigortaPoliceYonetimi.Forms
             Tema.ButonBoya(btnQr);
 
             lblVeya.Paint += VeyaCizgileri;
-            pnlBaslik.Paint += OzellikleriCiz;
             ActiveControl = txtKullanici;
         }
 
@@ -85,12 +72,15 @@ namespace SigortaPoliceYonetimi.Forms
             ClientSize = new Size(960, 568);
             pnlBaslik.Width = solGenislik;
 
-            // Sol marka alanı: 44 px üst, 40 px yan boşluk
-            picLogo.SetBounds(40, 44, 84, 84);
-            lblLogo.Location = new Point(36, picLogo.Bottom + 14);
+            // Sol marka alanı: logo, ad ve slogan bir blok olarak yatayda ve dikeyde ortalanır
             lblSlogan.MaximumSize = new Size(300, 0);
-            lblSlogan.Location = new Point(38, lblLogo.Bottom + 2);
-            // Özellik listesi pnlBaslik'in altına çizilir (OzellikleriCiz)
+            lblSlogan.TextAlign = ContentAlignment.TopCenter;   // iki satıra kayarsa satırlar da ortalı olsun
+            const int logoBoyu = 84, logoAdBoslugu = 14, adSloganBoslugu = 2;
+            int blokYuksekligi = logoBoyu + logoAdBoslugu + lblLogo.Height + adSloganBoslugu + lblSlogan.Height;
+            int solY = (ClientSize.Height - blokYuksekligi) / 2;
+            picLogo.SetBounds((solGenislik - logoBoyu) / 2, solY, logoBoyu, logoBoyu);
+            lblLogo.Location = new Point((solGenislik - lblLogo.Width) / 2, picLogo.Bottom + logoAdBoslugu);
+            lblSlogan.Location = new Point((solGenislik - lblSlogan.Width) / 2, lblLogo.Bottom + adSloganBoslugu);
 
             // Sağ form sütunu
             int x = (ClientSize.Width - solGenislik - sutunGenislik) / 2;
@@ -119,21 +109,6 @@ namespace SigortaPoliceYonetimi.Forms
             lblKullanici.Left -= 3;
             lblSifre.Left -= 3;
             lblHata.Left -= 3;
-        }
-
-        /// <summary>Sol alanın altına tik ikonlu özellik listesini çizer (44 px alt boşluk, satırlar arası 12 px).</summary>
-        private void OzellikleriCiz(object sender, PaintEventArgs e)
-        {
-            const int satir = 20, bosluk = 12, solX = 40;
-            int y = pnlBaslik.ClientSize.Height - 44 - (Ozellikler.Length * satir + (Ozellikler.Length - 1) * bosluk);
-            foreach (string ozellik in Ozellikler)
-            {
-                e.Graphics.DrawImage(tikResmi, solX, y + (satir - tikResmi.Height) / 2, tikResmi.Width, tikResmi.Height);
-                TextRenderer.DrawText(e.Graphics, ozellik, ozellikFontu, new Rectangle(solX + 28, y, 300 - 28, satir),
-                    Tema.MenuIkincilMetin, TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.SingleLine
-                    | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
-                y += satir + bosluk;
-            }
         }
 
         /// <summary>"veya" yazısının iki yanına ince ayırıcı çizgi çizer.</summary>
@@ -165,8 +140,6 @@ namespace SigortaPoliceYonetimi.Forms
             base.OnFormClosed(e);
             picLogo.Image = null;
             logoResmi.Dispose();
-            tikResmi.Dispose();
-            ozellikFontu.Dispose();
         }
 
         /// <summary>

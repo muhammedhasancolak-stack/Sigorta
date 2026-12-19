@@ -143,7 +143,7 @@ namespace SigortaPoliceYonetimi.Forms
             });
             Ekle("Müşteriler", "Müşteriler", Tema.Ikon.Kisiler, acente, () => new MusteriListeForm());
             Ekle("Poliçeler", "Poliçeler", Tema.Ikon.Belge, true, () => new PoliceListeForm());
-            Ekle("Prim listesi", "Prim listesi (çok şekillilik)", Tema.Ikon.Liste, true, () => new PrimListesiForm());
+            Ekle("Prim listesi", "Prim listesi", Tema.Ikon.Liste, true, () => new PrimListesiForm());
             Ekle("Hasarlar", "Hasarlar", Tema.Ikon.Araba, true, () => new HasarListeForm());
             Ekle("Ödemeler", "Ödemeler", Tema.Ikon.Kart, acente, null).Tikla = () =>
                 MessageBox.Show("Ödemeler ekranı sonraki sürümde eklenecek.", "Geliştirme aşamasında",

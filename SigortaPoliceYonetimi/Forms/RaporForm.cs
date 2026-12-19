@@ -40,11 +40,11 @@ namespace SigortaPoliceYonetimi.Forms
 
             int orta = CubukYuksekligi(pnlMusteriUst);
             int sag = SatirDiz(lblMusteriAra.Left, orta, lblMusteriAra, txtMusteriAra);
-            OzetiUzat(lblMusteriOzet, sag, orta);
+            OzetiUzat(lblMusteriOzet, dgvMusteriler, sag, orta);
 
             orta = CubukYuksekligi(pnlBitisUst);
             sag = SatirDiz(lblGun1.Left, orta, lblGun1, nudGun, lblGun2, chkDolmus);
-            OzetiUzat(lblBitisOzet, sag, orta);
+            OzetiUzat(lblBitisOzet, dgvBitis, sag, orta);
 
             // Hasar sekmesinde kutu yok; sekmeler arasında geçerken çubuk boyu aynı kalsın diye yalnızca hizalanır.
             orta = CubukYuksekligi(pnlHasarUst);
@@ -59,15 +59,17 @@ namespace SigortaPoliceYonetimi.Forms
         }
 
         /// <summary>
-        /// Sağa dayalı özet yazısını satırın sonundan (12 px boşlukla) panelin sağ kenarına kadar uzatır; sağ boşluğu
-        /// korur, yazı sağa hizalı kalır.
+        /// Sağa dayalı özet yazısını satırın sonundan (12 px boşlukla) panelin sağ kenarına kadar uzatır. Sağ boşluk,
+        /// alttaki tablonun hücre dolgusuyla aynıdır; böylece özetin sağ kenarı en sağ sütundaki sayılarla aynı
+        /// çizgide biter. Yükseklik yazı tipinin gerçek boyundan alınır ve satırın dikey ortasına oturtulur.
         /// </summary>
-        private static void OzetiUzat(Label ozet, int solSinir, int orta)
+        private static void OzetiUzat(Label ozet, DataGridView tablo, int solSinir, int orta)
         {
-            int sagBosluk = ozet.Parent.ClientSize.Width - ozet.Right;
+            int sagBosluk = tablo.DefaultCellStyle.Padding.Right;
             int sol = solSinir + 12;
+            int yukseklik = ozet.PreferredHeight;
             ozet.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            ozet.SetBounds(sol, orta - ozet.Height / 2, Math.Max(0, ozet.Parent.ClientSize.Width - sagBosluk - sol), ozet.Height);
+            ozet.SetBounds(sol, orta - yukseklik / 2, Math.Max(0, ozet.Parent.ClientSize.Width - sagBosluk - sol), yukseklik);
         }
 
         /// <summary>
@@ -214,7 +216,7 @@ namespace SigortaPoliceYonetimi.Forms
                 dgvHasarOrani.DataSource = t;
                 ParaSutunlari(dgvHasarOrani, "Toplam Prim", "Talep Tutarı", "Ödenen Hasar");
                 dgvHasarOrani.Columns["Hasar Oranı (%)"].DefaultCellStyle.Format = "N1";
-                dgvHasarOrani.Columns["Hasar Oranı (%)"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+                Tema.SutunHizala(dgvHasarOrani, DataGridViewContentAlignment.MiddleRight, "Hasar Oranı (%)");
 
                 DataRow toplam = t.Rows[t.Rows.Count - 1];
                 lblHasarOzet.Text = "Genel hasar oranı: %" + Convert.ToDecimal(toplam["Hasar Oranı (%)"]).ToString("N1")
@@ -243,13 +245,30 @@ namespace SigortaPoliceYonetimi.Forms
 
         // ---------------- Ortak ----------------
 
+        /// <summary>
+        /// Para sütunlarını iki ondalıkla biçimler; ardından tablodaki bütün sayısal sütunları (para, adet, oran,
+        /// kalan gün) başlıklarıyla birlikte sağa hizalar. Her bağlamadan sonra çağrılır (sütunlar yeniden oluşur).
+        /// </summary>
         private static void ParaSutunlari(DataGridView g, params string[] sutunlar)
         {
             foreach (string s in sutunlar)
-            {
                 g.Columns[s].DefaultCellStyle.Format = "N2";
-                g.Columns[s].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+            SayisalSutunlariHizala(g);
+        }
+
+        /// <summary>Değer türü sayı olan görünür sütunlarda başlık ve hücreleri sağa hizalar (Tema.SutunHizala).</summary>
+        private static void SayisalSutunlariHizala(DataGridView g)
+        {
+            List<string> sayisal = new List<string>();
+            foreach (DataGridViewColumn c in g.Columns)
+            {
+                Type t = c.ValueType;
+                if (!c.Visible || t == null) continue;
+                if (t == typeof(int) || t == typeof(long) || t == typeof(short) || t == typeof(decimal)
+                    || t == typeof(double) || t == typeof(float))
+                    sayisal.Add(c.Name);
             }
+            Tema.SutunHizala(g, DataGridViewContentAlignment.MiddleRight, sayisal.ToArray());
         }
 
         private static void Hata(Exception ex)

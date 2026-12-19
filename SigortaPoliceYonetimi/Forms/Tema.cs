@@ -454,6 +454,25 @@ namespace SigortaPoliceYonetimi.Forms
             g.DataBindingComplete += DurumSutunuGenislet;
         }
 
+        /// <summary>
+        /// Verilen sütunlarda hücreleri ve başlığı aynı tarafa hizalar (sayılar sağa, sayaçlar ortaya).
+        /// Sıralanabilir başlık sıralama oku için sağda yer ayırdığından sağa/ortaya hizalı başlık hücrelerden kayık
+        /// görünür; bu yüzden bu sütunlarda başlığa tıklayarak sıralama kapatılır (başlık ve hücre dolgusu aynı: 8, 4).
+        /// Sütunlar her DataSource bağlamasında yeniden oluştuğu için bağlamadan SONRA çağrılmalıdır.
+        /// Listede olmayan sütun adı atlanır.
+        /// </summary>
+        public static void SutunHizala(DataGridView g, DataGridViewContentAlignment hiza, params string[] sutunlar)
+        {
+            foreach (string ad in sutunlar)
+            {
+                if (!g.Columns.Contains(ad)) continue;
+                DataGridViewColumn c = g.Columns[ad];
+                c.DefaultCellStyle.Alignment = hiza;
+                c.HeaderCell.Style.Alignment = hiza;
+                if (hiza != DataGridViewContentAlignment.MiddleLeft) c.SortMode = DataGridViewColumnSortMode.NotSortable;
+            }
+        }
+
         /// <summary>Rozet kırpılmasın: "Durum" sütunu en az 130 px.</summary>
         private static void DurumSutunuGenislet(object sender, DataGridViewBindingCompleteEventArgs e)
         {
