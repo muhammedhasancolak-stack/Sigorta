@@ -15,12 +15,22 @@ namespace SigortaPoliceYonetimi.Forms
     {
         private readonly RaporIslemleri raporlar = new RaporIslemleri();
         private bool yuklendi;
+        // Seçerek dışa aktarma: her sekmenin ana tablosunda onay kutusu. Müşterinin poliçeleri (ayrıntı) tablosunda
+        // yok; o her zaman tamamını aktarır.
+        private readonly SatirSecimi secimMusteri, secimBitis;
+        /// <summary>Özet yazılarının seçim öneki olmadan hâli.</summary>
+        private string musteriOzetMetni = "", bitisOzetMetni = "";
 
         public RaporForm()
         {
             InitializeComponent();
             Tema.Uygula(this);
             UstCubuklariDuzenle();
+            secimMusteri = SatirSecimi.Ekle(dgvMusteriler);
+            secimBitis = SatirSecimi.Ekle(dgvBitis);
+            SatirSecimi.Ekle(dgvHasarOrani);   // hasar sekmesinde sayı gösteren özet yok
+            secimMusteri.SecimDegisti += () => lblMusteriOzet.Text = SecimOneki(secimMusteri) + musteriOzetMetni;
+            secimBitis.SecimDegisti += () => lblBitisOzet.Text = SecimOneki(secimBitis) + bitisOzetMetni;
             lblHasarAciklama.ForeColor = Tema.IkincilMetin;
             DisariAktarma.ButonEkle(pnlAlt, "Rapor", AktifRapor);
             // Tablo ekrana çizildikten sonra seçili ilk müşterinin poliçelerini göster.
@@ -132,7 +142,8 @@ namespace SigortaPoliceYonetimi.Forms
                     toplam = toplam + new Prim(Convert.ToDecimal(r["Toplam Prim"]));
                     kalan = kalan + new Prim(Convert.ToDecimal(r["Kalan"]));
                 }
-                lblMusteriOzet.Text = t.Rows.Count + " müşteri  |  Toplam prim: " + toplam + "  |  Tahsil edilecek: " + kalan;
+                musteriOzetMetni = t.Rows.Count + " müşteri  |  Toplam prim: " + toplam + "  |  Tahsil edilecek: " + kalan;
+                lblMusteriOzet.Text = SecimOneki(secimMusteri) + musteriOzetMetni;
                 SeciliMusteriPoliceleri();
             }
             catch (Exception ex)
@@ -175,7 +186,8 @@ namespace SigortaPoliceYonetimi.Forms
                 DataTable t = raporlar.BitisiYaklasanlar((int)nudGun.Value, chkDolmus.Checked);
                 dgvBitis.DataSource = t;
                 ParaSutunlari(dgvBitis, "Prim");
-                lblBitisOzet.Text = t.Rows.Count + " poliçe";
+                bitisOzetMetni = t.Rows.Count + " poliçe";
+                lblBitisOzet.Text = SecimOneki(secimBitis) + bitisOzetMetni;
             }
             catch (Exception ex)
             {
@@ -263,12 +275,19 @@ namespace SigortaPoliceYonetimi.Forms
             foreach (DataGridViewColumn c in g.Columns)
             {
                 Type t = c.ValueType;
-                if (!c.Visible || t == null) continue;
+                if (!c.Visible || t == null || c.Name == SatirSecimi.SutunAdi) continue;
                 if (t == typeof(int) || t == typeof(long) || t == typeof(short) || t == typeof(decimal)
                     || t == typeof(double) || t == typeof(float))
                     sayisal.Add(c.Name);
             }
             Tema.SutunHizala(g, DataGridViewContentAlignment.MiddleRight, sayisal.ToArray());
+        }
+
+        /// <summary>İşaretli satır varsa "n seçili  ·  ", yoksa boş yazı (özet yazılarının başına eklenir).</summary>
+        private static string SecimOneki(SatirSecimi secim)
+        {
+            int n = secim == null ? 0 : secim.SeciliSayisi;
+            return n > 0 ? n + " seçili  ·  " : "";
         }
 
         private static void Hata(Exception ex)

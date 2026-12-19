@@ -11,6 +11,8 @@ namespace SigortaPoliceYonetimi.Forms
     {
         private readonly HasarIslemleri islemler = new HasarIslemleri();
         private bool yuklendi;
+        private readonly SatirSecimi secim;
+        private string ozetYazisi = "";   // "6 hasar | 2 beklemede | ..."; seçim sayısı başına eklenir
 
         public HasarListeForm()
         {
@@ -20,6 +22,11 @@ namespace SigortaPoliceYonetimi.Forms
             KutuCercevesi.Yerlestir(txtAra);
             FiltreleriDiz();
             DisariAktarma.ButonEkle(pnlAlt, "Hasarlar", () => new[] { new AktarilacakTablo("Hasarlar", dgvHasarlar) });
+            secim = SatirSecimi.Ekle(dgvHasarlar);
+            // Tablo DisplayedCells ile boyutlandığı için seçim sütunu sabit 42 px kalsın.
+            dgvHasarlar.Columns[SatirSecimi.SutunAdi].AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
+            dgvHasarlar.Columns[SatirSecimi.SutunAdi].Width = 42;
+            secim.SecimDegisti += OzetiGoster;
             cmbDurum.Items.AddRange(new object[] { "Tümü", "Beklemede", "Onaylandı", "Reddedildi" });
             cmbDurum.SelectedIndex = 0;
 
@@ -110,6 +117,8 @@ namespace SigortaPoliceYonetimi.Forms
                 dgvHasarlar.Columns["HasarId"].Visible = false;
                 dgvHasarlar.Columns["Talep"].DefaultCellStyle.Format = "N2";
                 dgvHasarlar.Columns["Onaylanan"].DefaultCellStyle.Format = "N2";
+                // Yalnız tarih (DATE sütunu "00:00:00" ile geliyordu); seçim sütununun 42 px'ine yer açar, 1366'da yatay kaydırma çıkmasın.
+                dgvHasarlar.Columns["Hasar Tarihi"].DefaultCellStyle.Format = "dd.MM.yyyy";
                 // Para sütunları başlıklarıyla birlikte sağa;
                 Tema.SutunHizala(dgvHasarlar, DataGridViewContentAlignment.MiddleRight, "Talep", "Onaylanan");
                 // Fotoğraf sayısı (1, 2, 3) başlığıyla birlikte ortalı; bağlamadan sonra (sütunlar yeni oluştu).
@@ -126,14 +135,22 @@ namespace SigortaPoliceYonetimi.Forms
                         onayToplam = onayToplam + new Prim(Convert.ToDecimal(r["Onaylanan"]));
                     if (r["Durum"].ToString() == "Beklemede") bekleyen++;
                 }
-                lblOzet.Text = t.Rows.Count + " hasar  |  " + bekleyen + " beklemede  |  Talep: " + talepToplam
-                             + "  |  Onaylanan: " + onayToplam;
+                ozetYazisi = t.Rows.Count + " hasar  |  " + bekleyen + " beklemede  |  Talep: " + talepToplam
+                           + "  |  Onaylanan: " + onayToplam;
+                OzetiGoster();
             }
             catch (Exception ex)
             {
                 MessageBox.Show("Hasarlar yüklenemedi:\n" + ex.Message, "Veritabanı hatası",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+        }
+
+        /// <summary>Alt çubuktaki özet: işaretli satır varsa başına "n seçili  ·  " eklenir.</summary>
+        private void OzetiGoster()
+        {
+            int n = secim.SeciliSayisi;
+            lblOzet.Text = (n > 0 ? n + " seçili  ·  " : "") + ozetYazisi;
         }
 
         private void Filtre_Changed(object sender, EventArgs e)
@@ -175,6 +192,7 @@ namespace SigortaPoliceYonetimi.Forms
 
         private void dgvHasarlar_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
         {
+            if (secim.SecimSutunu(e.ColumnIndex)) return;   // onay kutusu sütunu inceleme açmaz
             if (e.RowIndex >= 0) btnIncele_Click(sender, e);
         }
 

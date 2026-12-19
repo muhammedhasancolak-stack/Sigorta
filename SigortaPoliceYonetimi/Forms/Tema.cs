@@ -527,20 +527,6 @@ namespace SigortaPoliceYonetimi.Forms
             Rectangle yaziAlani = new Rectangle(h.X + d.Left + solPay, h.Y + d.Top + dikeyPay,
                 h.Width - d.Horizontal - solPay - sagPay, h.Height - d.Vertical - 2 * dikeyPay);
 
-            SortOrder yon = c.HeaderCell.SortGlyphDirection;
-            Rectangle ok = Rectangle.Empty;
-            if (yon != SortOrder.None)
-            {
-                int okX = sag ? h.X + d.Left : h.Right - okGen - 2;
-                ok = new Rectangle(okX, h.Y + (h.Height - okYuk) / 2, okGen, okYuk);
-                if (sag)
-                {
-                    int yeniSol = ok.Right + okBosluk;
-                    yaziAlani.Width -= Math.Max(0, yeniSol - yaziAlani.X);
-                    yaziAlani.X = Math.Max(yaziAlani.X, yeniSol);
-                }
-            }
-
             string yazi = e.FormattedValue == null ? "" : e.FormattedValue.ToString();
             // Biçim de WinForms'unkiyle aynı: kaydırma açıksa (başlıklarda varsayılan) WordBreak, kapalıysa tek satır + "…".
             // SingleLine'da Windows dikey ortalamayı farklı yuvarladığı için yazı 1-2 px yukarıda kalıyordu.
@@ -549,6 +535,21 @@ namespace SigortaPoliceYonetimi.Forms
                                         ? TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis
                                         : TextFormatFlags.WordBreak)
                                     | (sag ? TextFormatFlags.Right : TextFormatFlags.HorizontalCenter);
+            SortOrder yon = c.HeaderCell.SortGlyphDirection;
+            Rectangle ok = Rectangle.Empty;
+            if (yon != SortOrder.None)
+            {
+                // Sağa hizalı başlıkta ok yazının hemen solunda (hücrenin solunda olunca soldaki sütuna aitmiş gibi görünüyordu)
+                int okX = h.Right - okGen - 2;
+                if (sag)
+                {
+                    int yaziGen = TextRenderer.MeasureText(e.Graphics, yazi, e.CellStyle.Font, yaziAlani.Size, bicim).Width;
+                    okX = Math.Max(h.X + d.Left, yaziAlani.Right - Math.Min(yaziGen, yaziAlani.Width) - okBosluk - okGen);
+                    int yeniSol = okX + okGen + okBosluk;
+                    if (yeniSol > yaziAlani.X) { yaziAlani.Width -= yeniSol - yaziAlani.X; yaziAlani.X = yeniSol; }
+                }
+                ok = new Rectangle(okX, h.Y + (h.Height - okYuk) / 2, okGen, okYuk);
+            }
             if (yaziAlani.Width > 0)
                 TextRenderer.DrawText(e.Graphics, yazi, e.CellStyle.Font, yaziAlani, e.CellStyle.ForeColor, bicim);
 

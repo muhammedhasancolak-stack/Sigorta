@@ -9,6 +9,8 @@ namespace SigortaPoliceYonetimi.Forms
     public partial class PoliceListeForm : Form
     {
         private readonly PoliceIslemleri islemler = new PoliceIslemleri();
+        private readonly SatirSecimi secim;
+        private string kayitYazisi = "";   // "11 poliçe" ya da hata mesajı; seçim sayısı başına eklenir
 
         public PoliceListeForm()
         {
@@ -18,6 +20,11 @@ namespace SigortaPoliceYonetimi.Forms
                 KutuCercevesi.Yerlestir(kutu);
             FiltreleriDiz();
             DisariAktarma.ButonEkle(pnlAlt, "Policeler", () => new[] { new AktarilacakTablo("Poliçeler", dgvPoliceler) });
+            secim = SatirSecimi.Ekle(dgvPoliceler);
+            // Tablo AllCells ile boyutlandığı için seçim sütunu sabit 42 px kalsın.
+            dgvPoliceler.Columns[SatirSecimi.SutunAdi].AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
+            dgvPoliceler.Columns[SatirSecimi.SutunAdi].Width = 42;
+            secim.SecimDegisti += KayitSayisiniGoster;
             cmbTur.Items.Add("Tümü");
             foreach (System.Data.DataRow r in new TarifeIslemleri().SigortaTurleri().Rows)
                 cmbTur.Items.Add(r["TurKodu"].ToString());   // türler tablodan gelir
@@ -122,17 +129,26 @@ namespace SigortaPoliceYonetimi.Forms
                 dgvPoliceler.Columns["PoliceId"].Visible = false;
                 dgvPoliceler.Columns["Prim"].DefaultCellStyle.Format = "N2";
                 dgvPoliceler.Columns["Teminat"].DefaultCellStyle.Format = "N0";
-                lblKayitSayisi.Text = dgvPoliceler.Rows.Count + " poliçe";
+                kayitYazisi = dgvPoliceler.Rows.Count + " poliçe";
+                KayitSayisiniGoster();
             }
             catch (ArgumentException ex)
             {
-                lblKayitSayisi.Text = ex.Message;   // ör. ters tarih aralığı: listeyi bozmadan uyar
+                kayitYazisi = ex.Message;   // ör. ters tarih aralığı: listeyi bozmadan uyar
+                KayitSayisiniGoster();
             }
             catch (Exception ex)
             {
                 MessageBox.Show("Poliçeler yüklenemedi:\n" + ex.Message, "Veritabanı hatası",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+        }
+
+        /// <summary>Alt çubuktaki sayı: işaretli satır varsa başına "n seçili  ·  " eklenir.</summary>
+        private void KayitSayisiniGoster()
+        {
+            int n = secim.SeciliSayisi;
+            lblKayitSayisi.Text = (n > 0 ? n + " seçili  ·  " : "") + kayitYazisi;
         }
 
         private int? SeciliPoliceId()
@@ -196,6 +212,7 @@ namespace SigortaPoliceYonetimi.Forms
 
         private void dgvPoliceler_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
         {
+            if (secim.SecimSutunu(e.ColumnIndex)) return;   // onay kutusu sütunu düzenleme açmaz
             if (e.RowIndex >= 0) btnDuzenle_Click(sender, e);
         }
 

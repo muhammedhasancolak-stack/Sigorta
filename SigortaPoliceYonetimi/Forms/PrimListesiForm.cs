@@ -15,13 +15,27 @@ namespace SigortaPoliceYonetimi.Forms
     {
         private readonly PoliceIslemleri islemler = new PoliceIslemleri();
         private List<Police> policeler = new List<Police>();
+        private readonly SatirSecimi secim;
+        /// <summary>Tabloya bağlı veri; hasar tutarı değişince yalnızca ilgili sütun güncellenir (işaretler korunur).</summary>
+        private DataTable primTablosu;
+        /// <summary>Özet satırının seçim öneki olmadan hâli.</summary>
+        private string ozetMetni = "";
 
         public PrimListesiForm()
         {
             InitializeComponent();
             Tema.Uygula(this);
             UstCubuguDuzenle();
+            secim = SatirSecimi.Ekle(dgvPrimler);
+            secim.SecimDegisti += OzetiYaz;
             DisariAktarma.ButonEkle(pnlAlt, "Prim_Listesi", () => new[] { new AktarilacakTablo("Prim listesi", dgvPrimler) });
+        }
+
+        /// <summary>Özet satırını yazar; işaretli satır varsa başına "n seçili  ·  " eklenir.</summary>
+        private void OzetiYaz()
+        {
+            int n = secim.SeciliSayisi;
+            lblOzet.Text = (n > 0 ? n + " seçili  ·  " : "") + ozetMetni;
         }
 
         /// <summary>
@@ -115,6 +129,7 @@ namespace SigortaPoliceYonetimi.Forms
                 genelToplam = genelToplam + prim;
             }
 
+            primTablosu = tablo;
             dgvPrimler.DataSource = tablo;
             dgvPrimler.Columns["Hesaplanan Prim"].DefaultCellStyle.Format = "N2";
             dgvPrimler.Columns["Kayıtlı Prim"].DefaultCellStyle.Format = "N2";
@@ -124,13 +139,31 @@ namespace SigortaPoliceYonetimi.Forms
             List<string> parcalar = new List<string>();
             foreach (KeyValuePair<string, Prim> t in turToplamlari)
                 parcalar.Add(t.Key + ": " + t.Value);
-            lblOzet.Text = policeler.Count + " poliçe  |  " + string.Join("  |  ", parcalar)
-                         + "  |  Toplam: " + genelToplam;
+            ozetMetni = policeler.Count + " poliçe  |  " + string.Join("  |  ", parcalar)
+                      + "  |  Toplam: " + genelToplam;
+            OzetiYaz();
         }
 
+        /// <summary>
+        /// Hasar tutarı değişince tablo yeniden kurulmaz (yeni satır nesneleri işaretleri düşürürdü);
+        /// mevcut tablodaki "Hasar Karşılanır mı?" hücreleri yerinde güncellenir. Satırlar policeler ile aynı sırada
+        /// (sıralama DataView'da yapılır, DataTable sırası değişmez).
+        /// </summary>
         private void txtHasarTutari_TextChanged(object sender, EventArgs e)
         {
-            if (policeler.Count > 0) Goster();
+            if (policeler.Count == 0) return;
+            if (primTablosu == null || primTablosu.Rows.Count != policeler.Count) { Goster(); return; }
+
+            decimal hasarTutari;
+            bool tutarVar = HasarTutariGirildi(out hasarTutari);
+            Prim hasar = tutarVar ? new Prim(hasarTutari) : Prim.Sifir;
+            for (int i = 0; i < policeler.Count; i++)
+            {
+                string karsilanir = "–";
+                if (tutarVar)
+                    karsilanir = policeler[i].HasarKarsilanirMi(hasar) ? "Evet" : "Hayır";
+                primTablosu.Rows[i]["Hasar Karşılanır mı?"] = karsilanir;
+            }
         }
 
         /// <summary>Kutuya yalnızca rakam, binlik/ondalık ayırıcı ve silme tuşu yazılabilir.</summary>

@@ -14,12 +14,17 @@ namespace SigortaPoliceYonetimi.Forms
     {
         private readonly TarifeIslemleri islemler = new TarifeIslemleri();
         private bool yuklendi;
+        private readonly SatirSecimi secim;
+        /// <summary>Kayıt sayısı yazısının seçim öneki olmadan hâli.</summary>
+        private string kayitMetni = "";
 
         public TarifeForm()
         {
             InitializeComponent();
             Tema.Uygula(this);
             UstCubuguDuzenle();
+            secim = SatirSecimi.Ekle(dgvTarifeler);
+            secim.SecimDegisti += KayitYaz;
             DisariAktarma.ButonEkle(pnlAlt, "Tarifeler", () => new[] { new AktarilacakTablo("Prim tarifeleri", dgvTarifeler) });
             lblBilgi.ForeColor = Tema.IkincilMetin;
             cmbTur.Items.Add("Tümü");
@@ -74,13 +79,21 @@ namespace SigortaPoliceYonetimi.Forms
                 dgvTarifeler.Columns["Değer"].DefaultCellStyle.Format = "#,##0.######";
                 dgvTarifeler.Columns["Değer"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
                 dgvTarifeler.Columns["Açıklama"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-                lblKayit.Text = dgvTarifeler.Rows.Count + " değer";
+                kayitMetni = dgvTarifeler.Rows.Count + " değer";
+                KayitYaz();
             }
             catch (Exception ex)
             {
                 MessageBox.Show("Tarifeler yüklenemedi:\n" + ex.Message, "Veritabanı hatası",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+        }
+
+        /// <summary>Kayıt sayısını yazar; işaretli satır varsa başına "n seçili  ·  " eklenir.</summary>
+        private void KayitYaz()
+        {
+            int n = secim.SeciliSayisi;
+            lblKayit.Text = (n > 0 ? n + " seçili  ·  " : "") + kayitMetni;
         }
 
         private void cmbTur_SelectedIndexChanged(object sender, EventArgs e)
@@ -134,7 +147,8 @@ namespace SigortaPoliceYonetimi.Forms
 
         private void dgvTarifeler_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
         {
-            if (e.RowIndex >= 0) btnGuncelle_Click(sender, e);
+            // Onay kutusuna hızlı iki tıklama güncelleme penceresini açmasın.
+            if (e.RowIndex >= 0 && !secim.SecimSutunu(e.ColumnIndex)) btnGuncelle_Click(sender, e);
         }
 
         private void btnKapat_Click(object sender, EventArgs e)
