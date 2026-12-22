@@ -102,7 +102,6 @@ namespace SigortaPoliceYonetimi.Forms
             pnlIcerik.Controls.Remove(lblSayfaBaslik);
             lblSayfaBaslik.Dock = DockStyle.Fill;
             lblSayfaBaslik.Padding = new Padding(28, 0, 0, 0);
-            lblSayfaBaslik.Font = new Font("Segoe UI Semibold", 15F);
             lblSayfaBaslik.ForeColor = Tema.Metin;
             lblSayfaBaslik.BackColor = Tema.Yuzey;
 
@@ -202,10 +201,11 @@ namespace SigortaPoliceYonetimi.Forms
                 using (Pen p = new Pen(MenuRenk.LogoCizgi)) e.Graphics.DrawLine(p, 18, logo.Height - 1, logo.Width - 18, logo.Height - 1);
             };
             PictureBox resim = new PictureBox { Image = Logo.Ciz(38), Size = new Size(38, 38), Location = new Point(20, 22), BackColor = Color.Transparent };
+            resim.Disposed += (o, e) => resim.Image.Dispose();   // PictureBox resmini kendisi kapatmaz
             Label ad = new Label
             {
                 Text = "Sigorta360", AutoSize = true, Location = new Point(66, 18),
-                Font = new Font("Segoe UI Semibold", 14F), ForeColor = Tema.MenuMetin, BackColor = Color.Transparent
+                Font = Tema.Baslik, ForeColor = Tema.MenuMetin, BackColor = Color.Transparent
             };
             Label alt = new Label
             {

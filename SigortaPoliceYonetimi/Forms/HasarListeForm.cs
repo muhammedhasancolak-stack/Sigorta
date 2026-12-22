@@ -202,7 +202,7 @@ namespace SigortaPoliceYonetimi.Forms
             if (dgvHasarlar.Columns[e.ColumnIndex].Name != "Durum" || e.Value == null) return;
             string d = e.Value.ToString();
             e.CellStyle.ForeColor = d == "Onaylandı" ? Tema.Basari : d == "Reddedildi" ? Tema.Hata : Tema.Uyari;
-            e.CellStyle.Font = new System.Drawing.Font("Segoe UI Semibold", 9F);
+            e.CellStyle.Font = Tema.KalinYazi;   // her hücrede yeni yazı tipi oluşturulmaz (PERFORMANS.md #3)
         }
 
         private void btnKapat_Click(object sender, EventArgs e)

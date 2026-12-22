@@ -262,7 +262,7 @@ namespace SigortaPoliceYonetimi.Forms
             if (adres == null)
             {
                 MessageBox.Show("Hesabınıza bağlı telefon olmadığı için Bluetooth kontrolü yapılmadı.\n\n"
-                    + "Daha güvenli giriş için sol menüdeki \"Telefonumu bağla\" ile telefonunuzu bağlayın.",
+                    + "Daha güvenli giriş için Hesap ayarları sayfasındaki \"Telefonumu bağla\" ile telefonunuzu bağlayın.",
                     "Telefonla giriş", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return true;
             }
@@ -325,7 +325,7 @@ namespace SigortaPoliceYonetimi.Forms
                 {
                     lblHata.Text = "Bu Google hesabı bir kullanıcıya bağlı değil.";
                     MessageBox.Show(eposta + " hesabı henüz bir kullanıcıya bağlanmamış.\n\n"
-                        + "Önce kullanıcı adı ve şifreyle giriş yapıp sol menüdeki \"Google hesabımı bağla\" öğesini kullanın.",
+                        + "Önce kullanıcı adı ve şifreyle giriş yapıp Hesap ayarları sayfasındaki \"Google hesabımı bağla\" düğmesini kullanın.",
                         "Google ile giriş", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }

@@ -91,7 +91,12 @@ namespace SigortaPoliceYonetimi.Forms
             if (kutu is TextBox) ((TextBox)kutu).BorderStyle = BorderStyle.None;
             else if (kutu is NumericUpDown) ((NumericUpDown)kutu).BorderStyle = BorderStyle.None;
             else if (kutu is ListBox) ((ListBox)kutu).BorderStyle = BorderStyle.None;
-            if (kutu is DateTimePicker || kutu is NumericUpDown || kutu is ComboBox) { kutu.SizeChanged += KenarKirp; KenarKirp(kutu, EventArgs.Empty); }
+            if (kutu is DateTimePicker || kutu is NumericUpDown || kutu is ComboBox)
+            {
+                kutu.SizeChanged += KenarKirp;
+                kutu.Disposed += Tema.BolgeyiKapat;
+                KenarKirp(kutu, EventArgs.Empty);
+            }
 
             EventHandler yenile = (s, e) => { if (((Control)s).Parent != null) ((Control)s).Parent.Invalidate(); };
             kutu.GotFocus += yenile; kutu.LostFocus += yenile;

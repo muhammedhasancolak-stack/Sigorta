@@ -63,7 +63,10 @@ namespace SigortaPoliceYonetimi.Forms
             };
 
             var menu = new ContextMenuStrip();
-            var seciliBaslik = new ToolStripLabel { Font = new System.Drawing.Font(SystemFonts.MenuFont, FontStyle.Bold), ForeColor = Tema.Metin };
+            System.Drawing.Font kalin;
+            using (System.Drawing.Font menuYazisi = SystemFonts.MenuFont)   // her okunuşta yeni nesne döner
+                kalin = new System.Drawing.Font(menuYazisi, FontStyle.Bold);
+            var seciliBaslik = new ToolStripLabel { Font = kalin, ForeColor = Tema.Metin };
             var temizle = new ToolStripMenuItem("Seçimi temizle", null, (s, e) =>
             {
                 foreach (AktarilacakTablo t in tablolar())
@@ -86,6 +89,8 @@ namespace SigortaPoliceYonetimi.Forms
                 seciliBaslik.Visible = ayirici.Visible = temizle.Visible = n > 0;
             };
             buton.Click += (s, e) => menu.Show(buton, new Point(0, buton.Height));
+            // Menü hiçbir kontrolün içinde olmadığı için formla birlikte kapanmaz; butonla birlikte elle kapatılır
+            buton.Disposed += (s, e) => { menu.Dispose(); kalin.Dispose(); };
 
             panel.Controls.Add(buton);
             Tema.ButonBoya(buton);

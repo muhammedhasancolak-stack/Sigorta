@@ -41,7 +41,7 @@ namespace SigortaPoliceYonetimi.Forms
             };
             lblDurum.Location = new Point(16, 78);
             lblDurum.Size = new Size(488, 22);
-            lblDurum.Font = new Font("Segoe UI Semibold", 9F);
+            lblDurum.Font = Tema.KalinYazi;
 
             Label lblListe = new Label { Text = "Bu bilgisayarla eşleşmiş cihazlar:", Location = new Point(16, 108), AutoSize = true };
             lstCihazlar.Location = new Point(16, 130);
@@ -142,6 +142,7 @@ namespace SigortaPoliceYonetimi.Forms
             lblDurum.Text = "Telefonun aranıyor… (en çok " + GirisForm.BluetoothBeklemeSaniye + " sn)";
             lblDurum.ForeColor = Tema.IkincilMetin;
             bool yakinda = await bluetooth.YakindaMiAsync(adres, TimeSpan.FromSeconds(GirisForm.BluetoothBeklemeSaniye));
+            if (IsDisposed) return;   // arama sürerken pencere kapatıldı
             Yenile();
             MessageBox.Show(yakinda ? "Telefonun yakında, QR ile giriş yapılabilir."
                                     : "Telefon bulunamadı. Telefonun Bluetooth'u açık ve yakında mı?",

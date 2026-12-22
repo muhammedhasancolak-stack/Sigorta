@@ -298,7 +298,8 @@ namespace SigortaPoliceYonetimi.Forms
                        + "  |  Tahmini tutar: " + new Prim(Convert.ToDecimal(yz["YzTahminiTutar"]));
         }
 
-        private void FotograflariYukle()
+        /// <summary>Fotoğraf listesini yeniler ve ilk (ya da istenirse son eklenen) fotoğrafı seçer.</summary>
+        private void FotograflariYukle(bool sonuncuyuSec = false)
         {
             DataTable t = islemler.Fotograflar(hasarId);
             lstFotograflar.Items.Clear();
@@ -306,7 +307,7 @@ namespace SigortaPoliceYonetimi.Forms
                 lstFotograflar.Items.Add(new FotografOgesi(Convert.ToInt32(r["FotografId"]), r["DosyaYolu"].ToString(),
                     r["Kaynak"].ToString(), Convert.ToDateTime(r["YuklemeTarihi"]), Convert.ToBoolean(r["VeriVar"])));
 
-            if (lstFotograflar.Items.Count > 0) lstFotograflar.SelectedIndex = 0;
+            if (lstFotograflar.Items.Count > 0) lstFotograflar.SelectedIndex = sonuncuyuSec ? lstFotograflar.Items.Count - 1 : 0;
             else OnizlemeGoster(null);
         }
 
@@ -368,8 +369,7 @@ namespace SigortaPoliceYonetimi.Forms
         private void btnTelefonFoto_Click(object sender, EventArgs e)
         {
             int gelen = QrForm.FotografIcin(this, hasarId);
-            FotograflariYukle();
-            if (gelen > 0) lstFotograflar.SelectedIndex = lstFotograflar.Items.Count - 1;
+            FotograflariYukle(gelen > 0);
         }
 
         private void btnFotoEkle_Click(object sender, EventArgs e)
@@ -383,8 +383,7 @@ namespace SigortaPoliceYonetimi.Forms
                 try
                 {
                     islemler.FotografEkle(hasarId, dlg.FileName, "Masaustu");
-                    FotograflariYukle();
-                    lstFotograflar.SelectedIndex = lstFotograflar.Items.Count - 1;
+                    FotograflariYukle(true);
                 }
                 catch (Exception ex)
                 {

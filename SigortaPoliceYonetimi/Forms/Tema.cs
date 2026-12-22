@@ -340,6 +340,15 @@ namespace SigortaPoliceYonetimi.Forms
             b.ImageAlign = ContentAlignment.MiddleCenter;
             b.TextAlign = ContentAlignment.MiddleCenter;
             b.TextImageRelation = TextImageRelation.ImageBeforeText;
+            b.Disposed -= ButonResminiKapat;
+            b.Disposed += ButonResminiKapat;
+        }
+
+        /// <summary>Buton kapanınca ikon resmini de kapatır (WinForms, butonun Image nesnesini kendisi kapatmaz).</summary>
+        private static void ButonResminiKapat(object sender, EventArgs e)
+        {
+            Image resim = ((Button)sender).Image;
+            if (resim != null) resim.Dispose();
         }
 
         /// <summary>Control.ShowFocusCues korumalı olduğu için yansıma ile okunur.</summary>
@@ -503,7 +512,8 @@ namespace SigortaPoliceYonetimi.Forms
         /// <summary>
         /// <see cref="SutunHizala"/> ile sağa ya da ortaya hizalanmış sütun başlığını çizer. Yazı, WinForms'un çizdiği
         /// başlıkla aynı yere (dolgu + aynı kenar payları, aynı dikey ortalama) konur; böylece sıralama oku görünse de görünmese de hücrelerle aynı
-        /// çizgide biter/ortalanır. Ok: sağa hizalıda başlığın solunda, ortalıda sağ dolgu içinde (yazıya binmez).
+        /// çizgide biter/ortalanır. Ok: sağa hizalıda en geniş satırın hemen solunda (yer yoksa sol dolgunun içinde),
+        /// ortalıda sağ dolgu içinde. Yazı alanı ok için daraltılmaz; sıralama yazının satırlara bölünüşünü değiştirmez.
         /// Tablo bütün hücreler için aynı Graphics nesnesini kullandığından çizim durumu Save/Restore ile korunur.
         /// </summary>
         private static void BaslikCiz(object sender, DataGridViewCellPaintingEventArgs e)
@@ -544,9 +554,9 @@ namespace SigortaPoliceYonetimi.Forms
                 if (sag)
                 {
                     int yaziGen = TextRenderer.MeasureText(e.Graphics, yazi, e.CellStyle.Font, yaziAlani.Size, bicim).Width;
-                    okX = Math.Max(h.X + d.Left, yaziAlani.Right - Math.Min(yaziGen, yaziAlani.Width) - okBosluk - okGen);
-                    int yeniSol = okX + okGen + okBosluk;
-                    if (yeniSol > yaziAlani.X) { yaziAlani.Width -= yeniSol - yaziAlani.X; yaziAlani.X = yeniSol; }
+                    // En fazla yazı alanının soluna kadar kayar: orası sol dolgu olduğundan yazıya binmez. Yazı alanı daraltılırsa
+                    // tek satır ölçülen başlık çizilirken ikiye bölünüyor, ok da yazıdan uzakta kalıyordu.
+                    okX = Math.Max(yaziAlani.X - okGen, yaziAlani.Right - Math.Min(yaziGen, yaziAlani.Width) - okBosluk - okGen);
                 }
                 ok = new Rectangle(okX, h.Y + (h.Height - okYuk) / 2, okGen, okYuk);
             }
@@ -659,6 +669,15 @@ namespace SigortaPoliceYonetimi.Forms
             t.Resize += SekmeKirp;
             t.HandleCreated -= SekmeKirp;
             t.HandleCreated += SekmeKirp;
+            t.Disposed -= BolgeyiKapat;
+            t.Disposed += BolgeyiKapat;
+        }
+
+        /// <summary>Kontrol kapanınca kırpma bölgesini de kapatır (WinForms, son verilen Region'ı kendisi kapatmaz).</summary>
+        internal static void BolgeyiKapat(object sender, EventArgs e)
+        {
+            Region bolge = ((Control)sender).Region;
+            if (bolge != null) bolge.Dispose();
         }
 
         /// <summary>Sekme kontrolünün Windows'un çizdiği açık renkli dış çerçevesini görünmez yapar (yalnızca sekmeler ve sayfa kalır).</summary>

@@ -132,7 +132,9 @@ namespace SigortaPoliceYonetimi.Forms
             try
             {
                 DataTable t = raporlar.MusteriPrimRaporu(txtMusteriAra.Text);
-                dgvMusteriler.DataSource = t;
+                yuklendi = false;   // bağlama sırasındaki seçim olayı poliçeleri ayrıca sorgulamasın; aşağıda bir kez okunur
+                try { dgvMusteriler.DataSource = t; }
+                finally { yuklendi = true; }
                 dgvMusteriler.Columns["MusteriId"].Visible = false;
                 ParaSutunlari(dgvMusteriler, "Toplam Prim", "Ödenen", "Kalan");
 

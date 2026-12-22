@@ -165,6 +165,23 @@ namespace SigortaPoliceYonetimi.Forms
                 e.CellStyle.BackColor = Tema.BasariZemini;
         }
 
+        /// <summary>
+        /// Başlık kutusunun durumu: 0 boş, 1 yarım, 2 hepsi işaretli. Başlık her çizildiğinde çağrıldığı için
+        /// işaret yoksa satırlara hiç bakılmaz, sonuç belli olunca da tarama bırakılır.
+        /// </summary>
+        private int BaslikDurumu()
+        {
+            if (secili.Count == 0) return 0;
+            bool isaretliVar = false, bosVar = false;
+            foreach (DataGridViewRow r in tablo.Rows)
+            {
+                if (r.IsNewRow || !r.Visible) continue;
+                if (secili.Contains(Anahtar(r))) isaretliVar = true; else bosVar = true;
+                if (isaretliVar && bosVar) return 1;
+            }
+            return isaretliVar ? 2 : 0;
+        }
+
         private void HucreCiz(object sender, DataGridViewCellPaintingEventArgs e)
         {
             if (e.ColumnIndex != sutun.Index) return;
@@ -172,9 +189,7 @@ namespace SigortaPoliceYonetimi.Forms
             int durum;   // 0: boş, 1: yarım (başlık), 2: işaretli
             if (e.RowIndex < 0)
             {
-                List<DataGridViewRow> gorunen = GorunenSatirlar();
-                int n = gorunen.Count(r => secili.Contains(Anahtar(r)));
-                durum = n == 0 ? 0 : (n == gorunen.Count ? 2 : 1);
+                durum = BaslikDurumu();
                 e.Paint(e.CellBounds, DataGridViewPaintParts.Background | DataGridViewPaintParts.Border);
             }
             else

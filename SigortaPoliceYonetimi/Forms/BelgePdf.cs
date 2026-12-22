@@ -131,7 +131,6 @@ namespace SigortaPoliceYonetimi.Forms
                 Cift("Sigorta türü", p.Tur),
                 Cift("Poliçe dönemi", p.BaslangicTarihi.ToString("dd.MM.yyyy", Tr) + " – " + p.BitisTarihi.ToString("dd.MM.yyyy", Tr)),
                 Cift("Teminat", Para(p.TeminatTutari)),
-                // Türün kendi kuralıyla (Konut'ta muafiyet dahil) talep teminat içinde mi?
                 // Türün kendi kuralıyla (Konut'ta muafiyet dahil); poliçenin bugünkü durumu da hesaba katılır.
                 Cift("Teminat kapsamında mı? (bugünkü poliçe durumuyla)", p.HasarKarsilanirMi(h.TalepTutari) ? "Evet" : "Hayır")
             });
@@ -327,7 +326,7 @@ namespace SigortaPoliceYonetimi.Forms
         {
             var cizici = new PdfDocumentRenderer { Document = belge };
             cizici.RenderDocument();
-            cizici.PdfDocument.Save(yol);
+            using (var pdf = cizici.PdfDocument) pdf.Save(yol);
         }
 
         // ---------------- Küçük yardımcılar ----------------

@@ -14,6 +14,11 @@ namespace SigortaPoliceYonetimi.Forms
     /// </summary>
     public class HesapAyarlariPaneli : UserControl
     {
+        // Sayfa her açıldığında yeniden oluşturulmasın diye bir kez oluşturulan yazı tipleri
+        private static readonly Font DegerYazisi = new Font("Segoe UI Semibold", 10.5F);
+        private static readonly Font KartBaslikYazisi = new Font("Segoe UI Semibold", 11F);
+        private static readonly Font SatirBaslikYazisi = new Font("Segoe UI Semibold", 10F);
+
         private readonly KullaniciIslemleri kullanicilar = new KullaniciIslemleri();
         private readonly List<KartPanel> kartlar = new List<KartPanel>();
         private Rozet rozetGoogle, rozetTelefon;
@@ -65,7 +70,7 @@ namespace SigortaPoliceYonetimi.Forms
             {
                 int ax = 110 + i * 220;
                 k.Controls.Add(new Label { Text = alanlar[i, 0], Location = new Point(ax, 30), AutoSize = true, ForeColor = Tema.IkincilMetin, BackColor = Tema.Yuzey });
-                k.Controls.Add(new Label { Text = alanlar[i, 1], Location = new Point(ax, 50), AutoSize = true, Font = new Font("Segoe UI Semibold", 10.5F), ForeColor = Tema.Metin, BackColor = Tema.Yuzey });
+                k.Controls.Add(new Label { Text = alanlar[i, 1], Location = new Point(ax, 50), AutoSize = true, Font = DegerYazisi, ForeColor = Tema.Metin, BackColor = Tema.Yuzey });
             }
             return k;
         }
@@ -131,7 +136,7 @@ namespace SigortaPoliceYonetimi.Forms
             return new Label
             {
                 Text = yazi, Location = new Point(22, 18), AutoSize = true,
-                Font = new Font("Segoe UI Semibold", 11F), ForeColor = Tema.Metin, BackColor = Tema.Yuzey
+                Font = KartBaslikYazisi, ForeColor = Tema.Metin, BackColor = Tema.Yuzey
             };
         }
 
@@ -151,7 +156,7 @@ namespace SigortaPoliceYonetimi.Forms
             k.Controls.Add(new IkonKutusu(ikon, zemin, renk, 42) { Location = new Point(22, y + 6) });
             k.Controls.Add(new Label
             {
-                Text = baslik, Location = new Point(78, y + 6), AutoSize = true, Font = new Font("Segoe UI Semibold", 10F),
+                Text = baslik, Location = new Point(78, y + 6), AutoSize = true, Font = SatirBaslikYazisi,
                 ForeColor = baslikRengi ?? (pasif ? Tema.IkincilMetin : Tema.Metin), BackColor = Tema.Yuzey
             });
             k.Controls.Add(new Label
@@ -221,14 +226,22 @@ namespace SigortaPoliceYonetimi.Forms
                     MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                 return;
 
+            // Tarayıcı beklenirken oturum değişebilir: hesap, düğmeye basan kullanıcıya bağlanmalı
+            int kullaniciId = Oturum.Aktif.KullaniciId;
             btnGoogleBagla.Enabled = false;
             btnGoogleBagla.Text = "Tarayıcı bekleniyor…";
             try
             {
                 string eposta = await new GoogleGiris().EpostaAlAsync(TimeSpan.FromMinutes(2));
+                if (Oturum.Aktif == null || Oturum.Aktif.KullaniciId != kullaniciId)
+                {
+                    MessageBox.Show("Beklerken oturum değiştiği için Google hesabı bağlanmadı.", "Google hesabı",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
                 Form f = FindForm();
                 if (f != null) f.Activate();
-                kullanicilar.GoogleHesabiBagla(Oturum.Aktif.KullaniciId, eposta);
+                kullanicilar.GoogleHesabiBagla(kullaniciId, eposta);
                 MessageBox.Show(eposta + " hesabı " + Oturum.Aktif.AdSoyad + " kullanıcısına bağlandı.\n"
                     + "Artık giriş ekranında \"Google ile giriş\" düğmesini kullanabilirsiniz.",
                     "Google hesabı bağlandı", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -256,13 +269,22 @@ namespace SigortaPoliceYonetimi.Forms
     /// <summary>Baş harfli yuvarlak avatar (ör. "DK").</summary>
     public class Avatar : Control
     {
+        private readonly Font harfYazisi;   // boyuta göre değiştiği için her avatarın kendi yazı tipi
+
         public Avatar(string adSoyad, int boyut)
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
                      ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true);
             Size = new Size(boyut, boyut);
             Text = BasHarfler(adSoyad);
-            Font = new Font("Segoe UI Semibold", boyut * 0.3f, GraphicsUnit.Pixel);
+            harfYazisi = new Font("Segoe UI Semibold", boyut * 0.3f, GraphicsUnit.Pixel);
+            Font = harfYazisi;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            base.Dispose(disposing);
+            if (disposing) harfYazisi.Dispose();
         }
 
         /// <summary>"Deniz Korkmaz" → "DK".</summary>

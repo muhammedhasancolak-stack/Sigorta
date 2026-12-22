@@ -25,6 +25,11 @@ namespace SigortaPoliceYonetimi.Forms
             { ColorTranslator.FromHtml("#0E7C5A"), ColorTranslator.FromHtml("#43B794"), ColorTranslator.FromHtml("#E2A93B"),
               ColorTranslator.FromHtml("#6C9BD2"), ColorTranslator.FromHtml("#B07CC6") };
 
+        // Sayfa her açıldığında yeniden oluşturulmasın diye bir kez oluşturulan yazı tipleri
+        private static readonly Font MerhabaYazisi = new Font("Segoe UI Semibold", 17F);
+        private static readonly Font TarihYazisi = new Font("Segoe UI", 10F);
+        private static readonly Font KartBaslikYazisi = new Font("Segoe UI Semibold", 11F);
+
         private readonly Label lblMerhaba = new Label();
         private readonly Label lblTarih = new Label();
         private readonly FlowLayoutPanel hizli = new FlowLayoutPanel();
@@ -44,11 +49,11 @@ namespace SigortaPoliceYonetimi.Forms
             AutoScroll = true;
 
             // Karşılama
-            lblMerhaba.Font = new Font("Segoe UI Semibold", 17F);
+            lblMerhaba.Font = MerhabaYazisi;
             lblMerhaba.ForeColor = Tema.Metin;
             lblMerhaba.AutoSize = true;
             lblTarih.ForeColor = Tema.IkincilMetin;
-            lblTarih.Font = new Font("Segoe UI", 10F);
+            lblTarih.Font = TarihYazisi;
             lblTarih.AutoSize = true;
             Controls.Add(lblMerhaba);
             Controls.Add(lblTarih);
@@ -210,7 +215,7 @@ namespace SigortaPoliceYonetimi.Forms
         {
             Series s = grafik.Series[0];
             s.Points.Clear();
-            efsane.Controls.Clear();
+            while (efsane.Controls.Count > 0) efsane.Controls[0].Dispose();   // Clear() eski yazıları bellekte bırakır
             int toplam = 0;
             foreach (DataRow r in dagilim.Rows) toplam += Convert.ToInt32(r["Adet"]);
 
@@ -273,7 +278,7 @@ namespace SigortaPoliceYonetimi.Forms
             kutu.Controls.Add(new Label
             {
                 Text = baslik, Location = new Point(18, 16), AutoSize = true,
-                Font = new Font("Segoe UI Semibold", 11F), ForeColor = Tema.Metin, BackColor = Tema.Yuzey
+                Font = KartBaslikYazisi, ForeColor = Tema.Metin, BackColor = Tema.Yuzey
             });
             g.Dock = DockStyle.Fill;
             g.ReadOnly = true;
@@ -296,7 +301,7 @@ namespace SigortaPoliceYonetimi.Forms
             kutu.Controls.Add(new Label
             {
                 Text = "Poliçe dağılımı", Location = new Point(18, 16), AutoSize = true,
-                Font = new Font("Segoe UI Semibold", 11F), ForeColor = Tema.Metin, BackColor = Tema.Yuzey
+                Font = KartBaslikYazisi, ForeColor = Tema.Metin, BackColor = Tema.Yuzey
             });
 
             ChartArea alan = new ChartArea("alan") { BackColor = Tema.Yuzey };
