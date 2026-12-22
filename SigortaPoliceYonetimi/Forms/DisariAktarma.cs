@@ -40,7 +40,8 @@ namespace SigortaPoliceYonetimi.Forms
 
         /// <summary>
         /// Panele "Dışa aktar" butonu ekler; tıklanınca Excel / PDF seçimi açılır.
-        /// Buton, paneldeki sağa yaslı butonların soluna yerleşir.
+        /// Paneldeki sağa yaslı butonlar artık <see cref="SagaYasliDiz"/> ile merkezî olarak dizilir:
+        /// "Dışa aktar" en sağda, diğerleri onun solunda; gizli butonlar boşluk bırakmaz.
         /// </summary>
         /// <param name="panel">Butonun ekleneceği alt panel.</param>
         /// <param name="dosyaAdi">Önerilen dosya adı (uzantısız), ör. "Policeler".</param>
@@ -49,33 +50,128 @@ namespace SigortaPoliceYonetimi.Forms
         {
             Button sagdaki = panel.Controls.OfType<Button>()
                 .Where(b => (b.Anchor & AnchorStyles.Right) != 0)
-                .OrderBy(b => b.Left).FirstOrDefault();
+                .OrderByDescending(b => b.Right).FirstOrDefault();
 
             var buton = new Button
             {
                 Name = "btnDisariAktar",
                 Text = "Dışa aktar",
                 Size = new Size(124, sagdaki != null ? sagdaki.Height : 28),
+                // Komşu butonla aynı çizgide (önceden Top verilmediği için 0'da kalıp ~8 px yukarıda duruyordu)
+                Top = sagdaki != null ? sagdaki.Top : Math.Max(0, (panel.ClientSize.Height - 28) / 2),
                 Anchor = AnchorStyles.Top | AnchorStyles.Right
             };
-            int x = sagdaki != null ? sagdaki.Left - buton.Width - 8 : panel.ClientSize.Width - buton.Width - 12;
-            int y = sagdaki != null ? sagdaki.Top : (panel.ClientSize.Height - buton.Height) / 2;
-            buton.Location = new Point(x, y);
 
             var menu = new ContextMenuStrip();
+            System.Drawing.Font kalin;
+            using (System.Drawing.Font menuYazisi = SystemFonts.MenuFont)   // her okunuşta yeni nesne döner
+                kalin = new System.Drawing.Font(menuYazisi, FontStyle.Bold);
+            var seciliBaslik = new ToolStripLabel { Font = kalin, ForeColor = Tema.Metin };
+            var temizle = new ToolStripMenuItem("Seçimi temizle", null, (s, e) =>
+            {
+                foreach (AktarilacakTablo t in tablolar())
+                {
+                    SatirSecimi sec = SatirSecimi.Bul(t.Tablo);
+                    if (sec != null) sec.Temizle();
+                }
+            });
+            var ayirici = new ToolStripSeparator();
+            menu.Items.Add(seciliBaslik);
             menu.Items.Add("Excel olarak kaydet (.xlsx)", null, (s, e) => Kaydet(dosyaAdi, tablolar(), true));
             menu.Items.Add("PDF olarak kaydet (.pdf)", null, (s, e) => Kaydet(dosyaAdi, tablolar(), false));
+            menu.Items.Add(ayirici);
+            menu.Items.Add(temizle);
+            // Satır seçimi varsa menünün başında "Seçilenler (n)" yazar; yalnızca işaretli satırlar aktarılır
+            menu.Opening += (s, e) =>
+            {
+                int n = tablolar().Sum(t => { SatirSecimi sec = SatirSecimi.Bul(t.Tablo); return sec == null ? 0 : sec.SeciliSayisi; });
+                seciliBaslik.Text = "Seçilenler (" + n + ")";
+                seciliBaslik.Visible = ayirici.Visible = temizle.Visible = n > 0;
+            };
             buton.Click += (s, e) => menu.Show(buton, new Point(0, buton.Height));
+            // Menü hiçbir kontrolün içinde olmadığı için formla birlikte kapanmaz; butonla birlikte elle kapatılır
+            buton.Disposed += (s, e) => { menu.Dispose(); kalin.Dispose(); };
 
             panel.Controls.Add(buton);
             Tema.ButonBoya(buton);
+            SagaYasliDiz(panel, buton, sagdaki != null ? panel.ClientSize.Width - sagdaki.Right : 12);
             return buton;
+        }
+
+        /// <summary>
+        /// Paneldeki sağa yaslı (Anchor = Right) butonları sağdan sola, aralarında 8 px boşlukla dizer.
+        /// <paramref name="enSagdaki"/> her zaman en sağda durur; diğerleri tasarımcıdaki sıralarını korur.
+        /// <paramref name="enSagdaki"/> komşusuyla aynı Top ve yükseklikte tutulur.
+        /// Gizlenen buton yer kaplamaz. Panel her yerleşimde (boyut değişimi, buton gizlenmesi/gösterilmesi,
+        /// panelin görünür olması) yeniden dizildiği için konum, gösterimden önce hesaplanan genişliğe takılı kalmaz.
+        /// </summary>
+        /// <param name="panel">Butonların bulunduğu panel.</param>
+        /// <param name="enSagdaki">En sağda duracak buton (ör. "Dışa aktar").</param>
+        /// <param name="sagBosluk">Panelin sağ kenarı ile en sağdaki buton arasındaki boşluk (tasarımcıdan alınır).</param>
+        public static void SagaYasliDiz(Control panel, Button enSagdaki, int sagBosluk)
+        {
+            const int bosluk = 8;
+            // Tasarımcıdaki ilk konum: sıralama bununla yapılır (dizdikçe değişen Left'e güvenilmez)
+            var ilkKonum = new Dictionary<Control, int>();
+            bool diziliyor = false;
+
+            Action diz = () =>
+            {
+                if (diziliyor || panel.IsDisposed) return;
+                diziliyor = true;
+                try
+                {
+                    List<Button> butonlar = panel.Controls.OfType<Button>()
+                        .Where(b => b != enSagdaki && (b.Anchor & AnchorStyles.Right) != 0).ToList();
+                    foreach (Button b in butonlar)
+                        if (!ilkKonum.ContainsKey(b)) ilkKonum[b] = b.Left;
+
+                    var sira = new List<Button> { enSagdaki };
+                    sira.AddRange(butonlar.OrderByDescending(b => ilkKonum[b]));
+
+                    // En sağdaki, en yakın komşusuyla (gizli olsa da tasarımcı konumu geçerli) aynı Top ve yükseklikte
+                    if (sira.Count > 1)
+                    {
+                        Button komsu = sira[1];
+                        if (enSagdaki.Top != komsu.Top || enSagdaki.Height != komsu.Height)
+                            enSagdaki.SetBounds(enSagdaki.Left, komsu.Top, enSagdaki.Width, komsu.Height);
+                    }
+
+                    int sag = panel.ClientSize.Width - sagBosluk;
+                    foreach (Button b in sira)
+                    {
+                        if (!GorunurOlacak(b)) continue;
+                        if (b.Left != sag - b.Width) b.Left = sag - b.Width;
+                        sag -= b.Width + bosluk;
+                    }
+                }
+                finally { diziliyor = false; }
+            };
+
+            panel.Layout += (s, e) => diz();
+            panel.VisibleChanged += (s, e) => diz();
+            foreach (Button b in panel.Controls.OfType<Button>())
+                b.VisibleChanged += (s, e) => panel.PerformLayout();
+            diz();
+        }
+
+        private static readonly System.Reflection.MethodInfo DurumOku = typeof(Control).GetMethod("GetState",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance, null, new[] { typeof(int) }, null);
+
+        /// <summary>
+        /// Kontrolün kendi Visible ayarı. Form gösterilmeden önce <see cref="Control.Visible"/> üst kontrol görünmediği
+        /// için her çocukta false döner; bu yüzden kontrolün kendi bayrağı (STATE_VISIBLE = 0x2) yansıma ile okunur.
+        /// </summary>
+        private static bool GorunurOlacak(Control c)
+        {
+            if (DurumOku == null) return c.Visible;
+            return (bool)DurumOku.Invoke(c, new object[] { 0x2 });
         }
 
         /// <summary>Kayıt yeri sorar, dosyayı üretir ve açmayı önerir. Hataları kullanıcıya Türkçe gösterir.</summary>
         public static void Kaydet(string dosyaAdi, IList<AktarilacakTablo> tablolar, bool excel)
         {
-            if (tablolar == null || tablolar.Count == 0 || tablolar.All(t => t.Tablo.Rows.Count == 0))
+            if (tablolar == null || tablolar.Count == 0 || tablolar.All(t => SatirSecimi.SatirSayisi(t.Tablo) == 0))
             {
                 MessageBox.Show("Aktarılacak kayıt yok.", "Dışa aktar", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
@@ -132,7 +228,7 @@ namespace SigortaPoliceYonetimi.Forms
         private static List<DataGridViewColumn> Sutunlar(DataGridView tablo)
         {
             return tablo.Columns.Cast<DataGridViewColumn>()
-                .Where(c => c.Visible).OrderBy(c => c.DisplayIndex).ToList();
+                .Where(c => c.Visible && c.Name != SatirSecimi.SutunAdi).OrderBy(c => c.DisplayIndex).ToList();
         }
 
         /// <summary>Hücrenin ekranda görünen metni (CellFormatting sonrası değer).</summary>
@@ -158,7 +254,7 @@ namespace SigortaPoliceYonetimi.Forms
                 foreach (AktarilacakTablo t in tablolar)
                 {
                     // Boş tablo için sayfa açılmaz (hepsi boşsa en azından başlıklar yazılır)
-                    if (t.Tablo.Rows.Count == 0 && tablolar.Any(x => x.Tablo.Rows.Count > 0)) continue;
+                    if (SatirSecimi.SatirSayisi(t.Tablo) == 0 && tablolar.Any(x => SatirSecimi.SatirSayisi(x.Tablo) > 0)) continue;
                     IXLWorksheet sayfa = kitap.Worksheets.Add(SayfaAdi(t.Baslik, kullanilanAdlar));
                     List<DataGridViewColumn> sutunlar = Sutunlar(t.Tablo);
 
@@ -173,7 +269,7 @@ namespace SigortaPoliceYonetimi.Forms
                         sayfa.Cell(baslikSatiri, i + 1).Value = sutunlar[i].HeaderText;
 
                     int r = baslikSatiri + 1;
-                    foreach (DataGridViewRow satir in t.Tablo.Rows)
+                    foreach (DataGridViewRow satir in SatirSecimi.AktarilacakSatirlar(t.Tablo))
                     {
                         if (satir.IsNewRow) continue;
                         for (int i = 0; i < sutunlar.Count; i++)
@@ -289,7 +385,7 @@ namespace SigortaPoliceYonetimi.Forms
             bool ilk = true;
             foreach (AktarilacakTablo t in tablolar)
             {
-                if (t.Tablo.Rows.Count == 0) continue;
+                if (SatirSecimi.SatirSayisi(t.Tablo) == 0) continue;
                 Paragraph baslik = bolum.AddParagraph(t.Baslik);
                 baslik.Format.Font.Size = 14;
                 baslik.Format.Font.Bold = true;
@@ -337,7 +433,7 @@ namespace SigortaPoliceYonetimi.Forms
             for (int i = 0; i < sutunlar.Count; i++) baslik.Cells[i].AddParagraph(sutunlar[i].HeaderText);
 
             int n = 0;
-            foreach (DataGridViewRow satir in kaynak.Rows)
+            foreach (DataGridViewRow satir in SatirSecimi.AktarilacakSatirlar(kaynak))
             {
                 if (satir.IsNewRow) continue;
                 Row r = tablo.AddRow();
@@ -359,7 +455,7 @@ namespace SigortaPoliceYonetimi.Forms
             using (Graphics g = Graphics.FromHwnd(IntPtr.Zero))
             {
                 double enUzun = g.MeasureString(sutun.HeaderText, kalin).Width;
-                foreach (DataGridViewRow satir in kaynak.Rows)
+                foreach (DataGridViewRow satir in SatirSecimi.AktarilacakSatirlar(kaynak))
                 {
                     if (satir.IsNewRow) continue;
                     enUzun = Math.Max(enUzun, g.MeasureString(GorunenMetin(satir.Cells[sutun.Index]), yazi).Width);

@@ -130,7 +130,7 @@ namespace SigortaPoliceYonetimi.Forms
                 zamanlayici.Start();
             }
 
-            if (picQr.Image != null) picQr.Image.Dispose();
+            QrResminiBirak();   // önce bırakılır: yeni kod alınamazsa iptal edilmiş eski kod ekranda kalmasın
             picQr.Image = MobilBaglanti.QrResmi(adres);
             txtAdres.Text = adres;
             DurumYaz();
@@ -192,7 +192,15 @@ namespace SigortaPoliceYonetimi.Forms
             zamanlayici.Stop();
             try { if (token != null) qr.Iptal(token); }
             catch (Exception) { /* kapanışı engelleme */ }
-            if (picQr.Image != null) picQr.Image.Dispose();
+            QrResminiBirak();
+        }
+
+        /// <summary>Gösterilen QR resmini kutudan çıkarıp kapatır (kapatılmış resim kutuda kalırsa çizimde hata verir).</summary>
+        private void QrResminiBirak()
+        {
+            System.Drawing.Image eski = picQr.Image;
+            picQr.Image = null;
+            if (eski != null) eski.Dispose();
         }
     }
 }

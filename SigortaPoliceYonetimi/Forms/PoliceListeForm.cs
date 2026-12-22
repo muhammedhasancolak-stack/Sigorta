@@ -9,12 +9,22 @@ namespace SigortaPoliceYonetimi.Forms
     public partial class PoliceListeForm : Form
     {
         private readonly PoliceIslemleri islemler = new PoliceIslemleri();
+        private readonly SatirSecimi secim;
+        private string kayitYazisi = "";   // "11 poliçe" ya da hata mesajı; seçim sayısı başına eklenir
 
         public PoliceListeForm()
         {
             InitializeComponent();
             Tema.Uygula(this);
+            foreach (Control kutu in new Control[] { cmbTur, txtAra, dtpBas, dtpSon })
+                KutuCercevesi.Yerlestir(kutu);
+            FiltreleriDiz();
             DisariAktarma.ButonEkle(pnlAlt, "Policeler", () => new[] { new AktarilacakTablo("Poliçeler", dgvPoliceler) });
+            secim = SatirSecimi.Ekle(dgvPoliceler);
+            // Tablo AllCells ile boyutlandığı için seçim sütunu sabit 42 px kalsın.
+            dgvPoliceler.Columns[SatirSecimi.SutunAdi].AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
+            dgvPoliceler.Columns[SatirSecimi.SutunAdi].Width = 42;
+            secim.SecimDegisti += KayitSayisiniGoster;
             cmbTur.Items.Add("Tümü");
             foreach (System.Data.DataRow r in new TarifeIslemleri().SigortaTurleri().Rows)
                 cmbTur.Items.Add(r["TurKodu"].ToString());   // türler tablodan gelir
@@ -28,6 +38,42 @@ namespace SigortaPoliceYonetimi.Forms
             dtpBas.Value = new DateTime(DateTime.Today.Year, 1, 1);
             dtpSon.Value = new DateTime(DateTime.Today.Year, 12, 31);
             dtpBas.Enabled = dtpSon.Enabled = false;
+        }
+
+        /// <summary>
+        /// Filtre çubuğunu yuvarlak çerçevelere göre dizer: etiket ile kutusu arasında 8 px, çerçeve ile sonraki öğe
+        /// arasında 16 px boşluk. 1. satır sağdaki butonlarla aynı orta çizgide, 2. satır (tarih aralığı) onun altında;
+        /// etiketler çerçevenin dikey ortasına hizalanır, panel çerçeveler kırpılmayacak kadar uzatılır.
+        /// Ölçüler tema yazı tipi uygulandıktan sonraki gerçek boyutlardan hesaplanır.
+        /// </summary>
+        private void FiltreleriDiz()
+        {
+            const int bosluk = 8, grupBoslugu = 16, satirBoslugu = 10, kenar = 10;
+            int yarim = KutuCercevesi.Yukseklik / 2;
+            int orta1 = Math.Max(btnYeni.Top + btnYeni.Height / 2, kenar + yarim);
+            int x = Yerles(lblTur, 12, orta1, false) + bosluk;
+            x = Yerles(cmbTur, x, orta1, true) + grupBoslugu;
+            x = Yerles(lblAra, x, orta1, false) + bosluk;
+            Yerles(txtAra, x, orta1, true);
+
+            int orta2 = orta1 + 2 * yarim + satirBoslugu;
+            x = Yerles(chkTarih, 12, orta2, false) + bosluk;
+            x = Yerles(dtpBas, x, orta2, true) + bosluk;
+            x = Yerles(lblTire, x, orta2, false) + bosluk;
+            Yerles(dtpSon, x, orta2, true);
+            pnlUst.Height = orta2 + yarim + kenar;
+        }
+
+        /// <summary>
+        /// Öğeyi verilen sol kenardan başlatıp dikey ortaya koyar; çerçeveli kutuda sol kenar çerçevenin kenarıdır
+        /// (kutu <see cref="KutuCercevesi.PayX"/> içeride). Öğenin (ya da çerçevesinin) sağ kenarını döndürür.
+        /// </summary>
+        private static int Yerles(Control c, int sol, int orta, bool cerceveli)
+        {
+            if (c.AutoSize && (c is Label || c is CheckBox)) c.Size = c.PreferredSize;   // yazı kutusunun AutoSize'ı yalnız boyunu ayarlar; genişliği korunmalı
+            int pay = cerceveli ? KutuCercevesi.PayX : 0;
+            c.Location = new System.Drawing.Point(sol + pay, orta - c.Height / 2);
+            return c.Right + pay;
         }
 
         /// <summary>Seçili poliçeyi kapatır (iptal). İşlem IDisposable LogYazici ile loglanır.</summary>
@@ -83,17 +129,26 @@ namespace SigortaPoliceYonetimi.Forms
                 dgvPoliceler.Columns["PoliceId"].Visible = false;
                 dgvPoliceler.Columns["Prim"].DefaultCellStyle.Format = "N2";
                 dgvPoliceler.Columns["Teminat"].DefaultCellStyle.Format = "N0";
-                lblKayitSayisi.Text = dgvPoliceler.Rows.Count + " poliçe";
+                kayitYazisi = dgvPoliceler.Rows.Count + " poliçe";
+                KayitSayisiniGoster();
             }
             catch (ArgumentException ex)
             {
-                lblKayitSayisi.Text = ex.Message;   // ör. ters tarih aralığı: listeyi bozmadan uyar
+                kayitYazisi = ex.Message;   // ör. ters tarih aralığı: listeyi bozmadan uyar
+                KayitSayisiniGoster();
             }
             catch (Exception ex)
             {
                 MessageBox.Show("Poliçeler yüklenemedi:\n" + ex.Message, "Veritabanı hatası",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+        }
+
+        /// <summary>Alt çubuktaki sayı: işaretli satır varsa başına "n seçili  ·  " eklenir.</summary>
+        private void KayitSayisiniGoster()
+        {
+            int n = secim.SeciliSayisi;
+            lblKayitSayisi.Text = (n > 0 ? n + " seçili  ·  " : "") + kayitYazisi;
         }
 
         private int? SeciliPoliceId()
@@ -157,6 +212,7 @@ namespace SigortaPoliceYonetimi.Forms
 
         private void dgvPoliceler_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
         {
+            if (secim.SecimSutunu(e.ColumnIndex)) return;   // onay kutusu sütunu düzenleme açmaz
             if (e.RowIndex >= 0) btnDuzenle_Click(sender, e);
         }
 

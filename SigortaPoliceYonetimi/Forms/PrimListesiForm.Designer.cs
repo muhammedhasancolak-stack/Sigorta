@@ -18,60 +18,47 @@ namespace SigortaPoliceYonetimi.Forms
         private void InitializeComponent()
         {
             this.pnlUst = new System.Windows.Forms.Panel();
-            this.lblAciklama = new System.Windows.Forms.Label();
             this.lblHasarTutari = new System.Windows.Forms.Label();
-            this.nudHasarTutari = new System.Windows.Forms.NumericUpDown();
+            this.txtHasarTutari = new System.Windows.Forms.TextBox();
             this.dgvPrimler = new System.Windows.Forms.DataGridView();
             this.pnlAlt = new System.Windows.Forms.Panel();
             this.lblOzet = new System.Windows.Forms.Label();
             this.btnKapat = new System.Windows.Forms.Button();
             this.pnlUst.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.nudHasarTutari)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.dgvPrimler)).BeginInit();
             this.pnlAlt.SuspendLayout();
             this.SuspendLayout();
             //
             // pnlUst
             //
-            this.pnlUst.Controls.Add(this.lblAciklama);
             this.pnlUst.Controls.Add(this.lblHasarTutari);
-            this.pnlUst.Controls.Add(this.nudHasarTutari);
+            this.pnlUst.Controls.Add(this.txtHasarTutari);
             this.pnlUst.Dock = System.Windows.Forms.DockStyle.Top;
             this.pnlUst.Location = new System.Drawing.Point(0, 0);
             this.pnlUst.Name = "pnlUst";
-            this.pnlUst.Size = new System.Drawing.Size(1184, 60);
+            this.pnlUst.Size = new System.Drawing.Size(1184, 46);
             this.pnlUst.TabIndex = 0;
-            //
-            // lblAciklama
-            //
-            this.lblAciklama.AutoSize = true;
-            this.lblAciklama.Location = new System.Drawing.Point(12, 10);
-            this.lblAciklama.Name = "lblAciklama";
-            this.lblAciklama.Size = new System.Drawing.Size(600, 13);
-            this.lblAciklama.TabIndex = 0;
-            this.lblAciklama.Text = "Tüm poliçeler tek bir List<Police> içinde. Döngüde aynı metotlar çağrılır; prim ve hasar kuralını nesnenin kendi sınıfı belirler.";
             //
             // lblHasarTutari
             //
             this.lblHasarTutari.AutoSize = true;
-            this.lblHasarTutari.Location = new System.Drawing.Point(12, 35);
+            this.lblHasarTutari.Location = new System.Drawing.Point(12, 16);
             this.lblHasarTutari.Name = "lblHasarTutari";
             this.lblHasarTutari.Size = new System.Drawing.Size(197, 13);
             this.lblHasarTutari.TabIndex = 1;
             this.lblHasarTutari.Text = "Örnek hasar tutarı (HasarKarsilanirMi):";
             //
-            // nudHasarTutari
+            // txtHasarTutari
             //
-            this.nudHasarTutari.Increment = new decimal(new int[] { 10000, 0, 0, 0 });
-            this.nudHasarTutari.Location = new System.Drawing.Point(215, 32);
-            this.nudHasarTutari.Maximum = new decimal(new int[] { 100000000, 0, 0, 0 });
-            this.nudHasarTutari.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
-            this.nudHasarTutari.Name = "nudHasarTutari";
-            this.nudHasarTutari.Size = new System.Drawing.Size(120, 20);
-            this.nudHasarTutari.TabIndex = 2;
-            this.nudHasarTutari.ThousandsSeparator = true;
-            this.nudHasarTutari.Value = new decimal(new int[] { 40000, 0, 0, 0 });
-            this.nudHasarTutari.ValueChanged += new System.EventHandler(this.nudHasarTutari_ValueChanged);
+            this.txtHasarTutari.Location = new System.Drawing.Point(215, 13);
+            this.txtHasarTutari.MaxLength = 15;
+            this.txtHasarTutari.Name = "txtHasarTutari";
+            this.txtHasarTutari.Size = new System.Drawing.Size(140, 20);
+            this.txtHasarTutari.TabIndex = 2;
+            this.txtHasarTutari.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
+            this.txtHasarTutari.TextChanged += new System.EventHandler(this.txtHasarTutari_TextChanged);
+            this.txtHasarTutari.KeyPress += new System.Windows.Forms.KeyPressEventHandler(this.txtHasarTutari_KeyPress);
+            this.txtHasarTutari.Leave += new System.EventHandler(this.txtHasarTutari_Leave);
             //
             // dgvPrimler
             //
@@ -81,12 +68,12 @@ namespace SigortaPoliceYonetimi.Forms
             this.dgvPrimler.BackgroundColor = System.Drawing.Color.White;
             this.dgvPrimler.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             this.dgvPrimler.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.dgvPrimler.Location = new System.Drawing.Point(0, 60);
+            this.dgvPrimler.Location = new System.Drawing.Point(0, 46);
             this.dgvPrimler.Name = "dgvPrimler";
             this.dgvPrimler.ReadOnly = true;
             this.dgvPrimler.RowHeadersVisible = false;
             this.dgvPrimler.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
-            this.dgvPrimler.Size = new System.Drawing.Size(1184, 411);
+            this.dgvPrimler.Size = new System.Drawing.Size(1184, 425);
             this.dgvPrimler.TabIndex = 1;
             this.dgvPrimler.CellFormatting += new System.Windows.Forms.DataGridViewCellFormattingEventHandler(this.dgvPrimler_CellFormatting);
             //
@@ -134,7 +121,6 @@ namespace SigortaPoliceYonetimi.Forms
             this.Load += new System.EventHandler(this.PrimListesiForm_Load);
             this.pnlUst.ResumeLayout(false);
             this.pnlUst.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.nudHasarTutari)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.dgvPrimler)).EndInit();
             this.pnlAlt.ResumeLayout(false);
             this.pnlAlt.PerformLayout();
@@ -145,9 +131,8 @@ namespace SigortaPoliceYonetimi.Forms
         #endregion
 
         private System.Windows.Forms.Panel pnlUst;
-        private System.Windows.Forms.Label lblAciklama;
         private System.Windows.Forms.Label lblHasarTutari;
-        private System.Windows.Forms.NumericUpDown nudHasarTutari;
+        private System.Windows.Forms.TextBox txtHasarTutari;
         private System.Windows.Forms.DataGridView dgvPrimler;
         private System.Windows.Forms.Panel pnlAlt;
         private System.Windows.Forms.Label lblOzet;

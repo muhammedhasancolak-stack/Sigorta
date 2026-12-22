@@ -14,7 +14,7 @@ Ek olarak **telefon kamerasıyla hasar fotoğrafı yükleme** ve **yapay zeka il
 | **Veritabanı** | Microsoft SQL Server (`SigortaDB`) |
 | **IDE** | Visual Studio |
 | **Uygulama adı** | Sigorta360 (geçici ad) |
-| **Güncel sürüm** | `v2` branch'i – Sürüm 0.8 (Excel/PDF çıktısı, QR + Bluetooth ile giriş; 0.7: sol menü, özet ekranı, lacivert açık/koyu tema) · `main` branch'inde v1 (Hafta 1–3) korunur |
+| **Güncel sürüm** | `main` ve `v2` branch'leri – Sürüm 0.9 (yeşil görünüm, yeni sol menü ve hesap menüsü, seçerek dışa aktarma); 0.8: Excel/PDF çıktısı, QR + Bluetooth ile giriş |
 
 ---
 
@@ -143,7 +143,10 @@ erDiagram
 | **Genişletilebilir sigorta türleri:** türler ve poliçe no ön ekleri `SigortaTurleri` tablosunda | `Veritabani/SigortaDB.sql` |
 | **Google (Gmail) ile giriş:** OAuth 2.0, kurulum için [`docs/GOOGLE_GIRIS.md`](docs/GOOGLE_GIRIS.md) | `Data/GoogleGiris.cs` |
 | **Excel ve PDF çıktısı (0.8):** tüm listeler ve 3 rapor "Dışa aktar" ile Excel/PDF; tek poliçe belgesi ve hasar dosyası (fotoğraflı) PDF | `Forms/DisariAktarma.cs`, `Forms/BelgePdf.cs` |
-| **QR + Bluetooth ile giriş (0.8):** QR telefonda onaylanır, ardından kullanıcının bağlı telefonunun Bluetooth ile yakında olduğu kontrol edilir; telefon sol menüdeki "Telefonumu bağla" ile bağlanır | `Data/BluetoothYakinlik.cs`, `Forms/TelefonBaglaForm.cs` |
+| **QR + Bluetooth ile giriş (0.8):** QR telefonda onaylanır, ardından kullanıcının bağlı telefonunun Bluetooth ile yakında olduğu kontrol edilir; telefon Hesap ayarları'ndaki "Telefonumu bağla" ile bağlanır | `Data/BluetoothYakinlik.cs`, `Forms/TelefonBaglaForm.cs` |
+| **Yeni görünüm (0.9):** yeşil açık tema, yuvarlak butonlar ve giriş kutuları, tablolarda renkli durum rozetleri, gruplu sol menü, kart düzeninde poliçe / müşteri / hasar pencereleri, Özet'te poliçe dağılımı grafiği | `Forms/Tema.cs`, `Forms/Parcalar.cs`, `Forms/AnaForm.cs`, `Forms/OzetPaneli.cs` |
+| **Hesap menüsü ve Hesap ayarları (0.9):** sol alttaki hesap kartından açılır; Google hesabı ve telefon bağlama bu sayfadadır | `Forms/HesapKarti.cs`, `Forms/HesapAyarlariPaneli.cs` |
+| **Seçerek dışa aktarma (0.9):** liste, tarife ve rapor tablolarında satırlar kutucukla işaretlenir; işaretli satır varsa o tablodan Excel/PDF'e yalnız işaretliler yazılır | `Forms/SatirSecimi.cs`, `Forms/DisariAktarma.cs` |
 
 > Tarife değerleri haber ve karşılaştırma sitelerinden derlenmiştir; resmî SEDDK ve DASK tablolarıyla doğrulanmalıdır.
 > Kaynaklar Tarifeler ekranındaki "Kaynak" sütununda yazar.
@@ -159,7 +162,7 @@ Telefon sayfaları ayrı bir ASP.NET Core projesidir (`SigortaPoliceYonetimi.Mob
 
 | Özellik | Nasıl? | Nerede? |
 |---|---|---|
-| **QR ile giriş** (WhatsApp Web gibi) | Giriş ekranı → "Telefonla QR ile giriş"; telefonda kullanıcı bilgileriyle onaylanınca masaüstü oturumu açılır. Kod 2 dk geçerli, tek kullanımlık | `Forms/QrForm`, `Data/QrIslemleri.cs`, `wwwroot/qgiris.html` |
+| **QR ile giriş** (WhatsApp Web gibi) | Giriş ekranı → "Telefonla giriş (QR + Bluetooth)"; telefonda kullanıcı bilgileriyle onaylanıp Bluetooth kontrolü geçilince masaüstü oturumu açılır (hesaba bağlı telefon yoksa uyarıyla geçilir). Kod 2 dk geçerli, tek kullanımlık | `Forms/QrForm`, `Data/QrIslemleri.cs`, `wwwroot/qgiris.html` |
 | **Müşterinin telefondan hasar bildirimi** | Hasarlar → "Telefonla Bildir (QR)"; müşteri TC + poliçe no ile doğrular, kameradan fotoğraf çeker, bildirir | `wwwroot/hasar.html`, `Mobil/Veri.cs` |
 | **Hasara telefondan fotoğraf** | Hasar detayı → "Telefondan (QR)"; çekilen fotoğraflar o hasara anında eklenir | `wwwroot/foto.html` |
 
@@ -177,8 +180,8 @@ Fotoğraflar veritabanında (`HasarFotograflari.Veri`) saklanır. Telefon sunucu
 | Sürüm | Planlanan |
 |---|---|
 | ✅ **0.8** | Excel ve PDF çıktısı, QR + Bluetooth ile giriş (tamamlandı) |
-| **0.9** | Modern SaaS görünüm: yuvarlak butonlar, renkli durum rozetleri, kullanıcı menüsü (profil, ayarlar, açık/koyu tema) |
-| **1.0** | Yeni giriş ekranı, müşteri kaydı, KVKK onayı, e-posta doğrulama kodu, şifremi unuttum, hesap kilidi, TC şifreleme, profil ve hesap ayarları |
+| ✅ **0.9** | Modern SaaS görünüm: yuvarlak butonlar, renkli durum rozetleri, hesap menüsü (Hesap ayarları, Oturumu kapat), seçerek dışa aktarma (tamamlandı) |
+| **1.0** | E-posta ile giriş, müşteri kaydı, KVKK onayı, e-posta doğrulama kodu, şifremi unuttum, hesap kilidi, TC şifreleme, şifre değiştirme, tema seçimi ve hesap silme |
 | **1.1** | Müşteri paneli: profil tamamlama kartı, sigorta türü kartları, kasko seçenekleri ve teklif |
 | **1.2** | Bildirimler (e-posta ve uygulama içi), yenileme hatırlatması, ödemeler / taksit takibi |
 | **1.3** | Kullanıcı yönetimi (yönetici paneli) |
@@ -216,7 +219,7 @@ Demo kullanıcıları (şifre: `1234`):
 └── SigortaPoliceYonetimi/
     ├── Models/                   Police (+3 alt sınıf), Musteri, Prim, Hasar, Kullanici/Oturum
     ├── Data/                     VeriTabani, *Islemleri sınıfları, LogYazici (IDisposable), RaporIslemleri
-    ├── Forms/                    Windows Forms ekranları + Tema (lacivert, açık/koyu) + Logo
+    ├── Forms/                    Windows Forms ekranları + Tema (yeşil, açık) + ortak parçalar + Logo
     ├── App.config                Bağlantı dizesi
     └── Program.cs                Giriş ekranı → ana menü
 ```

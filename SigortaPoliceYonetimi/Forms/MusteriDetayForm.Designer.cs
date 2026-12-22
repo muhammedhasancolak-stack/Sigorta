@@ -127,7 +127,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.lblDogum.Name = "lblDogum";
             this.lblDogum.Size = new System.Drawing.Size(73, 13);
             this.lblDogum.TabIndex = 10;
-            this.lblDogum.Text = "Doğum Tarihi";
+            this.lblDogum.Text = "Doğum tarihi";
             //
             // dtpDogum
             //

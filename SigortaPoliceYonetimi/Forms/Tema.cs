@@ -9,8 +9,8 @@ using System.Windows.Forms;
 namespace SigortaPoliceYonetimi.Forms
 {
     /// <summary>
-    /// "Kurumsal lacivert" temasını (docs/DESIGN.md) formlara uygular. Açık ve koyu iki mod vardır;
-    /// seçilen mod kullanıcının bilgisayarında saklanır. Renkler tek yerde durur, tema değişirse yalnızca burası değişir.
+    /// "Zümrüt" temasını (docs/DESIGN.md) formlara uygular. Şimdilik yalnız açık tema vardır; koyu mod kodu
+    /// duruyor ama kapalı (sonra eklenip ona göre düzenlenecek). Renkler tek yerde durur, tema değişirse yalnızca burası değişir.
     /// </summary>
     public static class Tema
     {
@@ -31,8 +31,8 @@ namespace SigortaPoliceYonetimi.Forms
         /// <summary>Kayıtlı modu okur (uygulama açılırken bir kez çağrılır).</summary>
         public static void Yukle()
         {
-            try { Koyu = File.Exists(AyarDosyasi) && File.ReadAllText(AyarDosyasi).Trim() == "koyu"; }
-            catch (Exception) { Koyu = false; }   // ayar okunamazsa açık mod
+            // 0.9: koyu mod bu sürümde kapalı; kayıtlı "koyu" tercihi yok sayılır (görünümü bozuyordu).
+            Koyu = false;
         }
 
         /// <summary>Modu değiştirir ve bir sonraki açılış için saklar.</summary>
@@ -53,37 +53,70 @@ namespace SigortaPoliceYonetimi.Forms
         private static Color Sec(string acik, string koyu) { return H(Koyu ? koyu : acik); }
 
         /// <summary>Başlıklar, logo yazısı, vurgulu metin.</summary>
-        public static Color KoyuAna { get { return Sec("#0C2D57", "#8AB4F0"); } }
+        public static Color KoyuAna { get { return Sec("#0B4F3C", "#8AB4F0"); } }
         /// <summary>Birincil buton, tablo başlığı.</summary>
-        public static Color Ana { get { return Sec("#1F5FAF", "#3B7DD8"); } }
+        public static Color Ana { get { return Sec("#0E7C5A", "#3B7DD8"); } }
         /// <summary>Birincil butonun üzerine gelince.</summary>
-        public static Color AnaUzerinde { get { return Sec("#174C8F", "#5591E3"); } }
+        public static Color AnaUzerinde { get { return Sec("#0B5D46", "#5591E3"); } }
         /// <summary>Seçili satır, seçili öğe zemini.</summary>
-        public static Color AcikVurgu { get { return Sec("#E3EDF9", "#22385C"); } }
+        public static Color AcikVurgu { get { return Sec("#E8F5EF", "#22385C"); } }
         /// <summary>Tablolarda alternatif satır.</summary>
-        public static Color SatirZemini { get { return Sec("#F3F7FC", "#1A2436"); } }
+        public static Color SatirZemini { get { return Sec("#F3F6F5", "#1A2436"); } }
         /// <summary>Form arka planı.</summary>
-        public static Color SayfaZemini { get { return Sec("#F5F7FA", "#0F1623"); } }
+        public static Color SayfaZemini { get { return Sec("#F6F8F7", "#0F1623"); } }
         /// <summary>Kartlar, giriş kutuları, tablolar.</summary>
         public static Color Yuzey { get { return Sec("#FFFFFF", "#172033"); } }
-        public static Color Kenarlik { get { return Sec("#DDE3EC", "#2B3850"); } }
-        public static Color Metin { get { return Sec("#14213D", "#E6ECF5"); } }
-        public static Color IkincilMetin { get { return Sec("#4A5873", "#9AA8BF"); } }
+        public static Color Kenarlik { get { return Sec("#E3E8E6", "#2B3850"); } }
+        public static Color Metin { get { return Sec("#14231D", "#E6ECF5"); } }
+        public static Color IkincilMetin { get { return Sec("#4B5B55", "#9AA8BF"); } }
 
         /// <summary>Sol menü ve giriş ekranının marka alanı (iki modda da koyu lacivert).</summary>
-        public static Color MenuZemini { get { return Sec("#0C2D57", "#0B1220"); } }
-        public static Color MenuSecili { get { return Sec("#1A4377", "#1B2A45"); } }
-        public static Color MenuUzerinde { get { return Sec("#143A69", "#151F33"); } }
+        public static Color MenuZemini { get { return Sec("#0B4F3C", "#0B1220"); } }
+        public static Color MenuSecili { get { return Sec("#17664F", "#1B2A45"); } }
+        public static Color MenuUzerinde { get { return Sec("#125A45", "#151F33"); } }
         public static Color MenuMetin { get { return H("#FFFFFF"); } }
-        public static Color MenuIkincilMetin { get { return Sec("#A9BEDB", "#8796B0"); } }
-        public static Color MenuCizgi { get { return H("#5B9BF0"); } }
+        public static Color MenuIkincilMetin { get { return Sec("#CFE5DC", "#8796B0"); } }
+        public static Color MenuCizgi { get { return H("#1FA37A"); } }
 
-        public static Color Basari { get { return Sec("#1E7B34", "#5CC27A"); } }
-        public static Color Uyari { get { return Sec("#A15C00", "#E7A940"); } }
-        public static Color Hata { get { return Sec("#C62828", "#F07070"); } }
-        public static Color BasariZemini { get { return Sec("#E6F4EA", "#16301F"); } }
-        public static Color UyariZemini { get { return Sec("#FFF3E0", "#3A2C12"); } }
-        public static Color HataZemini { get { return Sec("#FDECEA", "#3D1C1F"); } }
+        // Sol alttaki hesap kartı ve üstünde açılan hesap menüsü (Öneri A)
+        /// <summary>Hesap kartının zemini (menü kapalıyken).</summary>
+        public static Color HesapKartZemini { get { return Sec("#0B4F3C", "#111A2B"); } }
+        /// <summary>Hesap kartının zemini: fare üzerindeyken ya da menü açıkken.</summary>
+        public static Color HesapKartAcik { get { return Sec("#125A45", "#1B2A45"); } }
+        public static Color HesapKartCerceve { get { return Sec("#1D6852", "#22314D"); } }
+        /// <summary>Menü açıkken kartın çerçevesi (canlı yeşil / mavi).</summary>
+        public static Color HesapKartAcikCerceve { get { return Sec("#1FA37A", "#3B7DD8"); } }
+        /// <summary>Kartta rol yazısı ("Yönetici").</summary>
+        public static Color HesapRolMetin { get { return Sec("#9FCBB9", "#8796B0"); } }
+        public static Color HesapRolMetinAcik { get { return Sec("#BFE0D2", "#A9B6CC"); } }
+        public static Color HesapAvatarZemini { get { return Sec("#DDF0E8", "#22385C"); } }
+        public static Color HesapAvatarMetin { get { return Sec("#0B5D46", "#E6ECF5"); } }
+        /// <summary>Hesap menüsü paneli: beyaz zemin, ince yeşilimsi çerçeve.</summary>
+        public static Color HesapMenuZemini { get { return Sec("#FFFFFF", "#172033"); } }
+        public static Color HesapMenuKenar { get { return Sec("#CFE5DC", "#2B3850"); } }
+        public static Color HesapMenuAyirici { get { return Sec("#E3E8E6", "#2B3850"); } }
+        /// <summary>Menü satırının üzerine gelince (belirgin olsun diye satır zemininden bir ton koyu).</summary>
+        public static Color HesapMenuUzerinde { get { return Sec("#EAF1EE", "#22385C"); } }
+        /// <summary>"Oturumu kapat" satırının üzerine gelince.</summary>
+        public static Color HesapMenuTehlikeUzerinde { get { return Sec("#FCEEEC", "#3D1C1F"); } }
+        /// <summary>"Hesap ayarları" ikon kutusu ve ikonu.</summary>
+        public static Color HesapMenuIkonZemini { get { return Sec("#E8F5EF", "#22385C"); } }
+        public static Color HesapMenuIkon { get { return Sec("#0E7C5A", "#8AB4F0"); } }
+
+        /// <summary>Tehlikeli butonlar (Sil, Reddet, İptal): dolu kırmızı zemin.</summary>
+        public static Color Tehlike { get { return H("#C4321F"); } }
+        public static Color TehlikeUzerinde { get { return H("#A82A1A"); } }
+        /// <summary>Giriş kutuları ve ikincil butonların çerçevesi.</summary>
+        public static Color KutuKenari { get { return H("#CBD5D1"); } }
+        /// <summary>Zil, "Hasar bildir" uyarı ikonu gibi dikkat çeken sarı.</summary>
+        public static Color Sari { get { return H("#C98A00"); } }
+
+        public static Color Basari { get { return Sec("#0D6B3F", "#5CC27A"); } }
+        public static Color Uyari { get { return Sec("#8F5200", "#E7A940"); } }
+        public static Color Hata { get { return Sec("#B42318", "#F07070"); } }
+        public static Color BasariZemini { get { return Sec("#E2F4EA", "#16301F"); } }
+        public static Color UyariZemini { get { return Sec("#FDF0D9", "#3A2C12"); } }
+        public static Color HataZemini { get { return Sec("#FDE7E5", "#3D1C1F"); } }
 
         public static readonly Font Yazi = new Font("Segoe UI", 9F);
         public static readonly Font Baslik = new Font("Segoe UI Semibold", 14F);
@@ -107,7 +140,7 @@ namespace SigortaPoliceYonetimi.Forms
                 Telefon = '', Uyari = '', Engel = '', Kapat = '', GirisKapisi = '',
                 Eposta = '', Ev = '', Kisiler = '', Belge = '', Liste = '',
                 Araba = '', Kart = '', Rapor = '', Etiket = '', Gunes = '',
-                Ay = '', Bilgi = '', Takvim = '', DisariAktar = '\uE896';
+                Ay = '', Ayar = '\uE713', Zil = '\uEA8F', Kilit = '\uE72E', Yukari = '\uE70E', Asagi = '\uE70D', Bilgi = '', Takvim = '', DisariAktar = '\uE896';
         }
 
         /// <summary>Bir ikonu verilen renkte ve boyutta resme çevirir (butonlara ve menüye koymak için).</summary>
@@ -138,11 +171,11 @@ namespace SigortaPoliceYonetimi.Forms
             { "btnHasarBildir", Ikon.Uyari }, { "btnDisariAktar", Ikon.DisariAktar }, { "btnPdf", Ikon.Belge }
         };
 
-        /// <summary>Birincil (dolu lacivert) görünecek butonların adları.</summary>
+        /// <summary>Birincil (dolu yeşil) görünecek butonların adları; "Onayla" da dolu yeşildir.</summary>
         private static readonly string[] BirincilButonlar =
             { "btnYeni", "btnKaydet", "btnGiris", "btnBildir", "btnOnayla", "btnHesapla" };
 
-        /// <summary>Tehlikeli işlem (kırmızı kenarlı) butonlarının adları.</summary>
+        /// <summary>Tehlikeli işlem (dolu kırmızı) butonlarının adları.</summary>
         private static readonly string[] TehlikeliButonlar = { "btnSil", "btnReddet", "btnIptal" };
 
         /// <summary>Tag'i bu değer olan kontroller (ve içindekiler) boyanmaz; kendi renklerini kendileri verir.</summary>
@@ -186,7 +219,7 @@ namespace SigortaPoliceYonetimi.Forms
                 else if (c is DataGridView) TabloBoya((DataGridView)c);
                 else if (c is TextBoxBase) KutuBoya(c, ((TextBoxBase)c).ReadOnly);
                 else if (c is ComboBox) AcilirListeBoya((ComboBox)c);
-                else if (c is NumericUpDown) { ((NumericUpDown)c).BorderStyle = BorderStyle.FixedSingle; KutuBoya(c, ((NumericUpDown)c).ReadOnly); }
+                else if (c is NumericUpDown) { if (!KutuCercevesi.Kayitli(c)) ((NumericUpDown)c).BorderStyle = BorderStyle.FixedSingle; KutuBoya(c, ((NumericUpDown)c).ReadOnly); }
                 else if (c is ListBox) KutuBoya(c, false);
                 else if (c is Label) c.ForeColor = MetinRengi(c.ForeColor);
                 else if (c is CheckBox || c is RadioButton) c.ForeColor = MetinRengi(c.ForeColor);
@@ -243,39 +276,57 @@ namespace SigortaPoliceYonetimi.Forms
         {
             c.BackColor = saltOkunur ? SatirZemini : Yuzey;
             c.ForeColor = Metin;
-            if (c is TextBox) ((TextBox)c).BorderStyle = BorderStyle.FixedSingle;
+            if (c is TextBox && !KutuCercevesi.Kayitli(c)) ((TextBox)c).BorderStyle = BorderStyle.FixedSingle;   // yuvarlak çerçeveli kutuya dokunma
         }
 
-        /// <summary>Butonu adına göre birincil, ikincil veya tehlikeli görünümde boyar ve ikonunu koyar.</summary>
+        /// <summary>Butonun görünüm türü: adına göre belirlenir.</summary>
+        private enum ButonTuru { Ikincil, Birincil, Tehlike }
+
+        private static ButonTuru TurBul(Button b)
+        {
+            if (Array.IndexOf(BirincilButonlar, b.Name) >= 0) return ButonTuru.Birincil;
+            if (Array.IndexOf(TehlikeliButonlar, b.Name) >= 0) return ButonTuru.Tehlike;
+            return ButonTuru.Ikincil;
+        }
+
+        /// <summary>
+        /// Butonu adına göre birincil (dolu yeşil), tehlikeli (dolu kırmızı) veya ikincil (beyaz, gri çerçeve)
+        /// görünümde boyar ve ikonunu koyar. Köşeler yuvarlak, yazı ve ikon ortalı çizilir (<see cref="ButonCiz"/>).
+        /// </summary>
         public static void ButonBoya(Button b)
         {
             b.FlatStyle = FlatStyle.Flat;
             b.Cursor = Cursors.Hand;
             b.UseVisualStyleBackColor = false;
+            b.FlatAppearance.BorderSize = 0;
 
-            bool birincil = Array.IndexOf(BirincilButonlar, b.Name) >= 0;
-            bool tehlikeli = Array.IndexOf(TehlikeliButonlar, b.Name) >= 0;
-            if (birincil)
-            {
-                b.BackColor = Ana;
-                b.ForeColor = Color.White;
-                b.FlatAppearance.BorderSize = 0;
-                b.FlatAppearance.MouseOverBackColor = AnaUzerinde;
-                b.FlatAppearance.MouseDownBackColor = KoyuAna;
-            }
-            else
-            {
-                b.BackColor = Yuzey;
-                b.ForeColor = tehlikeli ? Hata : Metin;
-                b.FlatAppearance.BorderSize = 1;
-                b.FlatAppearance.BorderColor = tehlikeli ? Hata : Kenarlik;
-                b.FlatAppearance.MouseOverBackColor = tehlikeli ? HataZemini : AcikVurgu;
-                b.FlatAppearance.MouseDownBackColor = tehlikeli ? HataZemini : AcikVurgu;
-            }
+            ButonTuru tur = TurBul(b);
+            b.BackColor = tur == ButonTuru.Birincil ? Ana : tur == ButonTuru.Tehlike ? Tehlike : Yuzey;
+            b.ForeColor = tur == ButonTuru.Ikincil ? Metin : Color.White;
+            b.FlatAppearance.MouseOverBackColor = b.BackColor;   // üzerine gelme rengini ButonCiz verir
+            b.FlatAppearance.MouseDownBackColor = b.BackColor;
+
+            // Titreme olmasın diye çift tamponlama (korumalı özellik olduğu için yansıma ile açılır)
+            typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                .SetValue(b, true, null);
+
+            b.Paint -= ButonCiz;
+            b.Paint += ButonCiz;
+            b.MouseEnter -= ButonYenile; b.MouseEnter += ButonYenile;
+            b.MouseLeave -= ButonYenile; b.MouseLeave += ButonYenile;
+            b.MouseDown -= ButonYenileFare; b.MouseDown += ButonYenileFare;
+            b.MouseUp -= ButonYenileFare; b.MouseUp += ButonYenileFare;
+            b.EnabledChanged -= ButonYenile; b.EnabledChanged += ButonYenile;
 
             char ikon;
             if (ButonIkonlari.TryGetValue(b.Name, out ikon)) ButonaIkonKoy(b, ikon);
         }
+
+        private static void ButonYenile(object sender, EventArgs e) { ((Control)sender).Invalidate(); }
+        private static void ButonYenileFare(object sender, MouseEventArgs e) { ((Control)sender).Invalidate(); }
+
+        /// <summary>Uyarı ikonu sarı çizilecek butonlar (ör. "Hasar bildir").</summary>
+        private static readonly string[] SariIkonluButonlar = { "btnHasarBildir" };
 
         /// <summary>Butona yazının soluna ikon koyar; buton dar kalırsa ikon eklenmez, yazı kesilmesin.</summary>
         public static void ButonaIkonKoy(Button b, char ikon)
@@ -284,46 +335,280 @@ namespace SigortaPoliceYonetimi.Forms
             if (yaziGenisligi + 16 + 6 + 12 > b.Width) return;
 
             if (b.Image != null) b.Image.Dispose();
-            b.Image = IkonResmi(ikon, b.ForeColor, 16);
+            Color renk = Array.IndexOf(SariIkonluButonlar, b.Name) >= 0 ? Sari : b.ForeColor;
+            b.Image = IkonResmi(ikon, renk, 16);
             b.ImageAlign = ContentAlignment.MiddleCenter;
             b.TextAlign = ContentAlignment.MiddleCenter;
             b.TextImageRelation = TextImageRelation.ImageBeforeText;
+            b.Disposed -= ButonResminiKapat;
+            b.Disposed += ButonResminiKapat;
         }
 
-        /// <summary>DataGridView: lacivert başlık, alternatif satır rengi, rahat satır yüksekliği, renkli "Durum" sütunu.</summary>
+        /// <summary>Buton kapanınca ikon resmini de kapatır (WinForms, butonun Image nesnesini kendisi kapatmaz).</summary>
+        private static void ButonResminiKapat(object sender, EventArgs e)
+        {
+            Image resim = ((Button)sender).Image;
+            if (resim != null) resim.Dispose();
+        }
+
+        /// <summary>Control.ShowFocusCues korumalı olduğu için yansıma ile okunur.</summary>
+        private static readonly System.Reflection.PropertyInfo OdakIpucu = typeof(Control).GetProperty("ShowFocusCues",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+
+        /// <summary>Devre dışı butonun ikonu yarı saydam çizilir.</summary>
+        private static readonly System.Drawing.Imaging.ImageAttributes YariSaydam = YariSaydamOlustur();
+
+        private static System.Drawing.Imaging.ImageAttributes YariSaydamOlustur()
+        {
+            var m = new System.Drawing.Imaging.ColorMatrix { Matrix33 = 0.45f };
+            var a = new System.Drawing.Imaging.ImageAttributes();
+            a.SetColorMatrix(m);
+            return a;
+        }
+
+        /// <summary>
+        /// Yuvarlak köşeli buton çizimi: köşe 8 px (ekran ölçeğine göre büyür), yumuşatılmış kenar,
+        /// ikon + yazı birlikte ortalanır. Üzerine gelince ve basılınca ton koyulaşır, klavye odağında
+        /// yeşil halka, devre dışıyken soluk görünür.
+        /// </summary>
+        private static void ButonCiz(object sender, PaintEventArgs e)
+        {
+            Button b = (Button)sender;
+            Graphics g = e.Graphics;
+            ButonTuru tur = TurBul(b);
+
+            bool uzerinde = b.Enabled && b.ClientRectangle.Contains(b.PointToClient(Cursor.Position));
+            bool basili = uzerinde && (Control.MouseButtons & MouseButtons.Left) != 0;
+
+            Color dolgu, kenar, yazi;
+            if (tur == ButonTuru.Birincil) { dolgu = basili ? KoyuAna : uzerinde ? AnaUzerinde : Ana; kenar = dolgu; yazi = Color.White; }
+            else if (tur == ButonTuru.Tehlike) { dolgu = basili || uzerinde ? TehlikeUzerinde : Tehlike; kenar = dolgu; yazi = Color.White; }
+            else { dolgu = basili ? AcikVurgu : uzerinde ? SatirZemini : Yuzey; kenar = uzerinde ? Ana : KutuKenari; yazi = Metin; }
+            if (!b.Enabled)
+            {
+                dolgu = Karistir(dolgu, Yuzey, 0.5f);
+                kenar = Karistir(kenar, Yuzey, 0.5f);
+                yazi = Karistir(yazi, Yuzey, 0.55f);
+            }
+
+            g.Clear(b.Parent != null ? b.Parent.BackColor : SayfaZemini);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            float olcek = b.DeviceDpi / 96f;
+            RectangleF r = new RectangleF(0.5f, 0.5f, b.Width - 1.5f, b.Height - 1.5f);
+            using (GraphicsPath yol = YuvarlakYol(r, 8f * olcek))
+            {
+                using (SolidBrush f = new SolidBrush(dolgu)) g.FillPath(f, yol);
+                using (Pen p = new Pen(kenar, 1f)) g.DrawPath(p, yol);
+            }
+            if (b.Focused && (bool)OdakIpucu.GetValue(b, null))   // yalnız klavyeyle gezinirken
+            {
+                RectangleF ic = RectangleF.Inflate(r, -2f, -2f);
+                using (GraphicsPath yol = YuvarlakYol(ic, 6.5f * olcek))
+                using (Pen p = new Pen(tur == ButonTuru.Ikincil ? H("#BFE6D5") : Color.FromArgb(150, Color.White), 2f))
+                    g.DrawPath(p, yol);
+            }
+
+            // İkon + yazı ortalı
+            const TextFormatFlags bicim = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
+            Size yaziBoyu = TextRenderer.MeasureText(g, b.Text, b.Font, Size.Empty, bicim);
+            int bosluk = b.Image != null ? (int)(6 * olcek) : 0;
+            int resimGen = b.Image != null ? b.Image.Width : 0;
+            int toplam = resimGen + bosluk + yaziBoyu.Width;
+            int x = Math.Max(4, (b.Width - toplam) / 2);
+            if (b.Image != null)
+            {
+                Rectangle hedef = new Rectangle(x, (b.Height - b.Image.Height) / 2, b.Image.Width, b.Image.Height);
+                if (b.Enabled) g.DrawImage(b.Image, hedef);
+                else g.DrawImage(b.Image, hedef, 0, 0, b.Image.Width, b.Image.Height, GraphicsUnit.Pixel, YariSaydam);
+            }
+            Rectangle yaziAlani = new Rectangle(x + resimGen + bosluk, 0, b.Width - (x + resimGen + bosluk) - 4, b.Height);
+            TextRenderer.DrawText(g, b.Text, b.Font, yaziAlani, yazi,
+                bicim | TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+        }
+
+        /// <summary>İki rengi verilen oranda karıştırır (0 = ilk renk, 1 = ikinci renk).</summary>
+        private static Color Karistir(Color a, Color b, float oran)
+        {
+            return Color.FromArgb((int)(a.R + (b.R - a.R) * oran), (int)(a.G + (b.G - a.G) * oran), (int)(a.B + (b.B - a.B) * oran));
+        }
+
+        /// <summary>Yumuşatılmış çizim için ondalıklı yuvarlak köşeli dikdörtgen.</summary>
+        public static GraphicsPath YuvarlakYol(RectangleF r, float yaricap)
+        {
+            float d = Math.Min(yaricap * 2, Math.Min(r.Width, r.Height));
+            GraphicsPath yol = new GraphicsPath();
+            yol.AddArc(r.X, r.Y, d, d, 180, 90);
+            yol.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            yol.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            yol.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            yol.CloseFigure();
+            return yol;
+        }
+
+        /// <summary>
+        /// DataGridView (0.9): açık gri başlık, 44 px ferah satırlar, ince yatay çizgiler, açık yeşil seçili satır,
+        /// "Durum" sütununda hap şeklinde renkli rozet. Çift tamponlama açıktır (titreme ve kaydırma kasması olmaz).
+        /// </summary>
         public static void TabloBoya(DataGridView g)
         {
             g.BackgroundColor = Yuzey;
             g.BorderStyle = BorderStyle.None;
-            g.GridColor = Kenarlik;
+            g.GridColor = H("#EDF1EF");
             g.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
             g.EnableHeadersVisualStyles = false;
             g.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
-            g.ColumnHeadersDefaultCellStyle.BackColor = Koyu ? H("#1E2D47") : Ana;
-            g.ColumnHeadersDefaultCellStyle.ForeColor = Koyu ? Metin : Color.White;
-            g.ColumnHeadersDefaultCellStyle.SelectionBackColor = g.ColumnHeadersDefaultCellStyle.BackColor;
-            g.ColumnHeadersDefaultCellStyle.SelectionForeColor = g.ColumnHeadersDefaultCellStyle.ForeColor;
+            g.ColumnHeadersDefaultCellStyle.BackColor = SatirZemini;
+            g.ColumnHeadersDefaultCellStyle.ForeColor = IkincilMetin;
+            g.ColumnHeadersDefaultCellStyle.SelectionBackColor = SatirZemini;
+            g.ColumnHeadersDefaultCellStyle.SelectionForeColor = IkincilMetin;
             g.ColumnHeadersDefaultCellStyle.Font = KalinYazi;
-            g.ColumnHeadersDefaultCellStyle.Padding = new Padding(4, 0, 0, 0);
+            g.ColumnHeadersDefaultCellStyle.Padding = new Padding(8, 0, 4, 0);
             g.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            g.ColumnHeadersHeight = 34;
+            g.ColumnHeadersHeight = 40;
             g.DefaultCellStyle.BackColor = Yuzey;
             g.DefaultCellStyle.ForeColor = Metin;
             g.DefaultCellStyle.SelectionBackColor = AcikVurgu;
             g.DefaultCellStyle.SelectionForeColor = Metin;
-            g.DefaultCellStyle.Padding = new Padding(4, 0, 0, 0);
-            g.AlternatingRowsDefaultCellStyle.BackColor = SatirZemini;
+            g.DefaultCellStyle.Padding = new Padding(8, 0, 4, 0);
+            g.AlternatingRowsDefaultCellStyle.BackColor = Yuzey;
             g.AlternatingRowsDefaultCellStyle.ForeColor = Metin;
-            g.RowTemplate.Height = 30;
+            g.RowTemplate.Height = 44;
+            foreach (DataGridViewRow r in g.Rows) r.Height = 44;
             g.RowHeadersVisible = false;
+
+            // Titreme olmasın diye çift tamponlama (korumalı özellik; yansıma ile açılır)
+            typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                .SetValue(g, true, null);
 
             g.CellFormatting -= DurumHucresi;
             g.CellFormatting += DurumHucresi;
+            g.CellPainting -= DurumRozeti;
+            g.CellPainting += DurumRozeti;
+            g.DataBindingComplete -= DurumSutunuGenislet;
+            g.DataBindingComplete += DurumSutunuGenislet;
         }
 
         /// <summary>
-        /// "Durum" sütunundaki değerleri renkli etiket gibi gösterir:
-        /// Aktif / Onaylandı yeşil, Beklemede turuncu, İptal / Reddedildi / Süresi doldu kırmızı.
+        /// Verilen sütunlarda hücreleri ve başlığı aynı tarafa hizalar (sayılar sağa, sayaçlar ortaya).
+        /// Sıralanabilir başlık, sıralama oku için yazının sağında yer ayırır; bu yüzden sağa/ortaya hizalı başlık
+        /// hücrelerden kayık görünürdü. Sıralama açık kalsın diye bu başlıklar <see cref="BaslikCiz"/> ile çizilir:
+        /// yazı hücrelerle aynı dolguyla hizalanır, ok yazının üstüne binmeyen ayrı bir köşeye konur.
+        /// Sütunlar her DataSource bağlamasında yeniden oluştuğu için bağlamadan SONRA çağrılmalıdır.
+        /// Listede olmayan sütun adı atlanır.
+        /// </summary>
+        public static void SutunHizala(DataGridView g, DataGridViewContentAlignment hiza, params string[] sutunlar)
+        {
+            foreach (string ad in sutunlar)
+            {
+                if (!g.Columns.Contains(ad)) continue;
+                DataGridViewColumn c = g.Columns[ad];
+                c.DefaultCellStyle.Alignment = hiza;
+                c.HeaderCell.Style.Alignment = hiza;
+            }
+            g.CellPainting -= BaslikCiz;
+            g.CellPainting += BaslikCiz;
+        }
+
+        /// <summary>
+        /// <see cref="SutunHizala"/> ile sağa ya da ortaya hizalanmış sütun başlığını çizer. Yazı, WinForms'un çizdiği
+        /// başlıkla aynı yere (dolgu + aynı kenar payları, aynı dikey ortalama) konur; böylece sıralama oku görünse de görünmese de hücrelerle aynı
+        /// çizgide biter/ortalanır. Ok: sağa hizalıda en geniş satırın hemen solunda (yer yoksa sol dolgunun içinde),
+        /// ortalıda sağ dolgu içinde. Yazı alanı ok için daraltılmaz; sıralama yazının satırlara bölünüşünü değiştirmez.
+        /// Tablo bütün hücreler için aynı Graphics nesnesini kullandığından çizim durumu Save/Restore ile korunur.
+        /// </summary>
+        private static void BaslikCiz(object sender, DataGridViewCellPaintingEventArgs e)
+        {
+            if (e.RowIndex != -1 || e.ColumnIndex < 0) return;
+            DataGridView g = (DataGridView)sender;
+            DataGridViewColumn c = g.Columns[e.ColumnIndex];
+            DataGridViewContentAlignment hiza = c.HeaderCell.Style.Alignment;
+            bool sag = hiza == DataGridViewContentAlignment.MiddleRight;
+            bool orta = hiza == DataGridViewContentAlignment.MiddleCenter;
+            if (!sag && !orta) return;
+
+            // Yatayda dolgu + 2 px kenar payı (hücrelerle aynı çizgi). Dikeyde WinForms başlık yazısına üstte ve altta
+            // 1 px pay bırakır (DrawToBitmap ile piksel karşılaştırılarak doğrulandı); aynısı yapılınca yazı diğer başlıklarla aynı hizada.
+            const int solPay = 2, sagPay = 2, dikeyPay = 1, okGen = 9, okYuk = 7, okBosluk = 4;
+            e.PaintBackground(e.CellBounds, false);
+            e.Paint(e.CellBounds, DataGridViewPaintParts.Border);
+
+            Rectangle h = e.CellBounds;
+            Padding d = e.CellStyle.Padding;
+            Rectangle yaziAlani = new Rectangle(h.X + d.Left + solPay, h.Y + d.Top + dikeyPay,
+                h.Width - d.Horizontal - solPay - sagPay, h.Height - d.Vertical - 2 * dikeyPay);
+
+            string yazi = e.FormattedValue == null ? "" : e.FormattedValue.ToString();
+            // Biçim de WinForms'unkiyle aynı: kaydırma açıksa (başlıklarda varsayılan) WordBreak, kapalıysa tek satır + "…".
+            // SingleLine'da Windows dikey ortalamayı farklı yuvarladığı için yazı 1-2 px yukarıda kalıyordu.
+            TextFormatFlags bicim = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.PreserveGraphicsClipping
+                                    | (e.CellStyle.WrapMode == DataGridViewTriState.False
+                                        ? TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis
+                                        : TextFormatFlags.WordBreak)
+                                    | (sag ? TextFormatFlags.Right : TextFormatFlags.HorizontalCenter);
+            SortOrder yon = c.HeaderCell.SortGlyphDirection;
+            Rectangle ok = Rectangle.Empty;
+            if (yon != SortOrder.None)
+            {
+                // Sağa hizalı başlıkta ok yazının hemen solunda (hücrenin solunda olunca soldaki sütuna aitmiş gibi görünüyordu)
+                int okX = h.Right - okGen - 2;
+                if (sag)
+                {
+                    int yaziGen = TextRenderer.MeasureText(e.Graphics, yazi, e.CellStyle.Font, yaziAlani.Size, bicim).Width;
+                    // En fazla yazı alanının soluna kadar kayar: orası sol dolgu olduğundan yazıya binmez. Yazı alanı daraltılırsa
+                    // tek satır ölçülen başlık çizilirken ikiye bölünüyor, ok da yazıdan uzakta kalıyordu.
+                    okX = Math.Max(yaziAlani.X - okGen, yaziAlani.Right - Math.Min(yaziGen, yaziAlani.Width) - okBosluk - okGen);
+                }
+                ok = new Rectangle(okX, h.Y + (h.Height - okYuk) / 2, okGen, okYuk);
+            }
+            if (yaziAlani.Width > 0)
+                TextRenderer.DrawText(e.Graphics, yazi, e.CellStyle.Font, yaziAlani, e.CellStyle.ForeColor, bicim);
+
+            if (yon != SortOrder.None)
+            {
+                Point[] uclar = yon == SortOrder.Ascending
+                    ? new[] { new Point(ok.Left, ok.Bottom), new Point(ok.Right, ok.Bottom), new Point(ok.Left + okGen / 2, ok.Top) }
+                    : new[] { new Point(ok.Left, ok.Top), new Point(ok.Right, ok.Top), new Point(ok.Left + okGen / 2, ok.Bottom) };
+                GraphicsState durum = e.Graphics.Save();
+                try
+                {
+                    e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                    using (SolidBrush b = new SolidBrush(e.CellStyle.ForeColor))
+                        e.Graphics.FillPolygon(b, uclar);
+                }
+                finally
+                {
+                    e.Graphics.Restore(durum);
+                }
+            }
+            e.Handled = true;
+        }
+
+        /// <summary>Rozet kırpılmasın: "Durum" sütunu en az 130 px.</summary>
+        private static void DurumSutunuGenislet(object sender, DataGridViewBindingCompleteEventArgs e)
+        {
+            foreach (DataGridViewColumn c in ((DataGridView)sender).Columns)
+                if (c.HeaderText == "Durum" && c.MinimumWidth < 130) { c.MinimumWidth = 130; if (c.Width < 130) c.Width = 130; }
+        }
+
+        /// <summary>Durum yazısına göre rozet renkleri (yazı, zemin); durum değilse false.</summary>
+        private static bool DurumRenkleri(string d, out Color yazi, out Color zemin)
+        {
+            switch (d)
+            {
+                case "Aktif": case "Onaylandi": case "Onaylandı":
+                    yazi = Basari; zemin = BasariZemini; return true;
+                case "Beklemede":
+                    yazi = Uyari; zemin = UyariZemini; return true;
+                case "Iptal": case "İptal": case "Reddedildi": case "SuresiDoldu": case "Süresi doldu":
+                    yazi = Hata; zemin = HataZemini; return true;
+                default:
+                    yazi = Metin; zemin = Yuzey; return false;
+            }
+        }
+
+        /// <summary>
+        /// "Durum" sütununda kod değerlerini düzgün Türkçe yazar ("Iptal" → "İptal"). Hücrenin asıl değeri değişmez;
+        /// dışa aktarma (Excel/PDF) bu gösterilen yazıyı alır. Rengi <see cref="DurumRozeti"/> çizer.
         /// </summary>
         private static void DurumHucresi(object sender, DataGridViewCellFormattingEventArgs e)
         {
@@ -332,30 +617,44 @@ namespace SigortaPoliceYonetimi.Forms
             if (g.Columns[e.ColumnIndex].HeaderText != "Durum") return;
 
             string d = e.Value.ToString();
-            Color yazi, zemin;
-            switch (d)
-            {
-                case "Aktif": case "Onaylandi": case "Onaylandı":
-                    yazi = Basari; zemin = BasariZemini; break;
-                case "Beklemede":
-                    yazi = Uyari; zemin = UyariZemini; break;
-                case "Iptal": case "İptal": case "Reddedildi": case "SuresiDoldu":
-                    yazi = Hata; zemin = HataZemini; break;
-                default:
-                    return;
-            }
-
-            // Veritabanındaki kod değerleri ekranda düzgün Türkçe görünsün (hücrenin asıl değeri değişmez).
             if (d == "Iptal") { e.Value = "İptal"; e.FormattingApplied = true; }
             else if (d == "SuresiDoldu") { e.Value = "Süresi doldu"; e.FormattingApplied = true; }
             else if (d == "Onaylandi") { e.Value = "Onaylandı"; e.FormattingApplied = true; }
+        }
 
-            e.CellStyle.ForeColor = yazi;
-            e.CellStyle.BackColor = zemin;
-            e.CellStyle.SelectionForeColor = yazi;
-            e.CellStyle.SelectionBackColor = zemin;
-            e.CellStyle.Font = KalinYazi;
-            e.CellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        /// <summary>
+        /// "Durum" hücresini hap şeklinde renkli rozet olarak çizer (Aktif yeşil, Beklemede turuncu, İptal kırmızı…).
+        /// Tablo bütün hücreler için aynı Graphics nesnesini kullanır; bu yüzden yumuşatma ayarı çizimden sonra
+        /// eski hâline döndürülür (yoksa sonraki hücrelerin zemini yumuşatılıp dikey çizgi/çerçeve gibi görünüyordu).
+        /// </summary>
+        private static void DurumRozeti(object sender, DataGridViewCellPaintingEventArgs e)
+        {
+            DataGridView g = (DataGridView)sender;
+            if (e.ColumnIndex < 0 || e.RowIndex < 0 || g.Columns[e.ColumnIndex].HeaderText != "Durum") return;
+            string yazi = e.FormattedValue == null ? "" : e.FormattedValue.ToString();
+            Color yaziRengi, zemin;
+            if (!DurumRenkleri(yazi, out yaziRengi, out zemin)) return;
+
+            e.PaintBackground(e.CellBounds, (e.State & DataGridViewElementStates.Selected) != 0);
+            e.Paint(e.CellBounds, DataGridViewPaintParts.Border);   // alt yatay çizgi diğer hücrelerle aynı olsun
+            Size boy = TextRenderer.MeasureText(e.Graphics, yazi, KalinYazi, Size.Empty, TextFormatFlags.NoPadding);
+            int yuk = boy.Height + 8, gen = boy.Width + 22;
+            Rectangle r = new Rectangle(e.CellBounds.X + 8, e.CellBounds.Y + (e.CellBounds.Height - yuk) / 2, gen, yuk);
+            GraphicsState durum = e.Graphics.Save();
+            try
+            {
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                using (GraphicsPath yol = YuvarlakYol(r, yuk / 2f))
+                using (SolidBrush b = new SolidBrush(zemin))
+                    e.Graphics.FillPath(b, yol);
+            }
+            finally
+            {
+                e.Graphics.Restore(durum);
+            }
+            TextRenderer.DrawText(e.Graphics, yazi, KalinYazi, r, yaziRengi,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            e.Handled = true;
         }
 
         /// <summary>Sekmeleri tema renkleriyle çizer (standart sekmeler koyu modda beyaz kalıyordu).</summary>
@@ -370,6 +669,15 @@ namespace SigortaPoliceYonetimi.Forms
             t.Resize += SekmeKirp;
             t.HandleCreated -= SekmeKirp;
             t.HandleCreated += SekmeKirp;
+            t.Disposed -= BolgeyiKapat;
+            t.Disposed += BolgeyiKapat;
+        }
+
+        /// <summary>Kontrol kapanınca kırpma bölgesini de kapatır (WinForms, son verilen Region'ı kendisi kapatmaz).</summary>
+        internal static void BolgeyiKapat(object sender, EventArgs e)
+        {
+            Region bolge = ((Control)sender).Region;
+            if (bolge != null) bolge.Dispose();
         }
 
         /// <summary>Sekme kontrolünün Windows'un çizdiği açık renkli dış çerçevesini görünmez yapar (yalnızca sekmeler ve sayfa kalır).</summary>
