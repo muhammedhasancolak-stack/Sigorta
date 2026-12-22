@@ -53,6 +53,9 @@ namespace SigortaPoliceYonetimi.Forms
             lblIpucu.ForeColor = Tema.IkincilMetin;
             lblVeya.ForeColor = Tema.IkincilMetin;
 
+            lnkUnuttum.LinkClicked += lnkUnuttum_LinkClicked;
+            lnkKayit.LinkClicked += lnkKayit_LinkClicked;
+
             Yerlestir();
 
             // Boyutlar kesinleşti: ikonlar genişliğe göre yeniden konsun
@@ -71,7 +74,7 @@ namespace SigortaPoliceYonetimi.Forms
         /// </summary>
         private void Yerlestir()
         {
-            const int solGenislik = 380, sutunGenislik = 380, toplamYukseklik = 474;
+            const int solGenislik = 380, sutunGenislik = 380, toplamYukseklik = 524;
             ClientSize = new Size(960, 568);
             pnlBaslik.Width = solGenislik;
 
@@ -99,12 +102,14 @@ namespace SigortaPoliceYonetimi.Forms
             diz(kutuKullanici, 6, 42);
             diz(lblSifre, 14, 18);
             diz(kutuSifre, 6, 42);
-            diz(lblHata, 4, 20);
+            diz(lnkUnuttum, 4, 20);
+            diz(lblHata, 2, 20);
             diz(btnGiris, 6, 42);
             diz(lblVeya, 14, 18);
             diz(btnGoogle, 14, 42);
             diz(btnQr, 14, 42);
-            diz(lblIpucu, 12, 20);
+            diz(lnkKayit, 8, 20);
+            diz(lblIpucu, 6, 20);
 
             // Label yazıyı birkaç piksel içeriden çizer; sol kenarlar kutu ve butonlarla hizalansın
             lblGirisBaslik.Left -= 5;
@@ -112,6 +117,7 @@ namespace SigortaPoliceYonetimi.Forms
             lblKullanici.Left -= 3;
             lblSifre.Left -= 3;
             lblHata.Left -= 3;
+            lnkUnuttum.SetBounds(x + sutunGenislik - 120 + 3, lnkUnuttum.Top, 120, 20);   // yalnız sağdaki yazı kadar yer tıklanır
         }
 
         /// <summary>"veya" yazısının iki yanına ince ayırıcı çizgi çizer.</summary>
@@ -197,7 +203,7 @@ namespace SigortaPoliceYonetimi.Forms
                 using (GraphicsPath yol = Tema.YuvarlakYol(new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 8f * olcek))
                 {
                     using (SolidBrush b = new SolidBrush(Tema.Yuzey)) g.FillPath(b, yol);
-                    using (Pen p = new Pen(kutu.Focused ? Tema.Ana : Tema.GirisKenari, 1f)) g.DrawPath(p, yol);
+                    using (Pen p = new Pen(kutu.Focused ? Tema.Ana : Tema.GirisKenari, kutu.Focused ? 2f : 1f)) g.DrawPath(p, yol);
                 }
             }
         }
@@ -208,7 +214,7 @@ namespace SigortaPoliceYonetimi.Forms
         /// </summary>
         private void DugmeleriAyarla(bool acik, bool googleAcik)
         {
-            btnGiris.Enabled = btnQr.Enabled = acik;
+            btnGiris.Enabled = btnQr.Enabled = lnkUnuttum.Enabled = lnkKayit.Enabled = acik;
             btnGoogle.Enabled = googleAcik;
         }
 
@@ -222,7 +228,11 @@ namespace SigortaPoliceYonetimi.Forms
                     DialogResult = DialogResult.OK;
                     return;
                 }
-                SifreyiYenidenIste("Kullanıcı adı veya şifre hatalı.");
+                SifreyiYenidenIste("Kullanıcı adı, e-posta veya şifre hatalı.");
+            }
+            catch (EpostaDogrulanmadiException ex)
+            {
+                EpostaDogrulatVeGir(ex, "Giris");
             }
             catch (GirisReddedildiException ex)   // hesap kilitli (kalan süre mesajda) ya da kapalı
             {
@@ -235,6 +245,56 @@ namespace SigortaPoliceYonetimi.Forms
             catch (Exception ex)
             {
                 HataGoster("Giriş yapılamadı", ex);
+            }
+        }
+
+        /// <summary>E-postası doğrulanmamış müşteriye kod penceresini açar; kod doğruysa oturum açılır.</summary>
+        private void EpostaDogrulatVeGir(EpostaDogrulanmadiException hesap, string logIslem)
+        {
+            DialogResult sonuc;
+            using (KodDogrulamaForm f = new KodDogrulamaForm(hesap.KullaniciId, hesap.Eposta)) sonuc = f.ShowDialog(this);
+            if (sonuc == DialogResult.OK) OturumAc(hesap.KullaniciId, logIslem);
+            else lblHata.Text = hesap.Message;
+        }
+
+        /// <summary>Kodu doğrulanan hesabın oturumunu açar ve giriş ekranını kapatır.</summary>
+        private void OturumAc(int kullaniciId, string logIslem)
+        {
+            try
+            {
+                islemler.OturumuBaslat(kullaniciId, logIslem);
+                DialogResult = DialogResult.OK;
+            }
+            catch (GirisReddedildiException ex) { lblHata.Text = ex.Message; }
+            catch (Exception ex) { HataGoster("Giriş yapılamadı", ex); }
+        }
+
+        /// <summary>Kayıt penceresi: e-posta hemen doğrulanırsa oturum açılır, doğrulanmazsa kullanıcı adı hazır gelir.</summary>
+        private void lnkKayit_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            lblHata.Text = "";
+            using (KayitForm f = new KayitForm())
+            {
+                DialogResult sonuc = f.ShowDialog(this);
+                if (f.KullaniciId == null) return;
+                if (sonuc == DialogResult.OK) { OturumAc(f.KullaniciId.Value, "Giris"); return; }
+                txtKullanici.Text = f.KullaniciAdi;
+                txtSifre.Clear();
+                txtSifre.Focus();
+                Mesaj.Bilgi(this, "Hesabınız açıldı. Giriş yaptığınızda e-posta kodunu yazabilirsiniz.");
+            }
+        }
+
+        private void lnkUnuttum_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            lblHata.Text = "";
+            using (SifreSifirlaForm f = new SifreSifirlaForm(txtKullanici.Text))
+            {
+                if (f.ShowDialog(this) != DialogResult.OK) return;
+                txtKullanici.Text = f.Eposta;
+                txtSifre.Clear();
+                txtSifre.Focus();
+                Mesaj.Bilgi(this, "Şifreniz değişti. Yeni şifrenizle giriş yapabilirsiniz.");
             }
         }
 
@@ -271,6 +331,10 @@ namespace SigortaPoliceYonetimi.Forms
                 if (kapandi || Oturum.Aktif != null) return;   // arama sürerken pencere kapatıldı
                 islemler.OturumuBaslat(kullaniciId.Value, "GirisQr");
                 DialogResult = DialogResult.OK;
+            }
+            catch (EpostaDogrulanmadiException ex)
+            {
+                EpostaDogrulatVeGir(ex, "GirisQr");
             }
             catch (GirisReddedildiException ex)
             {

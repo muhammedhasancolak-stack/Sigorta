@@ -203,21 +203,23 @@ public class Veri(IConfiguration ayar, ILogger<Veri> gunluk)
         await using var s = Komut(b, "SELECT COL_LENGTH(N'dbo.Kullanicilar', N'KilitBitis')");
         bool kilitVar = await s.ExecuteScalarAsync() is not DBNull;
 
-        int id = 0; string adSoyad = "", ozet = ""; bool aktif = false; int? kilitSaniye = null;
+        int id = 0; string adSoyad = "", ozet = ""; bool aktif = false, dogrulanmadi = false; int? kilitSaniye = null;
         await using (var k = Komut(b, "SELECT KullaniciId, AdSoyad, SifreHash, Aktif, "
                          + (kilitVar ? "DATEDIFF(SECOND, GETDATE(), KilitBitis)" : "CAST(NULL AS INT)")
-                         + " FROM Kullanicilar WHERE KullaniciAdi = @ad", ("@ad", kullaniciAdi.Trim())))
+                         + (kilitVar ? ", CAST(CASE WHEN Rol = N'Musteri' AND EpostaDogrulandi = 0 THEN 1 ELSE 0 END AS BIT)" : ", CAST(0 AS BIT)")
+                         + " FROM Kullanicilar WHERE KullaniciAdi = @ad OR (Eposta = @ad AND @ad LIKE N'%@%')", ("@ad", kullaniciAdi.Trim())))
         await using (var r = await k.ExecuteReaderAsync())
             if (await r.ReadAsync())
             {
                 id = r.GetInt32(0); adSoyad = r.GetString(1); ozet = r.GetString(2).Trim(); aktif = r.GetBoolean(3);
                 kilitSaniye = r.IsDBNull(4) ? null : r.GetInt32(4);
+                dogrulanmadi = r.GetBoolean(5);
             }
 
         if (id == 0)
         {
             await BilinmeyenKullaniciAsync(b, kullaniciAdi, sifre);
-            throw new KullaniciHatasi("Kullanıcı adı veya şifre hatalı.");
+            throw new KullaniciHatasi("Kullanıcı adı, e-posta veya şifre hatalı.");
         }
 
         KilitliyseReddet(kilitSaniye);
@@ -228,9 +230,10 @@ public class Veri(IConfiguration ayar, ILogger<Veri> gunluk)
             if (kalan is not null)
                 await LogAsync(b, null, id, "HesapKilitlendi", EnCokHataliDeneme + " hatalı deneme: hesap " + KilitDakika + " dakika kilitlendi.");
             KilitliyseReddet(kalan);
-            throw new KullaniciHatasi("Kullanıcı adı veya şifre hatalı.");
+            throw new KullaniciHatasi("Kullanıcı adı, e-posta veya şifre hatalı.");
         }
         if (!aktif) throw new KullaniciHatasi("Bu hesap kullanıma kapalı. Yöneticinize başvurun.");
+        if (dogrulanmadi) throw new KullaniciHatasi("E-posta adresiniz henüz doğrulanmadı. Önce bilgisayardaki uygulamada giriş yapıp kodu girin.");
 
         if (kilitVar)
         {

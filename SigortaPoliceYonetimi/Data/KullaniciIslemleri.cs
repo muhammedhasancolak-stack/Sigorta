@@ -14,6 +14,20 @@ namespace SigortaPoliceYonetimi.Data
         public GirisReddedildiException(string mesaj) : base(mesaj) { }
     }
 
+    /// <summary>Şifre doğru ama müşteri hesabının e-postası henüz doğrulanmamış; önce kod penceresi açılmalıdır.</summary>
+    public class EpostaDogrulanmadiException : GirisReddedildiException
+    {
+        public int KullaniciId { get; private set; }
+        public string Eposta { get; private set; }
+
+        public EpostaDogrulanmadiException(int kullaniciId, string eposta)
+            : base("Giriş için önce e-posta adresinizi doğrulayın.")
+        {
+            KullaniciId = kullaniciId;
+            Eposta = eposta;
+        }
+    }
+
     /// <summary>
     /// Kullanıcı girişi, şifre kontrolü ve hesap kilidi. Bütün giriş yolları (şifre, Google, QR) oturumu
     /// <see cref="OturumuBaslat"/> ile açar. Şifre biçimi ve kilit kuralı telefon sunucusundakiyle (Mobil/Veri.cs) aynıdır.
@@ -31,19 +45,22 @@ namespace SigortaPoliceYonetimi.Data
         // ---------------- Giriş ----------------
 
         /// <summary>
-        /// Kullanıcı adı ve şifreyi kontrol eder. Doğruysa oturumu açar ve kullanıcıyı döndürür, yanlışsa null döndürür.
+        /// Kullanıcı adını (veya e-postayı) ve şifreyi kontrol eder. Doğruysa oturumu açar ve kullanıcıyı döndürür, yanlışsa null döndürür.
         /// 5 hatalı denemede hesap 15 dakika kilitlenir ve <see cref="GirisReddedildiException"/> fırlatılır.
+        /// E-postası doğrulanmamış müşteride <see cref="EpostaDogrulanmadiException"/> fırlatılır.
         /// </summary>
         public Kullanici GirisYap(string kullaniciAdi, string sifre)
         {
             if (string.IsNullOrWhiteSpace(kullaniciAdi) || string.IsNullOrEmpty(sifre))
-                throw new ArgumentException("Kullanıcı adı ve şifre girilmelidir.");
+                throw new ArgumentException("Kullanıcı adınızı (veya e-postanızı) ve şifrenizi yazın.");
 
             bool kilitVar = V3SutunlariVar();
-            DataTable t = vt.ExecuteQuery("SELECT KullaniciId, SifreHash, "
+            DataTable t = vt.ExecuteQuery("SELECT TOP 1 KullaniciId, SifreHash, "
                 + (kilitVar ? "DATEDIFF(SECOND, GETDATE(), KilitBitis)" : "NULL") + " AS KilitSaniye "
-                + "FROM Kullanicilar WHERE KullaniciAdi = @ad",
-                VeriTabani.Parametre("@ad", kullaniciAdi.Trim()));
+                + "FROM Kullanicilar WHERE KullaniciAdi = @ad OR Eposta = @eposta "
+                + "ORDER BY CASE WHEN KullaniciAdi = @ad THEN 0 ELSE 1 END",
+                VeriTabani.Parametre("@ad", kullaniciAdi.Trim()),
+                VeriTabani.Parametre("@eposta", kullaniciAdi.Trim().ToLowerInvariant()));
 
             if (t.Rows.Count == 0)
             {
@@ -98,14 +115,15 @@ namespace SigortaPoliceYonetimi.Data
 
         /// <summary>
         /// Kimliği doğrulanmış kullanıcının oturumunu açar (bütün giriş yollarının ortak son adımı): kapalı hesabı
-        /// reddeder, hatalı deneme sayacını sıfırlar, bekleyen hesap silme isteğini iptal eder ve girişi loglar.
+        /// ve e-postası doğrulanmamış müşteriyi reddeder, hatalı deneme sayacını sıfırlar, bekleyen hesap silme isteğini iptal eder ve girişi loglar.
         /// </summary>
         /// <param name="logIslem">Log adı: "Giris", "GirisGoogle" veya "GirisQr".</param>
         public Kullanici OturumuBaslat(int kullaniciId, string logIslem)
         {
             bool v3 = V3SutunlariVar();
             DataTable t = vt.ExecuteQuery("SELECT KullaniciAdi, AdSoyad, Rol, Aktif, "
-                + (v3 ? "MusteriId, SilmeIstegiTarihi" : "NULL AS MusteriId, NULL AS SilmeIstegiTarihi")
+                + (v3 ? "MusteriId, SilmeIstegiTarihi, Eposta, EpostaDogrulandi"
+                    : "NULL AS MusteriId, NULL AS SilmeIstegiTarihi, Eposta, CAST(1 AS BIT) AS EpostaDogrulandi")
                 + " FROM Kullanicilar WHERE KullaniciId = @id",
                 VeriTabani.Parametre("@id", kullaniciId));
             if (t.Rows.Count == 0 || !Convert.ToBoolean(t.Rows[0]["Aktif"]))
@@ -117,6 +135,9 @@ namespace SigortaPoliceYonetimi.Data
             DataRow r = t.Rows[0];
             Kullanici k = new Kullanici(kullaniciId, r["KullaniciAdi"].ToString(), r["AdSoyad"].ToString(), r["Rol"].ToString(),
                 r["MusteriId"] == DBNull.Value ? (int?)null : Convert.ToInt32(r["MusteriId"]));
+
+            if (k.Rol == KullaniciRolu.Musteri && !Convert.ToBoolean(r["EpostaDogrulandi"]))
+                throw new EpostaDogrulanmadiException(kullaniciId, r["Eposta"] as string);
 
             if (v3)
                 vt.ExecuteNonQuery(@"UPDATE Kullanicilar SET HataliGirisSayisi = 0, KilitBitis = NULL, SilmeIstegiTarihi = NULL
@@ -270,6 +291,93 @@ namespace SigortaPoliceYonetimi.Data
                 foreach (byte b in ozet) sb.Append(b.ToString("X2"));
                 return sb.ToString();
             }
+        }
+
+        // ---------------- Şifremi unuttum ----------------
+
+        /// <summary>
+        /// Şifre sıfırlama kodu ister. E-posta ayarlıysa kod arka planda gönderilir ve null döner; test modunda müşteri
+        /// hesabının kodu döner. Adres kayıtlı değilse, hesap kapalıysa, az önce kod istendiyse ya da (test modunda) hesap
+        /// personelinse de null döner: çağıran hesabın var olup olmadığını öğrenemez.
+        /// </summary>
+        public string SifirlamaKoduIste(string eposta)
+        {
+            if (!KayitIslemleri.EpostaUygun(eposta)) throw new ArgumentException("Geçerli bir e-posta adresi yazın.");
+            eposta = eposta.Trim().ToLowerInvariant();
+            int? id = SifirlanabilirHesap(eposta);
+            if (id == null)
+            {
+                SifreOzeti("-");   // yanıt süresi kayıtlı hesaptakine benzesin
+                return null;
+            }
+
+            string kod;
+            try { kod = new DogrulamaIslemleri().KodUret(id.Value, DogrulamaIslemleri.SifreSifirla); }
+            catch (KodBeklemeException) { return null; }
+            Logla("SifreSifirlamaIstegi", "Şifre sıfırlama kodu istendi.", id);
+            if (!EpostaGonderici.Ayarli) return kod;
+
+            // Beklenmez: gönderim süresi ya da hatası hesabın var olduğunu ele verirdi. Hata dosyaya yazılır.
+            EpostaGonderici.KodGonderAsync(eposta, kod, DogrulamaIslemleri.SifreSifirla)
+                .ContinueWith(t => LogYazici.HataYaz(t.Exception.GetBaseException()), System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
+            return null;
+        }
+
+        /// <summary>Sıfırlama kodu doğru mu? Kod kullanılmış sayılmaz; hatalı deneme sayılır. Bilinmeyen adres hatalı kod gibidir.</summary>
+        public bool SifirlamaKoduDogru(string eposta, string kod)
+        {
+            int? id = SifirlanabilirHesap(eposta);
+            if (id == null)
+            {
+                SifreDogru("-", BosOzet);
+                return false;
+            }
+            bool tamam = false;
+            vt.IslemIcinde(b => tamam = DogrulamaIslemleri.KodDenetle(b, id.Value, DogrulamaIslemleri.SifreSifirla, kod, false));
+            return tamam;
+        }
+
+        /// <summary>
+        /// Kod doğruysa yeni şifreyi yazar, hesap kilidini ve hatalı deneme sayacını sıfırlar. Kod ile şifre aynı işlemde
+        /// işlenir; kod geçersizse false döner.
+        /// </summary>
+        public bool SifreSifirla(string eposta, string kod, string yeniSifre)
+        {
+            string kural = HesapIslemleri.SifreKurali(yeniSifre);
+            if (kural != null) throw new ArgumentException(kural);
+            int? id = SifirlanabilirHesap(eposta);
+            if (id == null) return false;
+
+            string ozet = SifreOzeti(yeniSifre);
+            bool tamam = false;
+            vt.IslemIcinde(b =>
+            {
+                tamam = DogrulamaIslemleri.KodDenetle(b, id.Value, DogrulamaIslemleri.SifreSifirla, kod, true);
+                if (!tamam) return;
+                b.ExecuteNonQuery("UPDATE Kullanicilar SET SifreHash = @ozet, HataliGirisSayisi = 0, KilitBitis = NULL WHERE KullaniciId = @id",
+                    VeriTabani.Parametre("@ozet", ozet), VeriTabani.Parametre("@id", id.Value));
+                DogrulamaIslemleri.LogEkle(b, id.Value, "SifreSifirlandi", "Şifre, doğrulama koduyla sıfırlandı.");
+            });
+            if (!tamam) return false;
+
+            try
+            {
+                new BildirimIslemleri().Ekle(id.Value, "Hesap", "Şifreniz değişti",
+                    "Şifreniz \"Şifremi unuttum\" ile yenilendi. Bu işlemi siz yapmadıysanız hemen yöneticinize başvurun.",
+                    "Hesap ayarları", "SifreDegisti:" + DateTime.Now.ToString("yyyyMMddHHmmss"));
+            }
+            catch (SqlException ex) { LogYazici.HataYaz(ex); }   // şifre değişti; bildirim yazılamasa da iş tamamdır
+            return true;
+        }
+
+        /// <summary>Şifresi sıfırlanabilecek açık hesap. Test modunda yalnız müşteri hesapları (personel şifresini yönetici sıfırlar).</summary>
+        private int? SifirlanabilirHesap(string eposta)
+        {
+            if (string.IsNullOrWhiteSpace(eposta)) return null;
+            object id = vt.ExecuteScalar("SELECT KullaniciId FROM Kullanicilar WHERE Eposta = @eposta AND Aktif = 1"
+                + (EpostaGonderici.Ayarli ? "" : " AND Rol = N'Musteri'"),
+                VeriTabani.Parametre("@eposta", eposta.Trim().ToLowerInvariant()));
+            return id == null ? (int?)null : Convert.ToInt32(id);
         }
 
         // ---------------- Google ve telefon bağlantısı ----------------

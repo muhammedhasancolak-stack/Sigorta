@@ -76,8 +76,8 @@
 
 | # | Önem | Özellik | Not | Tur | Durum |
 |---|---|---|---|---|---|
-| E1 | Y | Kayıt ol + KVKK ve sözleşme onayı | Onaylı maket: ZKayit; metinler "örnek metin" | 2 | Bekliyor |
-| E2 | Y | E-posta doğrulama kodu ve Şifremi unuttum | E-posta ayarı yoksa "test modu"; personelde test modunda sıfırlama kapalı | 2 | Bekliyor |
+| E1 | Y | Kayıt ol + KVKK ve sözleşme onayı | Onaylı maket: ZKayit; metinler "örnek metin" | 2 | Kodlandı; ekran testi bekliyor |
+| E2 | Y | E-posta doğrulama kodu ve Şifremi unuttum | E-posta ayarı yoksa "test modu"; personelde test modunda sıfırlama kapalı | 2 | Kodlandı; ekran testi bekliyor |
 | E3 | Y | Şifre değiştirme, giriş geçmişi, hesap silme isteği | Onaylı maketler: ZAyarlar, ZHesapSil; veri silinmez, yalnız işaretlenir | 2 | Bekliyor |
 | E4 | Y | Ödemeler ve taksit takibi | Maketi yok; tasarımda serbestlik verildi | 2 | Kodlandı; ekran testi bekliyor |
 | E5 | O | Uygulama içi bildirimler (zil) | Onaylı maketler: ZBildirim, ZBildirimTum | 2 | Bekliyor |
