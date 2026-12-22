@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.Drawing;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using SigortaPoliceYonetimi.Data;
 using SigortaPoliceYonetimi.Models;
@@ -90,7 +91,7 @@ namespace SigortaPoliceYonetimi.Forms
             lblBaglanti.Visible = !bagli;
         }
 
-        /// <summary>Üst çubuk: solda sayfa başlığı, sağda bildirim zili (bildirimler 1.2'de).</summary>
+        /// <summary>Üst çubuk: solda sayfa başlığı, sağda bildirim zili.</summary>
         private void UstCubuguKur()
         {
             Panel ust = new Panel { Dock = DockStyle.Top, Height = 64, BackColor = Tema.Yuzey, Tag = Tema.TemaDisi };
@@ -106,10 +107,11 @@ namespace SigortaPoliceYonetimi.Forms
 
             // Sağ taraf ayrı panelde: başlık yazısıyla üst üste binmez
             Panel sag = new Panel { Dock = DockStyle.Right, Width = 96, BackColor = Tema.Yuzey };
-            ZilButonu zil = new ZilButonu();
-            zil.Location = new Point(sag.Width - 28 - zil.Width, (ust.Height - zil.Height) / 2);
+            // Sayı rozeti düğmenin sağ üstüne taşar: kontrol 6 px daha yüksek ve geniştir
+            zil = new ZilButonu();
+            zil.Location = new Point(sag.Width - 28 - ZilButonu.Dugme, (ust.Height - ZilButonu.Dugme) / 2 - ZilButonu.Tasma);
             sag.Controls.Add(zil);
-            zil.Click += (o, e) => Mesaj.Bilgi(this, "Bildirimler sürüm 1.2'de gelecek: poliçe bitişi, hasar kararı, yeni hasar bildirimi…");
+            BildirimleriBagla();
 
             lblBaglanti = new Label
             {
@@ -125,6 +127,75 @@ namespace SigortaPoliceYonetimi.Forms
             pnlSayfa.TabIndex = 1;
             pnlIcerik.Controls.Add(ust);
             ust.SendToBack();   // Dock sırası: üst çubuk en üstte, sayfa altında dolsun
+        }
+
+        // ---------------- Bildirimler (zil) ----------------
+
+        private const int ZilPaneliAdet = 5;
+        private ZilButonu zil;
+        private Timer zilSaati;
+        private Task zilSirasi = Task.FromResult(0);   // bildirim işleri sırayla çalışır; eski sonuç yenisinin üstüne yazılmaz
+
+        /// <summary>Zilin olaylarını ve 60 saniyelik yenilemeyi kurar; form kapanınca yenileme durur.</summary>
+        private void BildirimleriBagla()
+        {
+            zil.Aciliyor += () => BildirimIsi(null, false);
+            zil.TumunuOkunduSay += () => BildirimIsi((b, ben) => b.TumunuOkunduYap(ben), true);
+            zil.TumunuGor += TumBildirimleriAc;
+            zil.Secildi += b =>
+            {
+                if (!b.Okundu) BildirimIsi((i, ben) => i.OkunduYap(ben, b.BildirimId), true);
+                SayfaAc(b.HedefSayfa);   // sayfa bu rolde yoksa bir şey açılmaz
+            };
+
+            zilSaati = new Timer { Interval = 60000 };
+            zilSaati.Tick += (o, e) => { if (zilSirasi.IsCompleted) BildirimIsi(null, false); };
+            Shown += (o, e) => { BildirimIsi(null, false); zilSaati.Start(); };
+            FormClosed += (o, e) => zilSaati.Stop();
+            Disposed += (o, e) => zilSaati.Dispose();
+        }
+
+        /// <summary>
+        /// Arka planda verilen işi yapar, eksik bildirimleri yazar, sonra zili yeniler. Veritabanı yoksa zil olduğu gibi kalır;
+        /// yalnız kullanıcının başlattığı iş yapılamazsa uyarı gösterilir.
+        /// </summary>
+        private async void BildirimIsi(Action<BildirimIslemleri, int> once, bool kullaniciIstedi)
+        {
+            Kullanici ben = Oturum.Aktif;
+            if (ben == null) return;
+            int sayi = 0;
+            List<Bildirim> son = null;
+            Task gorev = zilSirasi.ContinueWith(t =>
+            {
+                BildirimIslemleri b = new BildirimIslemleri();
+                if (once != null) once(b, ben.KullaniciId);
+                else b.Uret(ben);
+                sayi = b.OkunmamisSayisi(ben.KullaniciId);
+                son = b.SonBildirimler(ben.KullaniciId, ZilPaneliAdet);
+            }, TaskScheduler.Default);
+            zilSirasi = gorev;
+            try
+            {
+                await gorev;
+                if (!IsDisposed && !Disposing) zil.Goster(son, sayi);
+            }
+            catch (Exception)
+            {
+                if (kullaniciIstedi && !IsDisposed && !Disposing && Visible)
+                    Mesaj.Uyari(this, "Bildirimler güncellenemedi", "Veritabanı bağlantısını kontrol edip yeniden deneyin.");
+            }
+        }
+
+        private void TumBildirimleriAc()
+        {
+            string sayfa;
+            using (TumBildirimlerForm f = new TumBildirimlerForm(a => sayfalar.Any(s => s.Anahtar == a && s.Gorunur)))
+            {
+                f.ShowDialog(this);
+                sayfa = f.SecilenSayfa;
+            }
+            BildirimIsi(null, false);
+            if (sayfa != null) SayfaAc(sayfa);
         }
 
         /// <summary>Rol bazlı menü: kullanıcının yetkisi olmayan ekranlar menüde hiç görünmez.</summary>
@@ -631,20 +702,102 @@ namespace SigortaPoliceYonetimi.Forms
             }
         }
 
-        /// <summary>Üst çubuktaki sarı bildirim zili (yuvarlak köşeli kare buton).</summary>
+        /// <summary>
+        /// Üst çubuktaki sarı bildirim zili: sağ üstünde kırmızı okunmamış sayısı. Tıklanınca ya da Enter ile altında
+        /// son bildirimler paneli açılır (hesap kartındaki gibi ToolStripDropDown; dışarı tıklama ve Esc kapatır).
+        /// </summary>
         private class ZilButonu : Control
         {
-            private bool uzerinde;
+            /// <summary>Sarı düğmenin kenarı ve sayı rozetinin düğmeden taştığı pay.</summary>
+            public const int Dugme = 40, Tasma = 6;
+
+            /// <summary>Panel açılırken (bildirimler tazelensin diye).</summary>
+            public event Action Aciliyor;
+            public event Action TumunuGor, TumunuOkunduSay;
+            public event Action<Bildirim> Secildi;
+
+            private readonly ToolStripDropDown acilir;
+            private readonly BildirimPaneli panel = new BildirimPaneli();
+            private readonly Font rozetFont = new Font("Segoe UI", 8.25F, FontStyle.Bold);
+            private bool uzerinde, acik, klavyeyleAcildi;
+            /// <summary>Panel açıkken zile basılınca panel kapanır; ardından gelen tıklama yeniden açmasın.</summary>
+            private bool tiklayincaKapandi;
+            private int okunmamis;
+
+            /// <summary>Rozetteki sayı; 0 ise rozet görünmez, 9'dan çoksa "9+".</summary>
+            public int Okunmamis
+            {
+                get { return okunmamis; }
+                set
+                {
+                    okunmamis = value;
+                    AccessibleName = value > 0 ? "Bildirimler, " + value + " okunmamış" : "Bildirimler";
+                    Invalidate();
+                }
+            }
 
             public ZilButonu()
             {
-                Size = new Size(40, 40);
+                Size = new Size(Dugme + Tasma, Dugme + Tasma);
                 Cursor = Cursors.Hand;
                 SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
                          ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
                 AccessibleName = "Bildirimler";
-                AccessibleRole = AccessibleRole.PushButton;
+                AccessibleRole = AccessibleRole.ButtonMenu;
+
+                ToolStripControlHost kap = new ToolStripControlHost(panel) { AutoSize = false, Margin = Padding.Empty, Padding = Padding.Empty };
+                acilir = new ToolStripDropDown { AutoClose = true, DropShadowEnabled = false, Padding = Padding.Empty, Margin = Padding.Empty, BackColor = Tema.Yuzey };
+                acilir.Items.Add(kap);
+                acilir.Opened += (o, e) => { acik = true; panel.Odaklan(klavyeyleAcildi); };
+                acilir.Closing += (o, e) =>
+                {
+                    if (e.CloseReason == ToolStripDropDownCloseReason.AppClicked && ClientRectangle.Contains(PointToClient(Cursor.Position)))
+                        tiklayincaKapandi = true;
+                };
+                acilir.Closed += (o, e) =>
+                {
+                    acik = false;
+                    if (klavyeyleAcildi && e.CloseReason == ToolStripDropDownCloseReason.Keyboard) Focus();
+                    klavyeyleAcildi = false;
+                };
+                panel.Secildi += b => { Kapat(); if (Secildi != null) Secildi(b); };
+                panel.TumunuGor += () => { Kapat(); if (TumunuGor != null) TumunuGor(); };
+                panel.TumunuOkunduSay += () => { if (TumunuOkunduSay != null) TumunuOkunduSay(); };
             }
+
+            protected override void Dispose(bool disposing)
+            {
+                if (disposing) { acilir.Dispose(); rozetFont.Dispose(); }   // panel açılır kutuyla birlikte kapanır
+                base.Dispose(disposing);
+            }
+
+            /// <summary>Rozeti ve (açıksa da) paneli yeni bildirimlerle günceller.</summary>
+            public void Goster(List<Bildirim> son, int sayi)
+            {
+                Okunmamis = sayi;
+                panel.Goster(son, sayi);
+                if (acik) Boyutla();
+            }
+
+            private void Boyutla()
+            {
+                acilir.Items[0].Size = panel.Size;
+                acilir.Size = panel.Size;
+                Region eski = acilir.Region;
+                using (var yol = Tema.YuvarlakYol(new RectangleF(0, 0, panel.Width, panel.Height), BildirimPaneli.Yaricap))
+                    acilir.Region = new Region(yol);
+                if (eski != null) eski.Dispose();
+            }
+
+            private void Ac(bool klavyeyle)
+            {
+                klavyeyleAcildi = klavyeyle;
+                Boyutla();
+                acilir.Show(this, new Point(Dugme + Tasma - panel.Width, Height + 6));
+                if (Aciliyor != null) Aciliyor();
+            }
+
+            private void Kapat() { acilir.Close(ToolStripDropDownCloseReason.ItemClicked); }
 
             protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
             protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
@@ -653,28 +806,47 @@ namespace SigortaPoliceYonetimi.Forms
             protected override void OnKeyDown(KeyEventArgs e)
             {
                 base.OnKeyDown(e);
-                if (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space) { e.Handled = true; OnClick(EventArgs.Empty); }
+                if ((e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space) && !acik) { e.Handled = true; Ac(true); }
             }
 
+            protected override void OnMouseClick(MouseEventArgs e)
+            {
+                base.OnMouseClick(e);
+                bool kapattiydi = tiklayincaKapandi;
+                tiklayincaKapandi = false;
+                if (e.Button != MouseButtons.Left || kapattiydi) return;
+                if (acik) acilir.Close(); else Ac(false);
+            }
 
             protected override void OnMouseEnter(EventArgs e) { uzerinde = true; Invalidate(); base.OnMouseEnter(e); }
-            protected override void OnMouseLeave(EventArgs e) { uzerinde = false; Invalidate(); base.OnMouseLeave(e); }
+            protected override void OnMouseLeave(EventArgs e) { uzerinde = tiklayincaKapandi = false; Invalidate(); base.OnMouseLeave(e); }
 
             protected override void OnPaint(PaintEventArgs e)
             {
                 Graphics g = e.Graphics;
                 g.Clear(Tema.Yuzey);
                 g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-                using (var yol = Tema.YuvarlakYol(new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 10f))
+                using (var yol = Tema.YuvarlakYol(new RectangleF(0.5f, Tasma + 0.5f, Dugme - 1.5f, Dugme - 1.5f), 10f))
                 {
                     using (SolidBrush b = new SolidBrush(ColorTranslator.FromHtml(uzerinde ? "#FFF1CC" : "#FFF8E6"))) g.FillPath(b, yol);
                     using (Pen p = new Pen(ColorTranslator.FromHtml("#F2DDA4"))) g.DrawPath(p, yol);
                 }
                 if (Focused && ShowFocusCues)   // üst çubuk beyaz olduğu için odak çerçevesi yeşil
-                    using (var yol = Tema.YuvarlakYol(new RectangleF(1f, 1f, Width - 2.5f, Height - 2.5f), 9f))
+                    using (var yol = Tema.YuvarlakYol(new RectangleF(1f, Tasma + 1f, Dugme - 2.5f, Dugme - 2.5f), 9f))
                     using (Pen p = new Pen(Tema.Ana, 2f)) g.DrawPath(p, yol);
                 using (Bitmap ik = Tema.IkonResmi(Tema.Ikon.Zil, Tema.Sari, 20))
-                    g.DrawImage(ik, (Width - 20) / 2, (Height - 20) / 2);
+                    g.DrawImage(ik, (Dugme - 20) / 2, Tasma + (Dugme - 20) / 2);
+
+                if (okunmamis <= 0) return;
+                string yazi = okunmamis > 9 ? "9+" : okunmamis.ToString();
+                int en = yazi.Length > 1 ? 26 : 20;
+                Rectangle r = new Rectangle(Width - en, 0, en, 20);
+                using (var yol = Tema.YuvarlakYol(r, 10f))
+                using (SolidBrush b = new SolidBrush(Tema.Yuzey)) g.FillPath(b, yol);
+                using (var yol = Tema.YuvarlakYol(RectangleF.Inflate(r, -2f, -2f), 8f))
+                using (SolidBrush b = new SolidBrush(BildirimListesi.Kirmizi)) g.FillPath(b, yol);
+                TextRenderer.DrawText(g, yazi, rozetFont, r, Color.White,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
             }
         }
     }
