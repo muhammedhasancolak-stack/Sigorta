@@ -40,7 +40,6 @@ namespace SigortaPoliceYonetimi.Forms
             public bool Gorunur;
             public bool MenudeGoster = true;   // false: sol menüde yok (ör. Hesap ayarları, hesap kartından açılır)
             public Func<Control> Olustur;   // null ise yalnızca Tikla çalışır
-            public Action Tikla;
             public MenuOgesi Oge;
         }
 
@@ -290,7 +289,6 @@ namespace SigortaPoliceYonetimi.Forms
             if (s == null) return;
             if (s.Olustur == null)
             {
-                if (s.Tikla != null) s.Tikla();
                 return;
             }
 

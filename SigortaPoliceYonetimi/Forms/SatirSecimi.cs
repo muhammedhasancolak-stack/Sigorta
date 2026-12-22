@@ -25,7 +25,7 @@ namespace SigortaPoliceYonetimi.Forms
         private readonly HashSet<object> secili = new HashSet<object>();
 
         /// <summary>Kaydı tanıyan sütun adları; tabloda bulunan ilki kullanılır.</summary>
-        private static readonly string[] KimlikSutunlari = { "PoliceId", "MusteriId", "HasarId", "TarifeId" };
+        private static readonly string[] KimlikSutunlari = { "TaksitId", "PoliceId", "MusteriId", "HasarId", "TarifeId" };
         private string kimlikSutunu;
 
         /// <summary>İşaretler değişince (tıklama, tümünü seç, temizle, yeniden yükleme) tetiklenir.</summary>
