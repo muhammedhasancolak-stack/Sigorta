@@ -83,7 +83,6 @@ namespace SigortaPoliceYonetimi.Forms
             this.txtAra.Name = "txtAra";
             this.txtAra.Size = new System.Drawing.Size(240, 20);
             this.txtAra.TabIndex = 3;
-            this.txtAra.TextChanged += new System.EventHandler(this.Filtre_Changed);
             //
             // btnYeni
             //
@@ -92,7 +91,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.btnYeni.Name = "btnYeni";
             this.btnYeni.Size = new System.Drawing.Size(126, 30);
             this.btnYeni.TabIndex = 4;
-            this.btnYeni.Text = "Hasar Bildir";
+            this.btnYeni.Text = "Hasar bildir";
             this.btnYeni.UseVisualStyleBackColor = true;
             this.btnYeni.Click += new System.EventHandler(this.btnYeni_Click);
             //
@@ -103,7 +102,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.btnIncele.Name = "btnIncele";
             this.btnIncele.Size = new System.Drawing.Size(126, 30);
             this.btnIncele.TabIndex = 5;
-            this.btnIncele.Text = "İncele / Karar Ver";
+            this.btnIncele.Text = "İncele / karar ver";
             this.btnIncele.UseVisualStyleBackColor = true;
             this.btnIncele.Click += new System.EventHandler(this.btnIncele_Click);
             //
@@ -114,7 +113,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.btnTelefon.Name = "btnTelefon";
             this.btnTelefon.Size = new System.Drawing.Size(144, 30);
             this.btnTelefon.TabIndex = 6;
-            this.btnTelefon.Text = "Telefonla Bildir (QR)";
+            this.btnTelefon.Text = "Telefonla bildir (QR)";
             this.btnTelefon.UseVisualStyleBackColor = true;
             this.btnTelefon.Click += new System.EventHandler(this.btnTelefon_Click);
             //
@@ -122,7 +121,7 @@ namespace SigortaPoliceYonetimi.Forms
             //
             this.dgvHasarlar.AllowUserToAddRows = false;
             this.dgvHasarlar.AllowUserToDeleteRows = false;
-            this.dgvHasarlar.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.DisplayedCells;
+            this.dgvHasarlar.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.None;
             this.dgvHasarlar.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             this.dgvHasarlar.Dock = System.Windows.Forms.DockStyle.Fill;
             this.dgvHasarlar.Location = new System.Drawing.Point(0, 52);
@@ -133,7 +132,6 @@ namespace SigortaPoliceYonetimi.Forms
             this.dgvHasarlar.Size = new System.Drawing.Size(1084, 419);
             this.dgvHasarlar.TabIndex = 1;
             this.dgvHasarlar.CellDoubleClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvHasarlar_CellDoubleClick);
-            this.dgvHasarlar.CellFormatting += new System.Windows.Forms.DataGridViewCellFormattingEventHandler(this.dgvHasarlar_CellFormatting);
             //
             // pnlAlt
             //

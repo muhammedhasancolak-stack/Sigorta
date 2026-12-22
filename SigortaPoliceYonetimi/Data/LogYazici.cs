@@ -13,8 +13,9 @@ namespace SigortaPoliceYonetimi.Data
     /// </summary>
     public class LogYazici : IDisposable
     {
-        private static readonly string DosyaYolu =
-            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "islem_log.txt");
+        /// <summary>Dosyalar kullanıcının kendi klasöründe durur (uygulama klasörüne yazma izni olmayabilir).</summary>
+        private static readonly string Klasor = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Sigorta360");
 
         private SqlConnection baglanti;
         private bool temizlendi;
@@ -33,11 +34,21 @@ namespace SigortaPoliceYonetimi.Data
                 throw new ArgumentException("Bağlantı dizesi boş olamaz.", nameof(baglantiDizesi));
 
             baglanti = new SqlConnection(baglantiDizesi);
-            baglanti.Open();
+            try { baglanti.Open(); }
+            catch { Dispose(); throw; }   // bağlanamadıysa yıkıcıya iş kalmasın
         }
 
         /// <summary>Loglar tablosuna bir kayıt ekler. İşlemi yapan kullanıcı oturumdan alınır.</summary>
         public void Yaz(string islem, string aciklama)
+        {
+            Yaz(islem, aciklama, Oturum.KullaniciId);
+        }
+
+        /// <summary>
+        /// Loglar tablosuna, kullanıcısı açıkça verilen bir kayıt ekler (aşırı yüklenmiş metot). Oturum açılmadan önceki
+        /// olaylar içindir: hatalı giriş denemesi, hesap kilidi, Bluetooth kontrolü.
+        /// </summary>
+        public void Yaz(string islem, string aciklama, int? kullaniciId)
         {
             if (temizlendi)
                 throw new ObjectDisposedException(nameof(LogYazici), "Kapatılmış log yazıcı kullanılamaz.");
@@ -47,7 +58,7 @@ namespace SigortaPoliceYonetimi.Data
             using (SqlCommand komut = new SqlCommand(
                 "INSERT INTO Loglar (KullaniciId, Islem, Aciklama) VALUES (@kullanici, @islem, @aciklama)", baglanti))
             {
-                komut.Parameters.Add(VeriTabani.Parametre("@kullanici", Oturum.KullaniciId));
+                komut.Parameters.Add(VeriTabani.Parametre("@kullanici", kullaniciId));
                 komut.Parameters.Add(VeriTabani.Parametre("@islem", Kisalt(islem, 50)));
                 komut.Parameters.Add(VeriTabani.Parametre("@aciklama", Kisalt(aciklama, 500)));
                 komut.ExecuteNonQuery();
@@ -74,11 +85,11 @@ namespace SigortaPoliceYonetimi.Data
                     baglanti.Dispose();
                     baglanti = null;
                 }
-                DosyayaYaz("LogYazici kapatıldı (Dispose), " + yazilanKayit + " kayıt yazıldı.");
+                DosyayaYaz("islem_log.txt", "LogYazici kapatıldı (Dispose), " + yazilanKayit + " kayıt yazıldı.");
             }
             else
             {
-                DosyayaYaz("UYARI: LogYazici Dispose edilmeden yıkıcı ile temizlendi.");
+                DosyayaYaz("islem_log.txt", "UYARI: LogYazici Dispose edilmeden yıkıcı ile temizlendi.");
             }
 
             temizlendi = true;
@@ -90,16 +101,22 @@ namespace SigortaPoliceYonetimi.Data
             Dispose(false);
         }
 
-        private static void DosyayaYaz(string mesaj)
+        /// <summary>Beklenmeyen hatanın teknik ayrıntısını hata_log.txt dosyasına yazar (ekranda yalnız sade mesaj görünür).</summary>
+        public static void HataYaz(Exception hata)
+        {
+            DosyayaYaz("hata_log.txt", hata == null ? "Bilinmeyen hata" : hata.ToString());
+        }
+
+        private static void DosyayaYaz(string dosya, string mesaj)
         {
             try
             {
-                File.AppendAllText(DosyaYolu, DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss") + "  " + mesaj + Environment.NewLine);
+                Directory.CreateDirectory(Klasor);
+                File.AppendAllText(Path.Combine(Klasor, dosya),
+                    DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss") + "  " + mesaj + Environment.NewLine);
             }
-            catch (IOException)
-            {
-                // Dosyaya yazılamazsa uygulama durmasın.
-            }
+            catch (IOException) { /* dosyaya yazılamazsa uygulama durmasın */ }
+            catch (UnauthorizedAccessException) { /* klasöre izin yoksa da durmasın */ }
         }
 
         private static string Kisalt(string metin, int uzunluk)

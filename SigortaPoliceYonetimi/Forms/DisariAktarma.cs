@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -10,7 +11,7 @@ using ClosedXML.Excel;
 using MigraDoc.DocumentObjectModel;
 using MigraDoc.DocumentObjectModel.Tables;
 using MigraDoc.Rendering;
-using Renk = MigraDoc.DocumentObjectModel.Color;
+using SigortaPoliceYonetimi.Models;
 
 namespace SigortaPoliceYonetimi.Forms
 {
@@ -48,6 +49,14 @@ namespace SigortaPoliceYonetimi.Forms
         /// <param name="tablolar">Tıklama anında aktarılacak tabloları veren metot.</param>
         public static Button ButonEkle(Control panel, string dosyaAdi, Func<IList<AktarilacakTablo>> tablolar)
         {
+            return ButonEkle(panel, () => dosyaAdi, tablolar);
+        }
+
+        /// <summary>
+        /// Dosya adı duruma göre değişen sayfalar için (ör. raporlarda açık sekme): <paramref name="dosyaAdi"/> kaydederken sorulur.
+        /// </summary>
+        public static Button ButonEkle(Control panel, Func<string> dosyaAdi, Func<IList<AktarilacakTablo>> tablolar)
+        {
             Button sagdaki = panel.Controls.OfType<Button>()
                 .Where(b => (b.Anchor & AnchorStyles.Right) != 0)
                 .OrderByDescending(b => b.Right).FirstOrDefault();
@@ -62,40 +71,41 @@ namespace SigortaPoliceYonetimi.Forms
                 Anchor = AnchorStyles.Top | AnchorStyles.Right
             };
 
-            var menu = new ContextMenuStrip();
-            System.Drawing.Font kalin;
-            using (System.Drawing.Font menuYazisi = SystemFonts.MenuFont)   // her okunuşta yeni nesne döner
-                kalin = new System.Drawing.Font(menuYazisi, FontStyle.Bold);
-            var seciliBaslik = new ToolStripLabel { Font = kalin, ForeColor = Tema.Metin };
-            var temizle = new ToolStripMenuItem("Seçimi temizle", null, (s, e) =>
+            var menu = new DisariAktarMenusu(buton, () => SecimOzeti(tablolar()));
+            menu.Secildi += satir =>
             {
-                foreach (AktarilacakTablo t in tablolar())
+                if (satir == DisariAktarMenusu.Temizle)
                 {
-                    SatirSecimi sec = SatirSecimi.Bul(t.Tablo);
-                    if (sec != null) sec.Temizle();
+                    foreach (AktarilacakTablo t in tablolar())
+                    {
+                        SatirSecimi sec = SatirSecimi.Bul(t.Tablo);
+                        if (sec != null) sec.Temizle();
+                    }
                 }
-            });
-            var ayirici = new ToolStripSeparator();
-            menu.Items.Add(seciliBaslik);
-            menu.Items.Add("Excel olarak kaydet (.xlsx)", null, (s, e) => Kaydet(dosyaAdi, tablolar(), true));
-            menu.Items.Add("PDF olarak kaydet (.pdf)", null, (s, e) => Kaydet(dosyaAdi, tablolar(), false));
-            menu.Items.Add(ayirici);
-            menu.Items.Add(temizle);
-            // Satır seçimi varsa menünün başında "Seçilenler (n)" yazar; yalnızca işaretli satırlar aktarılır
-            menu.Opening += (s, e) =>
-            {
-                int n = tablolar().Sum(t => { SatirSecimi sec = SatirSecimi.Bul(t.Tablo); return sec == null ? 0 : sec.SeciliSayisi; });
-                seciliBaslik.Text = "Seçilenler (" + n + ")";
-                seciliBaslik.Visible = ayirici.Visible = temizle.Visible = n > 0;
+                else Kaydet(buton, dosyaAdi(), tablolar(), satir == DisariAktarMenusu.Excel);
             };
-            buton.Click += (s, e) => menu.Show(buton, new Point(0, buton.Height));
             // Menü hiçbir kontrolün içinde olmadığı için formla birlikte kapanmaz; butonla birlikte elle kapatılır
-            buton.Disposed += (s, e) => { menu.Dispose(); kalin.Dispose(); };
+            buton.Disposed += (s, e) => menu.Dispose();
 
             panel.Controls.Add(buton);
             Tema.ButonBoya(buton);
             SagaYasliDiz(panel, buton, sagdaki != null ? panel.ClientSize.Width - sagdaki.Right : 12);
             return buton;
+        }
+
+        /// <summary>Menüde yazılacak sayılar: aktarılacak işaretli satır ve arama yüzünden ekranda olmayan işaretliler.</summary>
+        private static KeyValuePair<int, int> SecimOzeti(IList<AktarilacakTablo> tablolar)
+        {
+            int gorunen = 0, gizli = 0;
+            foreach (AktarilacakTablo t in tablolar)
+            {
+                SatirSecimi sec = SatirSecimi.Bul(t.Tablo);
+                if (sec == null) continue;
+                int g = sec.GorunenSeciliSayisi;
+                gorunen += g;
+                gizli += sec.SeciliSayisi - g;
+            }
+            return new KeyValuePair<int, int>(gorunen, gizli);
         }
 
         /// <summary>
@@ -171,13 +181,18 @@ namespace SigortaPoliceYonetimi.Forms
         /// <summary>Kayıt yeri sorar, dosyayı üretir ve açmayı önerir. Hataları kullanıcıya Türkçe gösterir.</summary>
         public static void Kaydet(string dosyaAdi, IList<AktarilacakTablo> tablolar, bool excel)
         {
+            Kaydet(null, dosyaAdi, tablolar, excel);
+        }
+
+        private static void Kaydet(Control sahip, string dosyaAdi, IList<AktarilacakTablo> tablolar, bool excel)
+        {
             if (tablolar == null || tablolar.Count == 0 || tablolar.All(t => SatirSecimi.SatirSayisi(t.Tablo) == 0))
             {
-                MessageBox.Show("Aktarılacak kayıt yok.", "Dışa aktar", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                Mesaj.Bilgi(sahip, "Listede aktarılacak kayıt yok.");
                 return;
             }
 
-            DosyaKaydet(excel ? "Excel dosyası (*.xlsx)|*.xlsx" : "PDF dosyası (*.pdf)|*.pdf",
+            DosyaKaydet(sahip, excel ? "Excel dosyası (*.xlsx)|*.xlsx" : "PDF dosyası (*.pdf)|*.pdf",
                 dosyaAdi + "_" + DateTime.Now.ToString("yyyy-MM-dd"),
                 yol => { if (excel) ExcelYaz(yol, tablolar); else PdfYaz(yol, tablolar); });
         }
@@ -187,6 +202,11 @@ namespace SigortaPoliceYonetimi.Forms
         /// hataları Türkçe gösterir ve dosyayı açmayı önerir. Tek belge PDF'leri de bunu kullanır.
         /// </summary>
         public static void DosyaKaydet(string filtre, string onerilenAd, Action<string> yaz)
+        {
+            DosyaKaydet(null, filtre, onerilenAd, yaz);
+        }
+
+        private static void DosyaKaydet(Control sahip, string filtre, string onerilenAd, Action<string> yaz)
         {
             using (var dialog = new SaveFileDialog())
             {
@@ -201,14 +221,17 @@ namespace SigortaPoliceYonetimi.Forms
                 }
                 catch (IOException)
                 {
-                    MessageBox.Show("Dosya kaydedilemedi. Dosya başka bir programda açıksa kapatıp tekrar deneyin.",
-                        "Dışa aktar", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    Mesaj.Uyari(sahip, "Dosya kaydedilemedi", "Dosya başka bir programda açık olabilir. Kapatıp yeniden deneyin.");
+                    return;
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    Mesaj.Uyari(sahip, "Dosya kaydedilemedi", "Bu klasöre kaydetme izniniz yok. Başka bir klasör seçin (ör. Belgeler).");
                     return;
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show("Dosya oluşturulurken hata oluştu: " + ex.Message,
-                        "Dışa aktar", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    Mesaj.Hata(sahip, "Dosya oluşturulamadı", ex.Message);
                     return;
                 }
                 finally
@@ -216,9 +239,24 @@ namespace SigortaPoliceYonetimi.Forms
                     Cursor.Current = Cursors.Default;
                 }
 
-                if (MessageBox.Show("Dosya kaydedildi:\n" + dialog.FileName + "\n\nŞimdi açılsın mı?", "Dışa aktar",
-                        MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
-                    Process.Start(dialog.FileName);
+                string yol = dialog.FileName;
+                Mesaj.Bilgi(sahip, "Kaydedildi: " + Path.GetFileName(yol), "Aç", () => DosyaAc(yol));
+            }
+        }
+
+        /// <summary>Kaydedilen dosyayı kendi programında açar; açılamazsa ne yapılacağını söyler.</summary>
+        private static void DosyaAc(string yol)
+        {
+            if (!File.Exists(yol))
+            {
+                Mesaj.Uyari(null, "Dosya bulunamadı", "Dosya taşınmış ya da silinmiş olabilir:\n" + yol);
+                return;
+            }
+            try { using (Process.Start(yol)) { } }
+            catch (System.ComponentModel.Win32Exception)
+            {
+                Mesaj.Uyari(null, "Dosya açılamadı", "Bu bilgisayarda " + Path.GetExtension(yol)
+                    + " dosyalarını açacak bir program bulunamadı ya da program açılmadı. Dosya kaydedildi:\n" + yol);
             }
         }
 
@@ -235,7 +273,19 @@ namespace SigortaPoliceYonetimi.Forms
         private static string GorunenMetin(DataGridViewCell hucre)
         {
             object v = hucre.FormattedValue;
-            return v == null ? "" : Convert.ToString(v, Tr);
+            string metin = v == null ? "" : Convert.ToString(v, Tr);
+            return TcSutunu(hucre.OwningColumn) ? Musteri.TcMaskele(metin) : metin;   // zaten maskeliyse sonuç değişmez
+        }
+
+        /// <summary>TC kimlik numarası sütunu mu? ("TC Kimlik No", "TcKimlikNo"…) Çıktıda her zaman maskelenir.</summary>
+        private static bool TcSutunu(DataGridViewColumn c)
+        {
+            foreach (string ad in new[] { c.Name, c.HeaderText, c.DataPropertyName })
+            {
+                string sade = (ad ?? "").Replace(" ", "").ToUpperInvariant().Replace("İ", "I");
+                if (sade.StartsWith("TCKIMLIK") || sade == "TC" || sade == "TCNO") return true;
+            }
+            return false;
         }
 
         private static bool SayiMi(object v)
@@ -262,7 +312,7 @@ namespace SigortaPoliceYonetimi.Forms
                     sayfa.Cell(1, 1).Style.Font.Bold = true;
                     sayfa.Cell(1, 1).Style.Font.FontSize = 14;
                     sayfa.Cell(2, 1).Value = "Oluşturulma: " + DateTime.Now.ToString("dd.MM.yyyy HH:mm", Tr);
-                    sayfa.Cell(2, 1).Style.Font.FontColor = XLColor.FromHtml("#4A5873");
+                    sayfa.Cell(2, 1).Style.Font.FontColor = XLColor.FromHtml("#4B5B55");
 
                     const int baslikSatiri = 4;
                     for (int i = 0; i < sutunlar.Count; i++)
@@ -282,7 +332,7 @@ namespace SigortaPoliceYonetimi.Forms
                         IXLRange baslik = sayfa.Range(baslikSatiri, 1, baslikSatiri, sutunlar.Count);
                         baslik.Style.Font.Bold = true;
                         baslik.Style.Font.FontColor = XLColor.White;
-                        baslik.Style.Fill.BackgroundColor = XLColor.FromHtml("#0C2D57");
+                        baslik.Style.Fill.BackgroundColor = XLColor.FromHtml("#0B4F3C");
                         sayfa.Range(baslikSatiri, 1, Math.Max(r - 1, baslikSatiri), sutunlar.Count).SetAutoFilter();
                         sayfa.SheetView.FreezeRows(baslikSatiri);
                         sayfa.Columns(1, sutunlar.Count).AdjustToContents(baslikSatiri, r);
@@ -363,17 +413,14 @@ namespace SigortaPoliceYonetimi.Forms
             bolum.PageSetup.PageWidth = Unit.FromCentimeter(29.7);
             bolum.PageSetup.PageHeight = Unit.FromCentimeter(21);
             bolum.PageSetup.LeftMargin = bolum.PageSetup.RightMargin = Unit.FromCentimeter(1.5);
-            bolum.PageSetup.TopMargin = Unit.FromCentimeter(2);
+            bolum.PageSetup.TopMargin = Unit.FromCentimeter(2.5);
             bolum.PageSetup.BottomMargin = Unit.FromCentimeter(1.8);
 
-            Paragraph ust = bolum.Headers.Primary.AddParagraph();
-            ust.AddFormattedText("Sigorta360", TextFormat.Bold);
-            ust.AddText("   ·   " + DateTime.Now.ToString("dd.MM.yyyy HH:mm", Tr));
-            ust.Format.Font.Color = new Renk(0x4A, 0x58, 0x73);
+            BelgePdf.UstBilgi(bolum);
 
             Paragraph alt = bolum.Footers.Primary.AddParagraph();
             alt.Format.Alignment = ParagraphAlignment.Center;
-            alt.Format.Font.Color = new Renk(0x4A, 0x58, 0x73);
+            alt.Format.Font.Color = BelgePdf.Gri;
             alt.AddText("Sayfa ");
             alt.AddPageField();
             alt.AddText(" / ");
@@ -389,7 +436,7 @@ namespace SigortaPoliceYonetimi.Forms
                 Paragraph baslik = bolum.AddParagraph(t.Baslik);
                 baslik.Format.Font.Size = 14;
                 baslik.Format.Font.Bold = true;
-                baslik.Format.Font.Color = new Renk(0x0C, 0x2D, 0x57);
+                baslik.Format.Font.Color = BelgePdf.KoyuYesil;
                 baslik.Format.SpaceBefore = ilk ? 0 : Unit.FromCentimeter(0.6);
                 baslik.Format.SpaceAfter = Unit.FromCentimeter(0.3);
                 ilk = false;
@@ -399,7 +446,7 @@ namespace SigortaPoliceYonetimi.Forms
 
             var cizici = new PdfDocumentRenderer { Document = belge };
             cizici.RenderDocument();
-            cizici.PdfDocument.Save(yol);
+            using (var pdf = cizici.PdfDocument) pdf.Save(yol);
         }
 
         private static void PdfTablosu(Section bolum, DataGridView kaynak, double genislikCm)
@@ -408,7 +455,7 @@ namespace SigortaPoliceYonetimi.Forms
             if (sutunlar.Count == 0) return;
 
             Table tablo = bolum.AddTable();
-            tablo.Borders.Color = new Renk(0xDD, 0xE3, 0xEC);
+            tablo.Borders.Color = BelgePdf.Cizgi;
             tablo.Borders.Width = 0.5;
             tablo.TopPadding = tablo.BottomPadding = Unit.FromPoint(3);
             tablo.LeftPadding = tablo.RightPadding = Unit.FromPoint(4);
@@ -427,7 +474,7 @@ namespace SigortaPoliceYonetimi.Forms
 
             Row baslik = tablo.AddRow();
             baslik.HeadingFormat = true; // her sayfada tekrar eder
-            baslik.Shading.Color = new Renk(0x0C, 0x2D, 0x57);
+            baslik.Shading.Color = BelgePdf.KoyuYesil;
             baslik.Format.Font.Color = Colors.White;
             baslik.Format.Font.Bold = true;
             for (int i = 0; i < sutunlar.Count; i++) baslik.Cells[i].AddParagraph(sutunlar[i].HeaderText);
@@ -437,14 +484,14 @@ namespace SigortaPoliceYonetimi.Forms
             {
                 if (satir.IsNewRow) continue;
                 Row r = tablo.AddRow();
-                if (n++ % 2 == 1) r.Shading.Color = new Renk(0xF3, 0xF7, 0xFC);
+                if (n++ % 2 == 1) r.Shading.Color = BelgePdf.AcikZemin;
                 for (int i = 0; i < sutunlar.Count; i++)
                     r.Cells[i].AddParagraph(GorunenMetin(satir.Cells[sutunlar[i].Index]));
             }
 
             Paragraph sayi = bolum.AddParagraph(n + " kayıt");
             sayi.Format.SpaceBefore = Unit.FromPoint(4);
-            sayi.Format.Font.Color = new Renk(0x4A, 0x58, 0x73);
+            sayi.Format.Font.Color = BelgePdf.Gri;
         }
 
         /// <summary>Sütundaki en uzun yazının (başlık dahil) PDF yazı tipindeki genişliği, cm.</summary>
@@ -470,6 +517,213 @@ namespace SigortaPoliceYonetimi.Forms
         {
             Type t = Nullable.GetUnderlyingType(tip) ?? tip;
             return t.IsValueType ? Activator.CreateInstance(t) : null;
+        }
+    }
+
+    /// <summary>
+    /// "Dışa aktar" düğmesinin menüsü: hesap menüsüyle aynı görünümde beyaz panel. Düğmenin üstünde, sağ kenarına hizalı
+    /// açılır (altta yer kalmadığı için). Fareyle ya da ↑/↓ + Enter ile seçilir, Esc ile kapanır.
+    /// </summary>
+    internal sealed class DisariAktarMenusu : IDisposable
+    {
+        public const int Excel = 0, Pdf = 1, Temizle = 2;
+
+        /// <summary>Seçilen satır: <see cref="Excel"/>, <see cref="Pdf"/> ya da <see cref="Temizle"/>.</summary>
+        public event Action<int> Secildi;
+
+        private readonly Button buton;
+        private readonly ToolStripDropDown acilir;
+        private readonly MenuPaneli panel;
+        private readonly Func<KeyValuePair<int, int>> ozet;
+        private bool acik, butonKapatti;
+
+        /// <param name="ozet">Menü açılırken okunur: (aktarılacak işaretli sayısı, ekranda olmayan işaretli sayısı).</param>
+        public DisariAktarMenusu(Button buton, Func<KeyValuePair<int, int>> ozet)
+        {
+            this.buton = buton;
+            this.ozet = ozet;
+            panel = new MenuPaneli();
+            panel.Secildi += satir =>
+            {
+                acilir.Close(ToolStripDropDownCloseReason.ItemClicked);
+                if (Secildi != null) Secildi(satir);
+            };
+            var kap = new ToolStripControlHost(panel) { AutoSize = false, Margin = Padding.Empty, Padding = Padding.Empty };
+            acilir = new ToolStripDropDown
+            {
+                AutoClose = true, DropShadowEnabled = false, Padding = Padding.Empty, Margin = Padding.Empty,
+                Renderer = new SadeCizici()
+            };
+            acilir.Items.Add(kap);
+            acilir.Opened += (s, e) => { acik = true; panel.Focus(); };
+            acilir.Closing += (s, e) =>
+            {
+                // Menü açıkken düğmeye basılınca menü kapanır; ardından gelen tıklama onu yeniden açmasın
+                if (e.CloseReason == ToolStripDropDownCloseReason.AppClicked)
+                    butonKapatti = buton.ClientRectangle.Contains(buton.PointToClient(Cursor.Position));
+            };
+            acilir.Closed += (s, e) => acik = false;
+            buton.Click += (s, e) => { if (butonKapatti) butonKapatti = false; else if (!acik) Ac(); };
+            buton.MouseLeave += (s, e) => butonKapatti = false;
+            buton.AccessibleRole = AccessibleRole.ButtonMenu;
+        }
+
+        private void Ac()
+        {
+            KeyValuePair<int, int> n = ozet();
+            panel.Hazirla(n.Key, n.Value);
+            ((ToolStripControlHost)acilir.Items[0]).Size = panel.Size;
+            int y = -(panel.Height + 6);
+            if (buton.PointToScreen(new Point(0, y)).Y < Screen.FromControl(buton).WorkingArea.Top) y = buton.Height + 6;
+            acilir.Show(buton, new Point(buton.Width - panel.Width, y));
+        }
+
+        public void Dispose() { acilir.Dispose(); }   // içindeki paneli de kapatır
+
+        private class SadeCizici : ToolStripRenderer
+        {
+            protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
+            {
+                using (var b = new SolidBrush(Tema.Yuzey)) e.Graphics.FillRectangle(b, e.AffectedBounds);
+            }
+
+            protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e) { /* çerçeveyi panel çizer */ }
+        }
+
+        /// <summary>Menünün içi: isteğe bağlı bilgi yazısı, Excel ve PDF satırları, işaret varsa "Seçimi temizle".</summary>
+        internal class MenuPaneli : Control
+        {
+            public event Action<int> Secildi;
+
+            private const int Gen = 270, Dolgu = 6, SatirY = 42, AyiriciY = 9, KutuBoyu = 28, IkonBoyu = 16;
+            private static readonly string[] Yazilar = { "Excel olarak kaydet (.xlsx)", "PDF olarak kaydet (.pdf)", "Seçimi temizle" };
+            private static readonly char[] Ikonlar = { Tema.Ikon.Liste, Tema.Ikon.Belge, Tema.Ikon.Vazgec };
+
+            private string baslik = "", not = "";
+            private int baslikBoyu, notBoyu, satirSayisi = 2, uzerindeki = -1;
+
+            public MenuPaneli()
+            {
+                Cursor = Cursors.Hand;
+                TabStop = true;
+                Font = Tema.Yazi;
+                AccessibleRole = AccessibleRole.MenuPopup;
+                AccessibleName = "Dışa aktar";
+                SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                         ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
+            }
+
+            /// <summary>Yazıları ve boyu açılıştaki işaret sayısına göre hazırlar.</summary>
+            public void Hazirla(int gorunen, int gizli)
+            {
+                uzerindeki = -1;
+                baslik = gorunen > 0 ? "Seçilenler (" + gorunen + ")" : "";
+                not = gizli == 0 ? "" : gizli + " işaretli kayıt bu aramada görünmüyor, dosyaya eklenmez."
+                    + (gorunen == 0 ? " Listedeki tüm kayıtlar kaydedilir." : "");
+                satirSayisi = gorunen + gizli > 0 ? 3 : 2;
+                baslikBoyu = baslik.Length == 0 ? 0 : 28;
+                notBoyu = not.Length == 0 ? 0 : TextRenderer.MeasureText(not, Font, new Size(Gen - 32, 0), NotBicimi).Height + 10;
+                Size = new Size(Gen, 2 * Dolgu + baslikBoyu + notBoyu + satirSayisi * SatirY + (satirSayisi == 3 ? AyiriciY : 0));
+                Invalidate();
+            }
+
+            private const TextFormatFlags NotBicimi = TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix;
+
+            private Rectangle SatirAlani(int i)
+            {
+                return new Rectangle(Dolgu, Dolgu + baslikBoyu + notBoyu + i * SatirY + (i == Temizle ? AyiriciY : 0), Width - 2 * Dolgu, SatirY);
+            }
+
+            private int Bolge(Point p)
+            {
+                for (int i = 0; i < satirSayisi; i++) if (SatirAlani(i).Contains(p)) return i;
+                return -1;
+            }
+
+            protected override void OnMouseMove(MouseEventArgs e)
+            {
+                int b = Bolge(e.Location);
+                if (b != uzerindeki) { uzerindeki = b; Invalidate(); }
+                base.OnMouseMove(e);
+            }
+
+            protected override void OnMouseLeave(EventArgs e) { uzerindeki = -1; Invalidate(); base.OnMouseLeave(e); }
+
+            protected override void OnMouseClick(MouseEventArgs e)
+            {
+                base.OnMouseClick(e);
+                int b = Bolge(e.Location);
+                if (e.Button == MouseButtons.Left && b >= 0 && Secildi != null) Secildi(b);
+            }
+
+            protected override bool IsInputKey(Keys tus)
+            {
+                return tus == Keys.Up || tus == Keys.Down || tus == Keys.Enter || base.IsInputKey(tus);
+            }
+
+            protected override void OnKeyDown(KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Down || e.KeyCode == Keys.Up)
+                {
+                    int adim = e.KeyCode == Keys.Down ? 1 : -1;
+                    uzerindeki = uzerindeki < 0 ? (adim > 0 ? 0 : satirSayisi - 1) : (uzerindeki + adim + satirSayisi) % satirSayisi;
+                    Invalidate();
+                    e.Handled = true;
+                }
+                else if ((e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space) && uzerindeki >= 0)
+                {
+                    e.Handled = true;
+                    if (Secildi != null) Secildi(uzerindeki);
+                }
+                base.OnKeyDown(e);
+            }
+
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                Graphics g = e.Graphics;
+                g.Clear(Tema.Yuzey);
+                GraphicsState durum = g.Save();
+                try
+                {
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    using (GraphicsPath yol = Tema.YuvarlakYol(new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 10f))
+                    using (var p = new Pen(Tema.KutuKenari)) g.DrawPath(p, yol);
+                    for (int i = 0; i < satirSayisi; i++)
+                    {
+                        Rectangle r = SatirAlani(i);
+                        if (uzerindeki == i)
+                            using (GraphicsPath yol = Tema.YuvarlakYol(r, 8f))
+                            using (var b = new SolidBrush(Tema.HesapMenuUzerinde)) g.FillPath(b, yol);
+                        using (GraphicsPath yol = Tema.YuvarlakYol(KutuAlani(r), 7f))
+                        using (var b = new SolidBrush(i == Temizle ? Tema.SatirZemini : Tema.HesapMenuIkonZemini)) g.FillPath(b, yol);
+                    }
+                }
+                finally { g.Restore(durum); }
+
+                if (baslik.Length > 0)
+                    TextRenderer.DrawText(g, baslik, Tema.KalinYazi, new Rectangle(16, Dolgu, Width - 32, baslikBoyu), Tema.KoyuAna,
+                        TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.NoPrefix);
+                if (not.Length > 0)
+                    TextRenderer.DrawText(g, not, Font, new Rectangle(16, Dolgu + baslikBoyu + 4, Width - 32, notBoyu - 4), Tema.IkincilMetin, NotBicimi);
+                if (satirSayisi == 3)
+                {
+                    int y = SatirAlani(Temizle).Top - AyiriciY / 2 - 1;
+                    using (var p = new Pen(Tema.HesapMenuAyirici)) g.DrawLine(p, 16, y, Width - 17, y);
+                }
+                for (int i = 0; i < satirSayisi; i++)
+                {
+                    Rectangle r = SatirAlani(i), kutu = KutuAlani(r);
+                    using (Bitmap ik = Tema.IkonResmi(Ikonlar[i], i == Temizle ? Tema.IkincilMetin : Tema.HesapMenuIkon, IkonBoyu))
+                        g.DrawImage(ik, kutu.X + (KutuBoyu - IkonBoyu) / 2, kutu.Y + (KutuBoyu - IkonBoyu) / 2);
+                    TextRenderer.DrawText(g, Yazilar[i], Font, new Rectangle(kutu.Right + 10, r.Y, r.Right - kutu.Right - 14, r.Height), Tema.Metin,
+                        TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                }
+            }
+
+            private static Rectangle KutuAlani(Rectangle satir)
+            {
+                return new Rectangle(satir.X + 10, satir.Y + (SatirY - KutuBoyu) / 2, KutuBoyu, KutuBoyu);
+            }
         }
     }
 }

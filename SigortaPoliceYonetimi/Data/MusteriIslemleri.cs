@@ -7,28 +7,37 @@ namespace SigortaPoliceYonetimi.Data
     /// <summary>Musteriler tablosu için ekleme, güncelleme, silme ve listeleme işlemleri.</summary>
     public class MusteriIslemleri
     {
+        /// <summary>
+        /// Listelerde TC'nin maskeli hâli (123******50); <see cref="Musteri.TcMaskele"/> ile aynı kural.
+        /// Musteriler tablosu sorguda "m" adıyla geçmelidir.
+        /// </summary>
+        internal const string TcMaskeSql = "LEFT(m.TcKimlikNo, 3) + N'******' + RIGHT(m.TcKimlikNo, 2)";
+
+        private const string KayitYok = "Müşteri bulunamadı; başka bir kullanıcı silmiş olabilir. Listeyi yenileyin.";
+
         private readonly VeriTabani vt = new VeriTabani();
 
-        /// <summary>Ad-soyad veya TC'ye göre filtrelenmiş müşteri listesi.</summary>
+        /// <summary>Ad-soyada ya da TC'nin 11 hanesine göre filtrelenmiş müşteri listesi (TC maskeli).</summary>
         public DataTable Listele(string arama)
         {
             const string sql = @"
-                SELECT MusteriId, Ad, Soyad, TcKimlikNo AS [TC Kimlik No], Telefon, Eposta AS [E-posta], Adres
-                FROM   Musteriler
+                SELECT m.MusteriId, m.Ad, m.Soyad, " + TcMaskeSql + @" AS [TC Kimlik No], m.Telefon, m.Eposta AS [E-posta], m.Adres
+                FROM   Musteriler m
                 WHERE  @arama = N''
-                   OR  Ad + N' ' + Soyad LIKE N'%' + @arama + N'%'
-                   OR  TcKimlikNo LIKE @arama + N'%'
-                ORDER BY Ad, Soyad";
+                   OR  m.Ad + N' ' + m.Soyad LIKE N'%' + @arama + N'%'
+                   OR  m.TcKimlikNo = @tam
+                ORDER BY m.Ad, m.Soyad";
 
-            return vt.ExecuteQuery(sql, VeriTabani.Parametre("@arama", (arama ?? "").Trim()));
+            return vt.ExecuteQuery(sql, VeriTabani.Parametre("@arama", VeriTabani.LikeKacis(arama)),
+                VeriTabani.Parametre("@tam", (arama ?? "").Trim()));
         }
 
-        /// <summary>ComboBox'larda kullanmak için kısa liste.</summary>
+        /// <summary>ComboBox'larda kullanmak için kısa liste (TC maskeli).</summary>
         public DataTable SecimListesi()
         {
             return vt.ExecuteQuery(@"
-                SELECT MusteriId, Ad + N' ' + Soyad + N' (' + TcKimlikNo + N')' AS Gosterim
-                FROM   Musteriler ORDER BY Ad, Soyad");
+                SELECT m.MusteriId, m.Ad + N' ' + m.Soyad + N' (' + " + TcMaskeSql + @" + N')' AS Gosterim
+                FROM   Musteriler m ORDER BY m.Ad, m.Soyad");
         }
 
         public Musteri Getir(int musteriId)
@@ -57,42 +66,68 @@ namespace SigortaPoliceYonetimi.Data
 
         public int Ekle(Musteri m)
         {
+            Oturum.YetkiIste(KullaniciRolu.Acente);
             if (TcKayitliMi(m.TcKimlikNo, 0))
                 throw new InvalidOperationException("Bu TC kimlik numarasıyla kayıtlı bir müşteri zaten var.");
 
-            object yeniId = vt.ExecuteScalar(@"
-                INSERT INTO Musteriler (Ad, Soyad, TcKimlikNo, Telefon, Adres, Eposta, DogumTarihi)
-                VALUES (@ad, @soyad, @tc, @tel, @adres, @eposta, @dogum);
-                SELECT CAST(SCOPE_IDENTITY() AS INT);",
-                Parametreler(m));
+            int yeniId = 0;
+            vt.IslemIcinde(b =>
+            {
+                yeniId = Convert.ToInt32(b.ExecuteScalar(@"
+                    INSERT INTO Musteriler (Ad, Soyad, TcKimlikNo, Telefon, Adres, Eposta, DogumTarihi)
+                    VALUES (@ad, @soyad, @tc, @tel, @adres, @eposta, @dogum);
+                    SELECT CAST(SCOPE_IDENTITY() AS INT);",
+                    Parametreler(m)));
+                b.Logla("MusteriEkle", "Müşteri #" + yeniId + " (" + m.AdSoyad + ") eklendi.");
+            });
 
-            m.MusteriId = Convert.ToInt32(yeniId);
-            return m.MusteriId;
+            m.MusteriId = yeniId;
+            return yeniId;
         }
 
         public void Guncelle(Musteri m)
         {
+            Oturum.YetkiIste(KullaniciRolu.Acente);
             if (TcKayitliMi(m.TcKimlikNo, m.MusteriId))
                 throw new InvalidOperationException("Bu TC kimlik numarası başka bir müşteriye ait.");
 
             var p = new System.Collections.Generic.List<System.Data.SqlClient.SqlParameter>(Parametreler(m));
             p.Add(VeriTabani.Parametre("@id", m.MusteriId));
 
-            vt.ExecuteNonQuery(@"
-                UPDATE Musteriler
-                SET Ad = @ad, Soyad = @soyad, TcKimlikNo = @tc, Telefon = @tel,
-                    Adres = @adres, Eposta = @eposta, DogumTarihi = @dogum
-                WHERE MusteriId = @id", p.ToArray());
+            vt.IslemIcinde(b =>
+            {
+                int etkilenen = b.ExecuteNonQuery(@"
+                    UPDATE Musteriler
+                    SET Ad = @ad, Soyad = @soyad, TcKimlikNo = @tc, Telefon = @tel,
+                        Adres = @adres, Eposta = @eposta, DogumTarihi = @dogum
+                    WHERE MusteriId = @id", p.ToArray());
+                if (etkilenen == 0)
+                    throw new InvalidOperationException(KayitYok);
+                b.Logla("MusteriGuncelle", "Müşteri #" + m.MusteriId + " (" + m.AdSoyad + ") güncellendi.");
+            });
         }
 
+        /// <summary>Müşteriyi siler. Poliçesi ya da kullanıcı hesabı olan müşteri silinemez.</summary>
         public void Sil(int musteriId)
         {
-            object policeSayisi = vt.ExecuteScalar("SELECT COUNT(*) FROM Policeler WHERE MusteriId = @id",
-                VeriTabani.Parametre("@id", musteriId));
-            if (Convert.ToInt32(policeSayisi) > 0)
-                throw new InvalidOperationException("Bu müşterinin poliçeleri var; önce poliçeleri silmelisiniz.");
+            Oturum.YetkiIste(KullaniciRolu.Acente);
 
-            vt.ExecuteNonQuery("DELETE FROM Musteriler WHERE MusteriId = @id", VeriTabani.Parametre("@id", musteriId));
+            vt.IslemIcinde(b =>
+            {
+                object adSoyad = b.ExecuteScalar("SELECT Ad + N' ' + Soyad FROM Musteriler WITH (UPDLOCK) WHERE MusteriId = @id",
+                    VeriTabani.Parametre("@id", musteriId));
+                if (adSoyad == null)
+                    throw new InvalidOperationException(KayitYok);
+                if (Convert.ToInt32(b.ExecuteScalar("SELECT COUNT(*) FROM Policeler WHERE MusteriId = @id",
+                        VeriTabani.Parametre("@id", musteriId))) > 0)
+                    throw new InvalidOperationException("Bu müşterinin poliçeleri var; önce poliçeleri silmelisiniz.");
+                if (Convert.ToInt32(b.ExecuteScalar("SELECT COUNT(*) FROM Kullanicilar WHERE MusteriId = @id",
+                        VeriTabani.Parametre("@id", musteriId))) > 0)
+                    throw new InvalidOperationException("Bu müşterinin kullanıcı hesabı var; müşteri silinemez.");
+
+                b.ExecuteNonQuery("DELETE FROM Musteriler WHERE MusteriId = @id", VeriTabani.Parametre("@id", musteriId));
+                b.Logla("MusteriSil", "Müşteri #" + musteriId + " (" + adSoyad + ") silindi.");
+            });
         }
 
         private static System.Data.SqlClient.SqlParameter[] Parametreler(Musteri m)

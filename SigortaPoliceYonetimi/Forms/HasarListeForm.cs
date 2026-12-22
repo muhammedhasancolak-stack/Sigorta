@@ -12,7 +12,7 @@ namespace SigortaPoliceYonetimi.Forms
         private readonly HasarIslemleri islemler = new HasarIslemleri();
         private bool yuklendi;
         private readonly SatirSecimi secim;
-        private string ozetYazisi = "";   // "6 hasar | 2 beklemede | ..."; seçim sayısı başına eklenir
+        private string ozetYazisi = "";   // "6 hasar · 2 beklemede · …" ya da hata mesajı; işaretli sayısı başına eklenir
 
         public HasarListeForm()
         {
@@ -23,15 +23,17 @@ namespace SigortaPoliceYonetimi.Forms
             FiltreleriDiz();
             DisariAktarma.ButonEkle(pnlAlt, "Hasarlar", () => new[] { new AktarilacakTablo("Hasarlar", dgvHasarlar) });
             secim = SatirSecimi.Ekle(dgvHasarlar);
-            // Tablo DisplayedCells ile boyutlandığı için seçim sütunu sabit 42 px kalsın.
-            dgvHasarlar.Columns[SatirSecimi.SutunAdi].AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
-            dgvHasarlar.Columns[SatirSecimi.SutunAdi].Width = 42;
             secim.SecimDegisti += OzetiGoster;
             cmbDurum.Items.AddRange(new object[] { "Tümü", "Beklemede", "Onaylandı", "Reddedildi" });
             cmbDurum.SelectedIndex = 0;
 
             // Hasar bildirimini acente (ve yönetici) açar; hasar uzmanı yalnızca inceler.
-            btnYeni.Visible = Oturum.Aktif == null || Oturum.Yetkili(KullaniciRolu.Acente);
+            btnYeni.Visible = Oturum.Yetkili(KullaniciRolu.Acente);
+
+            ListeYardimcisi.GecikmeliArama(txtAra, Listele);
+            ListeYardimcisi.Kisayollar(this, dgvHasarlar, txtAra, Listele, HasariAc, null);
+            dgvHasarlar.SelectionChanged += (s, e) => DugmeleriAyarla();
+            DugmeleriAyarla();
         }
 
         /// <summary>
@@ -109,100 +111,121 @@ namespace SigortaPoliceYonetimi.Forms
 
         private void Listele()
         {
+            if (!yuklendi) return;
             try
             {
                 string durum = DurumDegerleri[Math.Max(0, cmbDurum.SelectedIndex)];
                 DataTable t = islemler.Listele(durum, txtAra.Text);
-                dgvHasarlar.DataSource = t;
-                dgvHasarlar.Columns["HasarId"].Visible = false;
-                dgvHasarlar.Columns["Talep"].DefaultCellStyle.Format = "N2";
-                dgvHasarlar.Columns["Onaylanan"].DefaultCellStyle.Format = "N2";
-                // Yalnız tarih (DATE sütunu "00:00:00" ile geliyordu); seçim sütununun 42 px'ine yer açar, 1366'da yatay kaydırma çıkmasın.
-                dgvHasarlar.Columns["Hasar Tarihi"].DefaultCellStyle.Format = "dd.MM.yyyy";
-                // Para sütunları başlıklarıyla birlikte sağa;
-                Tema.SutunHizala(dgvHasarlar, DataGridViewContentAlignment.MiddleRight, "Talep", "Onaylanan");
-                // Fotoğraf sayısı (1, 2, 3) başlığıyla birlikte ortalı; bağlamadan sonra (sütunlar yeni oluştu).
-                Tema.SutunHizala(dgvHasarlar, DataGridViewContentAlignment.MiddleCenter, "Fotoğraf");
-                dgvHasarlar.Columns["Açıklama"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-
-                // Toplamlar Prim değer sınıfının + operatörüyle hesaplanır.
-                Prim talepToplam = Prim.Sifir, onayToplam = Prim.Sifir;
-                int bekleyen = 0;
-                foreach (DataRow r in t.Rows)
-                {
-                    talepToplam = talepToplam + new Prim(Convert.ToDecimal(r["Talep"]));
-                    if (r["Onaylanan"] != DBNull.Value)
-                        onayToplam = onayToplam + new Prim(Convert.ToDecimal(r["Onaylanan"]));
-                    if (r["Durum"].ToString() == "Beklemede") bekleyen++;
-                }
-                ozetYazisi = t.Rows.Count + " hasar  |  " + bekleyen + " beklemede  |  Talep: " + talepToplam
-                           + "  |  Onaylanan: " + onayToplam;
-                OzetiGoster();
+                bool filtreVar = durum != "" || txtAra.Text.Trim() != "";
+                ListeYardimcisi.BosDurum(dgvHasarlar, filtreVar ? "Hasar bulunamadı" : "Henüz hasar bildirimi yok",
+                    filtreVar ? "Aramayı ya da durum filtresini temizleyin." : "Bildirilen hasarlar burada görünür.");
+                ListeYardimcisi.Bagla(dgvHasarlar, t, "HasarId");
+                SutunlariBicimle();
+                ozetYazisi = OzetYazisi(t);
+                lblOzet.ForeColor = Tema.Metin;
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Hasarlar yüklenemedi:\n" + ex.Message, "Veritabanı hatası",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ozetYazisi = ListeBicimi.Yuklenemedi(dgvHasarlar, "Hasarlar", ex);
+                lblOzet.ForeColor = Tema.Hata;
             }
+            OzetiGoster();
+            DugmeleriAyarla();
         }
 
-        /// <summary>Alt çubuktaki özet: işaretli satır varsa başına "n seçili  ·  " eklenir.</summary>
+        /// <summary>Kayıt sayıları ve toplamlar; tutarlar Prim değer sınıfının + operatörüyle toplanır.</summary>
+        private static string OzetYazisi(DataTable t)
+        {
+            Prim talepToplam = Prim.Sifir, onayToplam = Prim.Sifir;
+            int bekleyen = 0;
+            foreach (DataRow r in t.Rows)
+            {
+                talepToplam = talepToplam + new Prim(Convert.ToDecimal(r["Talep"]));
+                if (r["Onaylanan"] != DBNull.Value)
+                    onayToplam = onayToplam + new Prim(Convert.ToDecimal(r["Onaylanan"]));
+                if (r["Durum"].ToString() == "Beklemede") bekleyen++;
+            }
+            return t.Rows.Count + " hasar · " + bekleyen + " beklemede · Talep: " + ListeBicimi.ParaYaz(talepToplam.Tutar)
+                 + " · Onaylanan: " + ListeBicimi.ParaYaz(onayToplam.Tutar);
+        }
+
+        /// <summary>1366 px ekranda yatay kaydırma çıkmayan genişlikler; açıklama kalan yeri doldurur.</summary>
+        private void SutunlariBicimle()
+        {
+            DataGridView g = dgvHasarlar;
+            ListeBicimi.Gizle(g, "HasarId");
+            ListeBicimi.Basliklar(g);
+            ListeBicimi.Sabit(g, "Poliçe No", 104);
+            ListeBicimi.Sabit(g, "Tür", 58);
+            ListeBicimi.Sabit(g, "Müşteri", 106);
+            ListeBicimi.Sabit(g, "Hasar Tarihi", 90);
+            ListeBicimi.Sabit(g, "Talep", 88);
+            ListeBicimi.Sabit(g, "Onaylanan", 92);
+            ListeBicimi.Sabit(g, "Durum", 130);
+            ListeBicimi.Sabit(g, "Uzman", 98);
+            ListeBicimi.Sabit(g, "Fotoğraf", 72);
+            ListeBicimi.Sabit(g, "Kaynak", 74);
+            ListeBicimi.Esnek(g, "Açıklama", 100, 100);
+            ListeBicimi.Tarih(g, "Hasar Tarihi");
+            ListeBicimi.Para(g, "Talep", "Onaylanan");
+            Tema.SutunHizala(g, DataGridViewContentAlignment.MiddleCenter, "Fotoğraf");
+        }
+
+        /// <summary>Alt çubuktaki özet: işaretli satır varsa başına "n işaretli · " eklenir.</summary>
         private void OzetiGoster()
         {
-            int n = secim.SeciliSayisi;
-            lblOzet.Text = (n > 0 ? n + " seçili  ·  " : "") + ozetYazisi;
+            lblOzet.Text = ListeBicimi.IsaretliOneki(secim) + ozetYazisi;
         }
 
         private void Filtre_Changed(object sender, EventArgs e)
         {
-            if (yuklendi) Listele();
+            Listele();
+        }
+
+        /// <summary>"İncele" seçili satıra uygulanır; seçim yoksa pasiftir.</summary>
+        private void DugmeleriAyarla()
+        {
+            btnIncele.Enabled = ListeBicimi.SeciliSatir(dgvHasarlar) != null;
+        }
+
+        /// <summary>Hasar penceresini açar, kapanınca listeyi yeniler.</summary>
+        private void FormAc(string hataBasligi, Func<Form> olustur)
+        {
+            ListeBicimi.Calistir(this, hataBasligi, () =>
+            {
+                using (Form frm = olustur()) frm.ShowDialog(this);
+                Listele();
+            });
         }
 
         private void btnYeni_Click(object sender, EventArgs e)
         {
-            using (HasarDetayForm frm = new HasarDetayForm())
-            {
-                frm.ShowDialog(this);
-                Listele();
-            }
+            FormAc("Hasar bildirimi açılamadı", () => new HasarDetayForm());
         }
 
         /// <summary>Müşterinin telefondan hasar bildireceği sayfanın QR kodu; kapanınca liste yenilenir.</summary>
         private void btnTelefon_Click(object sender, EventArgs e)
         {
-            QrForm.HasarBildirimIcin(this);
-            Listele();
+            ListeBicimi.Calistir(this, "Telefonla bildirim açılamadı", () => { QrForm.HasarBildirimIcin(this); Listele(); });
+        }
+
+        private void HasariAc()
+        {
+            DataGridViewRow r = ListeBicimi.SeciliSatir(dgvHasarlar);
+            if (r == null) return;
+            int id = Convert.ToInt32(r.Cells["HasarId"].Value);
+            FormAc("Hasar kaydı açılamadı", () => new HasarDetayForm(id));
         }
 
         private void btnIncele_Click(object sender, EventArgs e)
         {
-            if (dgvHasarlar.CurrentRow == null)
-            {
-                MessageBox.Show("Lütfen bir hasar kaydı seçin.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            int id = Convert.ToInt32(dgvHasarlar.CurrentRow.Cells["HasarId"].Value);
-            using (HasarDetayForm frm = new HasarDetayForm(id))
-            {
-                frm.ShowDialog(this);
-                Listele();
-            }
+            HasariAc();
         }
 
         private void dgvHasarlar_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
         {
-            if (secim.SecimSutunu(e.ColumnIndex)) return;   // onay kutusu sütunu inceleme açmaz
-            if (e.RowIndex >= 0) btnIncele_Click(sender, e);
-        }
-
-        /// <summary>Durum sütununu renklendirir: onay yeşil, red kırmızı, bekleyen turuncu.</summary>
-        private void dgvHasarlar_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
-        {
-            if (dgvHasarlar.Columns[e.ColumnIndex].Name != "Durum" || e.Value == null) return;
-            string d = e.Value.ToString();
-            e.CellStyle.ForeColor = d == "Onaylandı" ? Tema.Basari : d == "Reddedildi" ? Tema.Hata : Tema.Uyari;
-            e.CellStyle.Font = Tema.KalinYazi;   // her hücrede yeni yazı tipi oluşturulmaz (PERFORMANS.md #3)
+            if (secim.SecimSutunu(e.ColumnIndex)) return;   // işaret kutusu sütunu inceleme açmaz
+            if (e.RowIndex >= 0) HasariAc();
         }
 
         private void btnKapat_Click(object sender, EventArgs e)

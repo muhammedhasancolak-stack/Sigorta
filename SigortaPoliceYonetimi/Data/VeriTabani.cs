@@ -73,6 +73,31 @@ namespace SigortaPoliceYonetimi.Data
             }
         }
 
+        /// <summary>
+        /// Verilen işi tek veritabanı işleminde (transaction) çalıştırır: hepsi yazılır ya da hata olursa hiçbiri yazılmaz.
+        /// İçeride yalnız verilen bağlam kullanılmalıdır; ayrı bağlantı açmak kendi kilidimizi beklemeye yol açar.
+        /// </summary>
+        public void IslemIcinde(Action<IslemBaglami> yapilacak)
+        {
+            if (yapilacak == null) throw new ArgumentNullException(nameof(yapilacak));
+
+            using (SqlConnection baglanti = new SqlConnection(baglantiDizesi))
+            {
+                baglanti.Open();
+                using (SqlTransaction islem = baglanti.BeginTransaction())   // Commit edilmezse Dispose geri alır
+                {
+                    yapilacak(new IslemBaglami(baglanti, islem));
+                    islem.Commit();
+                }
+            }
+        }
+
+        /// <summary>Aranan metindeki %, _ ve [ işaretlerini LIKE içinde düz karakter yapar.</summary>
+        public static string LikeKacis(string metin)
+        {
+            return (metin ?? "").Trim().Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]");
+        }
+
         /// <summary>Veritabanına bağlanılabiliyor mu? (Ana formdaki durum çubuğu için)</summary>
         public bool BaglantiyiTest()
         {
@@ -104,4 +129,71 @@ namespace SigortaPoliceYonetimi.Data
             return komut;
         }
     }
+
+    /// <summary>Açık bir işlemin bağlantısı. <see cref="VeriTabani.IslemIcinde"/> içindeki tüm sorgular bununla çalışır.</summary>
+    public class IslemBaglami
+    {
+        private readonly SqlConnection baglanti;
+        private readonly SqlTransaction islem;
+
+        internal IslemBaglami(SqlConnection baglanti, SqlTransaction islem)
+        {
+            this.baglanti = baglanti;
+            this.islem = islem;
+        }
+
+        /// <summary>SELECT sorgusu çalıştırır, sonucu DataTable olarak döndürür.</summary>
+        public DataTable ExecuteQuery(string sql, params SqlParameter[] parametreler)
+        {
+            using (SqlCommand komut = Komut(sql, parametreler))
+            using (SqlDataAdapter adaptor = new SqlDataAdapter(komut))
+            {
+                DataTable tablo = new DataTable();
+                adaptor.Fill(tablo);
+                return tablo;
+            }
+        }
+
+        /// <summary>INSERT / UPDATE / DELETE çalıştırır, etkilenen satır sayısını döndürür.</summary>
+        public int ExecuteNonQuery(string sql, params SqlParameter[] parametreler)
+        {
+            using (SqlCommand komut = Komut(sql, parametreler))
+                return komut.ExecuteNonQuery();
+        }
+
+        /// <summary>Tek bir değer döndüren sorgular için.</summary>
+        public object ExecuteScalar(string sql, params SqlParameter[] parametreler)
+        {
+            using (SqlCommand komut = Komut(sql, parametreler))
+                return komut.ExecuteScalar();
+        }
+
+        /// <summary>
+        /// Log kaydını ana kayıtla aynı işlemde yazar; ana kayıt geri alınırsa log da geri alınır.
+        /// Yalnız log satırı yazılamazsa ana kayıt sürer (bağlantı koptuysa Commit zaten hata verir).
+        /// </summary>
+        public void Logla(string islemAdi, string aciklama)
+        {
+            try
+            {
+                ExecuteNonQuery("INSERT INTO Loglar (KullaniciId, Islem, Aciklama) VALUES (@kullanici, LEFT(@islem, 50), LEFT(@aciklama, 500))",
+                    VeriTabani.Parametre("@kullanici", Models.Oturum.KullaniciId),
+                    VeriTabani.Parametre("@islem", islemAdi),
+                    VeriTabani.Parametre("@aciklama", aciklama));
+            }
+            catch (SqlException ex)
+            {
+                LogYazici.HataYaz(ex);
+            }
+        }
+
+        private SqlCommand Komut(string sql, SqlParameter[] parametreler)
+        {
+            SqlCommand komut = new SqlCommand(sql, baglanti, islem);
+            if (parametreler != null && parametreler.Length > 0)
+                komut.Parameters.AddRange(parametreler);
+            return komut;
+        }
+    }
+
 }

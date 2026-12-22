@@ -15,6 +15,11 @@ namespace SigortaPoliceYonetimi
         [STAThread]
         static void Main()
         {
+            // Yakalanmamış hatalarda .NET'in teknik penceresi yerine sade Türkçe mesaj; ayrıntı hata_log.txt'ye yazılır.
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+            Application.ThreadException += (s, e) => BeklenmeyenHata(e.Exception, false);
+            AppDomain.CurrentDomain.UnhandledException += (s, e) => BeklenmeyenHata(e.ExceptionObject as Exception, true);
+
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
@@ -22,6 +27,16 @@ namespace SigortaPoliceYonetimi
             Models.Tarife.Yukleyici = () => new TarifeIslemleri().Hepsi();
             Tema.Yukle();   // kullanıcının son seçtiği açık/koyu mod
 
+            // Süresi geçmiş poliçeler girişten önce "Süresi doldu" yapılır; veritabanı kapalıysa giriş ekranı yine açılır.
+            try { new PoliceIslemleri().SuresiDolanlariIsle(); } catch (Exception ex) { LogYazici.HataYaz(ex); }
+
+            try { Calistir(); }
+            finally { MobilBaglanti.SunucuyuDurdur(); }   // bizim başlattığımız telefon sunucusu ağa açık kalmasın
+        }
+
+        /// <summary>Giriş ekranı ile ana pencere arasındaki döngü; uygulama kapanınca biter.</summary>
+        private static void Calistir()
+        {
             while (true)
             {
                 using (GirisForm giris = new GirisForm())
@@ -38,11 +53,33 @@ namespace SigortaPoliceYonetimi
                     sayfa = ana.AcikSayfa;
                 } while (ana.TemaDegisti);
 
-                try { new KullaniciIslemleri().CikisYap(); }
-                catch (Exception) { /* çıkış logu yazılamazsa kapanış engellenmesin */ }
+                new KullaniciIslemleri().CikisYap();   // çıkış logu yazılamasa da oturum kapanır
 
                 if (!ana.OturumKapatildi) return;
             }
+        }
+
+        private static bool mesajAcik;   // çizim hatası gibi art arda gelen hatalarda pencereler üst üste açılmasın
+
+        /// <summary>Beklenmeyen hatayı dosyaya yazar ve kullanıcıya sade bir mesaj gösterir.</summary>
+        /// <param name="kapaniyor">Hata uygulamayı sonlandırıyorsa true.</param>
+        private static void BeklenmeyenHata(Exception hata, bool kapaniyor)
+        {
+            LogYazici.HataYaz(hata);
+            if (!mesajAcik)
+            {
+                mesajAcik = true;
+                try
+                {
+                    // Ortak mesaj penceresi değil: hata o pencerenin kendisinden de gelmiş olabilir.
+                    MessageBox.Show(kapaniyor
+                            ? "Beklenmeyen bir sorun oluştu ve Sigorta360 kapanacak. Uygulamayı yeniden açabilirsiniz."
+                            : "Beklenmeyen bir sorun oluştu ve son işlem tamamlanamadı.\n\nTekrar deneyin; sorun sürerse uygulamayı kapatıp yeniden açın.",
+                        "Sigorta360", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+                finally { mesajAcik = false; }
+            }
+            if (kapaniyor) MobilBaglanti.SunucuyuDurdur();
         }
     }
 }

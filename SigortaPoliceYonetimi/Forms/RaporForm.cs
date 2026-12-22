@@ -18,7 +18,7 @@ namespace SigortaPoliceYonetimi.Forms
         // Seçerek dışa aktarma: her sekmenin ana tablosunda onay kutusu. Müşterinin poliçeleri (ayrıntı) tablosunda
         // yok; o her zaman tamamını aktarır.
         private readonly SatirSecimi secimMusteri, secimBitis;
-        /// <summary>Özet yazılarının seçim öneki olmadan hâli.</summary>
+        /// <summary>Özet yazılarının işaretli öneki olmadan hâli.</summary>
         private string musteriOzetMetni = "", bitisOzetMetni = "";
 
         public RaporForm()
@@ -29,10 +29,15 @@ namespace SigortaPoliceYonetimi.Forms
             secimMusteri = SatirSecimi.Ekle(dgvMusteriler);
             secimBitis = SatirSecimi.Ekle(dgvBitis);
             SatirSecimi.Ekle(dgvHasarOrani);   // hasar sekmesinde sayı gösteren özet yok
-            secimMusteri.SecimDegisti += () => lblMusteriOzet.Text = SecimOneki(secimMusteri) + musteriOzetMetni;
-            secimBitis.SecimDegisti += () => lblBitisOzet.Text = SecimOneki(secimBitis) + bitisOzetMetni;
+            ToplamSatiriniHazirla();
+            secimMusteri.SecimDegisti += () => lblMusteriOzet.Text = ListeBicimi.IsaretliOneki(secimMusteri) + musteriOzetMetni;
+            secimBitis.SecimDegisti += () => lblBitisOzet.Text = ListeBicimi.IsaretliOneki(secimBitis) + bitisOzetMetni;
             lblHasarAciklama.ForeColor = Tema.IkincilMetin;
-            DisariAktarma.ButonEkle(pnlAlt, "Rapor", AktifRapor);
+            DisariAktarma.ButonEkle(pnlAlt, () => new[] { "Musteri_Primleri", "Bitisi_Yaklasan_Policeler", "Hasar_Orani" }[Math.Max(0, Math.Min(2, tabRaporlar.SelectedIndex))], AktifRapor);
+            ListeYardimcisi.GecikmeliArama(txtMusteriAra, () => { if (yuklendi) MusteriRaporu(); });
+            ListeYardimcisi.Kisayollar(this, dgvMusteriler, txtMusteriAra, TumunuYenile, null, null);
+            ListeYardimcisi.Kisayollar(this, dgvBitis, null, TumunuYenile, null, null);
+            ListeYardimcisi.Kisayollar(this, dgvHasarOrani, null, TumunuYenile, null, null);
             // Tablo ekrana çizildikten sonra seçili ilk müşterinin poliçelerini göster.
             Shown += (s, e) => SeciliMusteriPoliceleri();
         }
@@ -104,7 +109,12 @@ namespace SigortaPoliceYonetimi.Forms
             if (tabRaporlar.SelectedTab == tabBitis)
                 return new[] { new AktarilacakTablo("Bitişi yaklaşan poliçeler", dgvBitis) };
             if (tabRaporlar.SelectedTab == tabHasar)
-                return new[] { new AktarilacakTablo("Hasar oranı", dgvHasarOrani) };
+            {
+                List<AktarilacakTablo> hasar = new List<AktarilacakTablo> { new AktarilacakTablo("Hasar oranı", dgvHasarOrani) };
+                if (SatirSecimi.Bul(dgvHasarOrani).GorunenSeciliSayisi == 0)   // yalnız işaretli türler aktarılırken genel toplam yanıltır
+                    hasar.Add(new AktarilacakTablo("Genel toplam", dgvToplam));
+                return hasar;
+            }
             return new[]
             {
                 new AktarilacakTablo("Müşteri bazlı prim", dgvMusteriler),
@@ -118,25 +128,39 @@ namespace SigortaPoliceYonetimi.Forms
             TumunuYenile();
         }
 
+        /// <summary>Üç raporu da okur. İlki okunamazsa (veritabanı yok) diğerleri denenmez; hata bir kez, sayfada yazılır.</summary>
         private void TumunuYenile()
         {
-            MusteriRaporu();
+            if (!MusteriRaporu())
+            {
+                bitisOzetMetni = ListeBicimi.Yuklenemedi(dgvBitis, "Poliçeler", null);
+                OzetYaz(lblBitisOzet, secimBitis, bitisOzetMetni, true);
+                ListeBicimi.Yuklenemedi(dgvHasarOrani, "Hasar oranı", null);
+                return;
+            }
             BitisRaporu();
             HasarOraniRaporu();
         }
 
         // ---------------- Müşteri bazlı prim ----------------
 
-        private void MusteriRaporu()
+        private bool MusteriRaporu()
         {
             try
             {
                 DataTable t = raporlar.MusteriPrimRaporu(txtMusteriAra.Text);
+                ListeYardimcisi.BosDurum(dgvMusteriler, "Müşteri bulunamadı",
+                    txtMusteriAra.Text.Trim() != "" ? "Aramayı temizleyin." : "Poliçesi olan müşteriler burada görünür.");
                 yuklendi = false;   // bağlama sırasındaki seçim olayı poliçeleri ayrıca sorgulamasın; aşağıda bir kez okunur
-                try { dgvMusteriler.DataSource = t; }
+                try { ListeYardimcisi.Bagla(dgvMusteriler, t, "MusteriId"); }
                 finally { yuklendi = true; }
-                dgvMusteriler.Columns["MusteriId"].Visible = false;
-                ParaSutunlari(dgvMusteriler, "Toplam Prim", "Ödenen", "Kalan");
+                ListeBicimi.Gizle(dgvMusteriler, "MusteriId");
+                ListeBicimi.Basliklar(dgvMusteriler);
+                ListeBicimi.Para(dgvMusteriler, "Toplam Prim", "Ödenen", "Kalan");
+                SayisalSutunlariHizala(dgvMusteriler);
+                ListeBicimi.Esnek(dgvMusteriler, "Müşteri", 110, 130);
+                ListeBicimi.Esnek(dgvMusteriler, "Poliçe", 60, 60);
+                ListeBicimi.Esnek(dgvMusteriler, "Aktif", 60, 60);
 
                 Prim toplam = Prim.Sifir, kalan = Prim.Sifir;
                 foreach (DataRow r in t.Rows)
@@ -144,34 +168,55 @@ namespace SigortaPoliceYonetimi.Forms
                     toplam = toplam + new Prim(Convert.ToDecimal(r["Toplam Prim"]));
                     kalan = kalan + new Prim(Convert.ToDecimal(r["Kalan"]));
                 }
-                musteriOzetMetni = t.Rows.Count + " müşteri  |  Toplam prim: " + toplam + "  |  Tahsil edilecek: " + kalan;
-                lblMusteriOzet.Text = SecimOneki(secimMusteri) + musteriOzetMetni;
+                musteriOzetMetni = t.Rows.Count + " müşteri · Toplam prim: " + ListeBicimi.ParaYaz(toplam.Tutar)
+                                 + " · Tahsil edilecek: " + ListeBicimi.ParaYaz(kalan.Tutar);
+                OzetYaz(lblMusteriOzet, secimMusteri, musteriOzetMetni, false);
                 SeciliMusteriPoliceleri();
+                return true;
             }
             catch (Exception ex)
             {
-                Hata(ex);
+                musteriOzetMetni = ListeBicimi.Yuklenemedi(dgvMusteriler, "Müşteriler", ex);
+                OzetYaz(lblMusteriOzet, secimMusteri, musteriOzetMetni, true);
+                return false;
             }
+        }
+
+        /// <summary>Sekmenin sağ üstündeki özet yazısı; hata kırmızı görünür.</summary>
+        private static void OzetYaz(Label ozet, SatirSecimi secim, string metin, bool hata)
+        {
+            ozet.ForeColor = hata ? Tema.Hata : Tema.Metin;
+            ozet.Text = ListeBicimi.IsaretliOneki(secim) + metin;
         }
 
         private void SeciliMusteriPoliceleri()
         {
-            if (dgvMusteriler.CurrentRow == null)
+            DataGridViewRow satir = dgvMusteriler.CurrentRow;
+            if (satir == null)
             {
                 dgvMusteriPoliceleri.DataSource = null;
                 lblMusteriDetay.Text = "  Müşteri seçilmedi";
+                ListeYardimcisi.BosDurum(dgvMusteriPoliceleri, "Müşteri seçilmedi", "Poliçelerini görmek için yukarıdan bir müşteri seçin.");
                 return;
             }
 
-            int id = Convert.ToInt32(dgvMusteriler.CurrentRow.Cells["MusteriId"].Value);
-            dgvMusteriPoliceleri.DataSource = raporlar.MusteriPoliceleri(id);
-            ParaSutunlari(dgvMusteriPoliceleri, "Prim", "Ödenen");
-            lblMusteriDetay.Text = "  " + dgvMusteriler.CurrentRow.Cells["Müşteri"].Value + " – poliçeleri";
-        }
-
-        private void txtMusteriAra_TextChanged(object sender, EventArgs e)
-        {
-            if (yuklendi) MusteriRaporu();
+            try
+            {
+                ListeYardimcisi.BosDurum(dgvMusteriPoliceleri, "Poliçe yok", "Bu müşterinin kayıtlı poliçesi yok.");
+                DataGridView g = dgvMusteriPoliceleri;
+                ListeYardimcisi.Bagla(g, raporlar.MusteriPoliceleri(Convert.ToInt32(satir.Cells["MusteriId"].Value)), "PoliceId");
+                ListeBicimi.Gizle(g, "PoliceId");
+                ListeBicimi.Basliklar(g);
+                ListeBicimi.Tarih(g, "Başlangıç", "Bitiş");
+                ListeBicimi.Para(g, "Prim", "Ödenen");
+                SayisalSutunlariHizala(g);
+                lblMusteriDetay.Text = "  " + satir.Cells["Müşteri"].Value + " – poliçeleri";
+            }
+            catch (Exception ex)
+            {
+                dgvMusteriPoliceleri.DataSource = null;   // önceki müşterinin poliçeleri kalmasın
+                lblMusteriDetay.Text = "  " + ListeBicimi.Yuklenemedi(dgvMusteriPoliceleri, "Poliçeler", ex);
+            }
         }
 
         private void dgvMusteriler_SelectionChanged(object sender, EventArgs e)
@@ -186,14 +231,28 @@ namespace SigortaPoliceYonetimi.Forms
             try
             {
                 DataTable t = raporlar.BitisiYaklasanlar((int)nudGun.Value, chkDolmus.Checked);
-                dgvBitis.DataSource = t;
-                ParaSutunlari(dgvBitis, "Prim");
+                ListeYardimcisi.BosDurum(dgvBitis, "Bitişi yaklaşan poliçe yok", "Daha uzun bir süre için gün sayısını artırın.");
+                ListeYardimcisi.Bagla(dgvBitis, t, "PoliceId");
+                ListeBicimi.Gizle(dgvBitis, "PoliceId");
+                ListeBicimi.Basliklar(dgvBitis);
+                ListeBicimi.Tarih(dgvBitis, "Bitiş");
+                ListeBicimi.Para(dgvBitis, "Prim");
+                SayisalSutunlariHizala(dgvBitis);
+                ListeBicimi.Sabit(dgvBitis, "Poliçe No", 104);
+                ListeBicimi.Sabit(dgvBitis, "Tür", 70);
+                ListeBicimi.Esnek(dgvBitis, "Müşteri", 110, 60);
+                ListeBicimi.Sabit(dgvBitis, "Telefon", 110);
+                ListeBicimi.Esnek(dgvBitis, "Sigorta Konusu", 160, 120);
+                ListeBicimi.Sabit(dgvBitis, "Bitiş", 90);
+                ListeBicimi.Sabit(dgvBitis, "Kalan Gün", 110);
+                ListeBicimi.Sabit(dgvBitis, "Prim", 100);
                 bitisOzetMetni = t.Rows.Count + " poliçe";
-                lblBitisOzet.Text = SecimOneki(secimBitis) + bitisOzetMetni;
+                OzetYaz(lblBitisOzet, secimBitis, bitisOzetMetni, false);
             }
             catch (Exception ex)
             {
-                Hata(ex);
+                bitisOzetMetni = ListeBicimi.Yuklenemedi(dgvBitis, "Poliçeler", ex);
+                OzetYaz(lblBitisOzet, secimBitis, bitisOzetMetni, true);
             }
         }
 
@@ -202,73 +261,88 @@ namespace SigortaPoliceYonetimi.Forms
             if (yuklendi) BitisRaporu();
         }
 
-        /// <summary>Kalan güne göre renk: geçmiş gri, 7 gün kırmızı, 15 gün turuncu.</summary>
         private void dgvBitis_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
         {
-            if (e.RowIndex < 0 || dgvBitis.Columns[e.ColumnIndex].Name != "Kalan Gün" || e.Value == null) return;
-            int kalan = Convert.ToInt32(e.Value);
-            if (kalan < 0)
-            {
-                e.Value = "Süresi doldu (" + (-kalan) + " gün önce)";
-                e.FormattingApplied = true;
-                e.CellStyle.ForeColor = Tema.IkincilMetin;
-            }
-            else
-            {
-                e.CellStyle.ForeColor = kalan <= 7 ? Tema.Hata : kalan <= 15 ? Tema.Uyari : Tema.Metin;
-                e.CellStyle.Font = Tema.KalinYazi;   // her hücrede yeni yazı tipi oluşturulmaz (PERFORMANS.md #3)
-            }
+            if (e.RowIndex >= 0 && dgvBitis.Columns[e.ColumnIndex].Name == "Kalan Gün") ListeBicimi.KalanGun(e);
         }
 
         // ---------------- Hasar oranı ----------------
+
+        /// <summary>
+        /// Genel toplam, rapor tablosunun dışında, hemen altındaki tek satırlık tabloda durur: tablo sıralanınca yerinde
+        /// kalır ve işaret kutusu almaz. Sütunları üstteki tabloyla aynı genişliktedir; dışa aktarmaya ayrı tablo olarak girer.
+        /// </summary>
+        private void ToplamSatiriniHazirla()
+        {
+            tabHasar.BackColor = Tema.Yuzey;
+            dgvHasarOrani.AllowUserToResizeColumns = false;
+            dgvToplam.AllowUserToResizeColumns = false;
+            dgvToplam.TabStop = false;
+            dgvToplam.DefaultCellStyle.Font = Tema.KalinYazi;
+            dgvToplam.DefaultCellStyle.BackColor = dgvToplam.DefaultCellStyle.SelectionBackColor = Tema.SatirZemini;
+            dgvToplam.AlternatingRowsDefaultCellStyle.BackColor = Tema.SatirZemini;
+            // Üstteki işaret kutusu sütununun yeri boş kalır (dışa aktarma bu adı atlar)
+            dgvToplam.Columns.Add(new DataGridViewTextBoxColumn
+            {
+                Name = SatirSecimi.SutunAdi, HeaderText = "", Width = 42, MinimumWidth = 42, AutoSizeMode = DataGridViewAutoSizeColumnMode.None
+            });
+            dgvToplam.DataBindingComplete += (s, e) => { dgvToplam.Columns[SatirSecimi.SutunAdi].DisplayIndex = 0; dgvToplam.ClearSelection(); };
+            tabHasar.Resize += (s, e) => HasarTablosunuBoyutla();
+        }
+
+        /// <summary>Rapor tablosu satırları kadar yüksektir (toplam hemen altında dursun); yer yetmezse kendi içinde kayar.</summary>
+        private void HasarTablosunuBoyutla()
+        {
+            dgvToplam.Height = dgvToplam.RowTemplate.Height + 1;
+            int satirlar = dgvHasarOrani.Rows.Count == 0 ? 120 : dgvHasarOrani.Rows.Count * dgvHasarOrani.RowTemplate.Height;
+            int bosYer = tabHasar.ClientSize.Height - pnlHasarUst.Height - lblHasarOzet.Height - dgvToplam.Height;
+            dgvHasarOrani.Height = Math.Max(dgvHasarOrani.ColumnHeadersHeight + dgvHasarOrani.RowTemplate.Height,
+                Math.Min(dgvHasarOrani.ColumnHeadersHeight + satirlar + 1, bosYer));
+        }
 
         private void HasarOraniRaporu()
         {
             try
             {
-                DataTable t = raporlar.HasarOraniRaporu();
-                dgvHasarOrani.DataSource = t;
-                ParaSutunlari(dgvHasarOrani, "Toplam Prim", "Talep Tutarı", "Ödenen Hasar");
-                dgvHasarOrani.Columns["Hasar Oranı (%)"].DefaultCellStyle.Format = "N1";
-                Tema.SutunHizala(dgvHasarOrani, DataGridViewContentAlignment.MiddleRight, "Hasar Oranı (%)");
+                DataTable turler = raporlar.HasarOraniRaporu();   // son satır genel toplamdır
+                DataTable toplam = turler.Clone();
+                toplam.ImportRow(turler.Rows[turler.Rows.Count - 1]);
+                turler.Rows.RemoveAt(turler.Rows.Count - 1);
+                toplam.Rows[0]["Tür"] = "Toplam";
 
-                DataRow toplam = t.Rows[t.Rows.Count - 1];
-                lblHasarOzet.Text = "Genel hasar oranı: %" + Convert.ToDecimal(toplam["Hasar Oranı (%)"]).ToString("N1")
-                    + "   (100 TL primin " + Convert.ToDecimal(toplam["Hasar Oranı (%)"]).ToString("N1") + " TL'si hasar olarak ödendi)";
+                ListeYardimcisi.BosDurum(dgvHasarOrani, "Henüz veri yok", "Poliçe eklendiğinde hasar oranı burada görünür.");
+                ListeYardimcisi.Bagla(dgvHasarOrani, turler, "Tür");
+                dgvToplam.DataSource = toplam;
+                foreach (DataGridView g in new[] { dgvHasarOrani, dgvToplam })
+                {
+                    ListeBicimi.Basliklar(g);
+                    ListeBicimi.Para(g, "Toplam Prim", "Talep Tutarı", "Ödenen Hasar");
+                    g.Columns["Hasar Oranı (%)"].DefaultCellStyle.Format = "N1";
+                    SayisalSutunlariHizala(g);
+                }
+                HasarTablosunuBoyutla();
+
+                string oran = Convert.ToDecimal(toplam.Rows[0]["Hasar Oranı (%)"]).ToString("N1", ListeBicimi.Tr);
+                lblHasarOzet.ForeColor = Tema.Metin;
+                lblHasarOzet.Text = "Genel hasar oranı: %" + oran + " (100 TL primin " + oran + " TL'si hasar olarak ödendi)";
             }
             catch (Exception ex)
             {
-                Hata(ex);
+                lblHasarOzet.ForeColor = Tema.Hata;
+                lblHasarOzet.Text = ListeBicimi.Yuklenemedi(dgvHasarOrani, "Hasar oranı", ex);
             }
         }
 
-        /// <summary>TOPLAM satırı kalın; oranı %100'ü aşan tür kırmızı (zarar).</summary>
+        /// <summary>Hasar oranı %100'ü aşarsa kırmızı (zarar), %70'i aşarsa turuncu, altındaysa yeşil.</summary>
         private void dgvHasarOrani_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
         {
-            if (e.RowIndex < 0) return;
-            DataGridViewRow satir = dgvHasarOrani.Rows[e.RowIndex];
-            if (satir.Cells["Tür"].Value != null && satir.Cells["Tür"].Value.ToString() == "TOPLAM")
-                e.CellStyle.Font = Tema.KalinYazi;   // her hücrede yeni yazı tipi oluşturulmaz (PERFORMANS.md #3)
-
-            if (dgvHasarOrani.Columns[e.ColumnIndex].Name == "Hasar Oranı (%)" && e.Value != null && e.Value != DBNull.Value)
-            {
-                decimal oran = Convert.ToDecimal(e.Value);
-                e.CellStyle.ForeColor = oran > 100 ? Tema.Hata : oran > 70 ? Tema.Uyari : Tema.Basari;
-            }
+            DataGridView g = (DataGridView)sender;
+            if (e.RowIndex < 0 || g.Columns[e.ColumnIndex].Name != "Hasar Oranı (%)" || e.Value == null || e.Value == DBNull.Value) return;
+            decimal oran = Convert.ToDecimal(e.Value);
+            ListeBicimi.Renk(e, oran > 100 ? Tema.Hata : oran > 70 ? Tema.Uyari : Tema.Basari);
         }
 
         // ---------------- Ortak ----------------
-
-        /// <summary>
-        /// Para sütunlarını iki ondalıkla biçimler; ardından tablodaki bütün sayısal sütunları (para, adet, oran,
-        /// kalan gün) başlıklarıyla birlikte sağa hizalar. Her bağlamadan sonra çağrılır (sütunlar yeniden oluşur).
-        /// </summary>
-        private static void ParaSutunlari(DataGridView g, params string[] sutunlar)
-        {
-            foreach (string s in sutunlar)
-                g.Columns[s].DefaultCellStyle.Format = "N2";
-            SayisalSutunlariHizala(g);
-        }
 
         /// <summary>Değer türü sayı olan görünür sütunlarda başlık ve hücreleri sağa hizalar (Tema.SutunHizala).</summary>
         private static void SayisalSutunlariHizala(DataGridView g)
@@ -283,18 +357,6 @@ namespace SigortaPoliceYonetimi.Forms
                     sayisal.Add(c.Name);
             }
             Tema.SutunHizala(g, DataGridViewContentAlignment.MiddleRight, sayisal.ToArray());
-        }
-
-        /// <summary>İşaretli satır varsa "n seçili  ·  ", yoksa boş yazı (özet yazılarının başına eklenir).</summary>
-        private static string SecimOneki(SatirSecimi secim)
-        {
-            int n = secim == null ? 0 : secim.SeciliSayisi;
-            return n > 0 ? n + " seçili  ·  " : "";
-        }
-
-        private static void Hata(Exception ex)
-        {
-            MessageBox.Show("Rapor hazırlanamadı:\n" + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
 
         private void btnYenile_Click(object sender, EventArgs e)

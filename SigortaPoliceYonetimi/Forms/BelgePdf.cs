@@ -15,15 +15,15 @@ namespace SigortaPoliceYonetimi.Forms
 {
     /// <summary>
     /// Tek kayıt belgeleri: poliçe belgesi ve hasar dosyası (dikey A4 PDF).
-    /// Başlıkta şimdilik yalnızca yazı var; logo, tasarım bitince eklenecek.
+    /// Renkler ve logolu üst bilgi, liste çıktılarıyla (<see cref="DisariAktarma"/>) ortaktır.
     /// </summary>
     public static class BelgePdf
     {
         private static readonly CultureInfo Tr = new CultureInfo("tr-TR");
-        private static readonly Renk Lacivert = new Renk(0x0C, 0x2D, 0x57);
-        private static readonly Renk Gri = new Renk(0x4A, 0x58, 0x73);
-        private static readonly Renk Cizgi = new Renk(0xDD, 0xE3, 0xEC);
-        private static readonly Renk AcikZemin = new Renk(0xF3, 0xF7, 0xFC);
+        internal static readonly Renk KoyuYesil = new Renk(0x0B, 0x4F, 0x3C);
+        internal static readonly Renk Gri = new Renk(0x4B, 0x5B, 0x55);
+        internal static readonly Renk Cizgi = new Renk(0xE3, 0xE8, 0xE6);
+        internal static readonly Renk AcikZemin = new Renk(0xF3, 0xF6, 0xF5);
 
         private const double SayfaGenisligiCm = 21.0 - 4.0;   // A4 eksi 2'şer cm kenar boşluğu
 
@@ -74,7 +74,7 @@ namespace SigortaPoliceYonetimi.Forms
                 Cift("Sigorta türü", p.Tur),
                 Cift("Başlangıç", p.BaslangicTarihi.ToString("dd.MM.yyyy", Tr)),
                 Cift("Bitiş", p.BitisTarihi.ToString("dd.MM.yyyy", Tr)),
-                Cift("Durum", PoliceDurumu(p.Durum)),
+                Cift("Durum", Tema.DurumAdi(p.GosterilenDurum)),
                 Cift("Teminat", Para(p.TeminatTutari)),
                 Cift("Prim", Para(p.KayitliPrim))
             });
@@ -131,8 +131,8 @@ namespace SigortaPoliceYonetimi.Forms
                 Cift("Sigorta türü", p.Tur),
                 Cift("Poliçe dönemi", p.BaslangicTarihi.ToString("dd.MM.yyyy", Tr) + " – " + p.BitisTarihi.ToString("dd.MM.yyyy", Tr)),
                 Cift("Teminat", Para(p.TeminatTutari)),
-                // Türün kendi kuralıyla (Konut'ta muafiyet dahil); poliçenin bugünkü durumu da hesaba katılır.
-                Cift("Teminat kapsamında mı? (bugünkü poliçe durumuyla)", p.HasarKarsilanirMi(h.TalepTutari) ? "Evet" : "Hayır")
+                // Türün kendi kuralıyla (Konut'ta muafiyet dahil) ve hasarın olduğu tarihe göre
+                Cift("Poliçe kapsamında mı?", h.KapsamDisiNedeni == null ? "Evet" : "Hayır: " + h.KapsamDisiNedeni)
             });
 
             BolumBasligi(bolum, "Fotoğraflar (" + kayitliFotograf + ")");
@@ -159,15 +159,10 @@ namespace SigortaPoliceYonetimi.Forms
             bolum.PageSetup.PageWidth = Unit.FromCentimeter(21);
             bolum.PageSetup.PageHeight = Unit.FromCentimeter(29.7);
             bolum.PageSetup.LeftMargin = bolum.PageSetup.RightMargin = Unit.FromCentimeter(2);
-            bolum.PageSetup.TopMargin = Unit.FromCentimeter(2);
+            bolum.PageSetup.TopMargin = Unit.FromCentimeter(2.7);
             bolum.PageSetup.BottomMargin = Unit.FromCentimeter(2);
 
-            // Üst bilgi: şimdilik yalnızca yazı (logo tasarım bitince eklenecek)
-            Paragraph ust = bolum.Headers.Primary.AddParagraph();
-            ust.AddFormattedText("Sigorta360", TextFormat.Bold);
-            ust.AddText("   ·   " + DateTime.Now.ToString("dd.MM.yyyy HH:mm", Tr));
-            ust.Format.Font.Color = Gri;
-            ust.Format.Font.Size = 8;
+            UstBilgi(bolum);
 
             Paragraph alt = bolum.Footers.Primary.AddParagraph();
             alt.Format.Alignment = ParagraphAlignment.Center;
@@ -180,17 +175,51 @@ namespace SigortaPoliceYonetimi.Forms
             return belge;
         }
 
+        /// <summary>Her sayfanın üst bilgisi: logo, uygulama adı ve oluşturulma zamanı.</summary>
+        internal static void UstBilgi(Section bolum)
+        {
+            bolum.PageSetup.HeaderDistance = Unit.FromCentimeter(1);
+            Table t = bolum.Headers.Primary.AddTable();
+            t.Borders.Visible = false;
+            t.LeftPadding = 0;
+            t.AddColumn(Unit.FromCentimeter(1.2));
+            t.AddColumn(Unit.FromCentimeter(10));
+            Row r = t.AddRow();
+            r.VerticalAlignment = VerticalAlignment.Center;
+            MigraDoc.DocumentObjectModel.Shapes.Image logo = r.Cells[0].AddImage(LogoVerisi());
+            logo.LockAspectRatio = true;
+            logo.Width = Unit.FromCentimeter(0.9);
+            Paragraph ust = r.Cells[1].AddParagraph();
+            FormattedText ad = ust.AddFormattedText("Sigorta360", TextFormat.Bold);
+            ad.Font.Size = 11;
+            ad.Font.Color = KoyuYesil;
+            ust.AddText("   ·   " + DateTime.Now.ToString("dd.MM.yyyy HH:mm", Tr));
+            ust.Format.Font.Color = Gri;
+            ust.Format.Font.Size = 8;
+        }
+
+        /// <summary>Logo (<see cref="Logo.Ciz"/>), MigraDoc'un "base64:" biçiminde PNG olarak.</summary>
+        private static string LogoVerisi()
+        {
+            using (Bitmap resim = Logo.Ciz(160))
+            using (var bellek = new MemoryStream())
+            {
+                resim.Save(bellek, ImageFormat.Png);
+                return "base64:" + Convert.ToBase64String(bellek.ToArray());
+            }
+        }
+
         private static void Baslik(Section bolum, string baslik, string altBaslik)
         {
             Paragraph b = bolum.AddParagraph(baslik);
             b.Format.Font.Size = 18;
             b.Format.Font.Bold = true;
-            b.Format.Font.Color = Lacivert;
+            b.Format.Font.Color = KoyuYesil;
 
             Paragraph a = bolum.AddParagraph(altBaslik);
             a.Format.Font.Color = Gri;
             a.Format.SpaceAfter = Unit.FromCentimeter(0.3);
-            a.Format.Borders.Bottom.Color = Lacivert;
+            a.Format.Borders.Bottom.Color = KoyuYesil;
             a.Format.Borders.Bottom.Width = 1.5;
             a.Format.Borders.DistanceFromBottom = Unit.FromPoint(6);
         }
@@ -200,7 +229,7 @@ namespace SigortaPoliceYonetimi.Forms
             Paragraph p = bolum.AddParagraph(metin);
             p.Format.Font.Size = 11;
             p.Format.Font.Bold = true;
-            p.Format.Font.Color = Lacivert;
+            p.Format.Font.Color = KoyuYesil;
             p.Format.SpaceBefore = Unit.FromCentimeter(0.6);
             p.Format.SpaceAfter = Unit.FromCentimeter(0.2);
             p.Format.KeepWithNext = true;
@@ -310,7 +339,7 @@ namespace SigortaPoliceYonetimi.Forms
                 Cell c = r.Cells[i];
                 Paragraph kim = c.AddParagraph(kimler[i]);
                 kim.Format.Font.Bold = true;
-                kim.Format.Font.Color = Lacivert;
+                kim.Format.Font.Color = KoyuYesil;
                 foreach (string alan in new[] { "Ad soyad:", "İmza:", "Tarih:" })
                 {
                     Paragraph satir = c.AddParagraph(alan);
@@ -343,15 +372,5 @@ namespace SigortaPoliceYonetimi.Forms
 
         /// <summary>TC kimlik no belgede maskeli (<see cref="Musteri.TcMaskele"/>).</summary>
         public static string TcMaskele(string tc) { return Musteri.TcMaskele(tc); }
-
-        private static string PoliceDurumu(string durum)
-        {
-            switch (durum)
-            {
-                case "Iptal": return "İptal";
-                case "SuresiDoldu": return "Süresi doldu";
-                default: return durum;
-            }
-        }
     }
 }

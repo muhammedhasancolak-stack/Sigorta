@@ -22,16 +22,17 @@ namespace SigortaPoliceYonetimi.Data
         public DataTable MusteriPrimRaporu(string arama)
         {
             DataTable policeler = vt.ExecuteQuery(@"
-                SELECT p.MusteriId, m.Ad + N' ' + m.Soyad AS Musteri, m.TcKimlikNo, m.Telefon,
-                       p.Durum, p.PrimTutari,
+                SELECT p.MusteriId, m.Ad + N' ' + m.Soyad AS Musteri, " + MusteriIslemleri.TcMaskeSql + @" AS TcKimlikNo, m.Telefon,
+                       " + PoliceIslemleri.DurumSql + @" AS Durum, p.PrimTutari,
                        ISNULL((SELECT SUM(o.Tutar) FROM Odemeler o WHERE o.PoliceId = p.PoliceId), 0) AS Odenen
                 FROM   Policeler p
                 JOIN   Musteriler m ON m.MusteriId = p.MusteriId
                 WHERE  @arama = N''
                    OR  m.Ad + N' ' + m.Soyad LIKE N'%' + @arama + N'%'
-                   OR  m.TcKimlikNo LIKE @arama + N'%'
+                   OR  m.TcKimlikNo = @tam
                 ORDER BY m.Ad, m.Soyad",
-                VeriTabani.Parametre("@arama", (arama ?? "").Trim()));
+                VeriTabani.Parametre("@arama", VeriTabani.LikeKacis(arama)),
+                VeriTabani.Parametre("@tam", (arama ?? "").Trim()));
 
             // Müşteri numarasına göre gruplayıp Prim nesneleriyle topla
             Dictionary<int, MusteriOzeti> ozetler = new Dictionary<int, MusteriOzeti>();
@@ -75,11 +76,12 @@ namespace SigortaPoliceYonetimi.Data
         public DataTable MusteriPoliceleri(int musteriId)
         {
             return vt.ExecuteQuery(@"
-                SELECT p.PoliceNo AS [Poliçe No], p.Tur AS [Tür], p.BaslangicTarihi AS [Başlangıç],
+                SELECT p.PoliceId, p.PoliceNo AS [Poliçe No], p.Tur AS [Tür], p.BaslangicTarihi AS [Başlangıç],
                        p.BitisTarihi AS [Bitiş], p.PrimTutari AS [Prim],
                        ISNULL((SELECT SUM(o.Tutar) FROM Odemeler o WHERE o.PoliceId = p.PoliceId), 0) AS [Ödenen],
                        (SELECT COUNT(*) FROM Hasarlar h WHERE h.PoliceId = p.PoliceId) AS [Hasar],
-                       CASE p.Durum WHEN N'Iptal' THEN N'İptal' WHEN N'SuresiDoldu' THEN N'Süresi doldu' ELSE p.Durum END AS [Durum]
+                       CASE " + PoliceIslemleri.DurumSql + @"
+                            WHEN N'Iptal' THEN N'İptal' WHEN N'SuresiDoldu' THEN N'Süresi doldu' ELSE p.Durum END AS [Durum]
                 FROM   Policeler p
                 WHERE  p.MusteriId = @id
                 ORDER BY p.BitisTarihi DESC",
@@ -90,7 +92,8 @@ namespace SigortaPoliceYonetimi.Data
 
         /// <summary>
         /// Önümüzdeki <paramref name="gun"/> gün içinde bitecek aktif poliçeler.
-        /// <paramref name="dolmuslarDahil"/> true ise süresi geçtiği hâlde "Aktif" kalan (yenilenmemiş) poliçeler de gelir.
+        /// <paramref name="dolmuslarDahil"/> true ise süresi dolmuş ve yenilenmemiş poliçeler de gelir
+        /// (aynı araç ya da aynı müşterinin aynı konutu için daha geç biten poliçe varsa yenilenmiş sayılır).
         /// </summary>
         public DataTable BitisiYaklasanlar(int gun, bool dolmuslarDahil)
         {
@@ -98,15 +101,20 @@ namespace SigortaPoliceYonetimi.Data
                 throw new ArgumentException("Gün sayısı 1 ile 365 arasında olmalıdır.", nameof(gun));
 
             return vt.ExecuteQuery(@"
-                SELECT v.PoliceNo AS [Poliçe No], v.Tur AS [Tür], v.Musteri AS [Müşteri], m.Telefon,
+                SELECT v.PoliceId, v.PoliceNo AS [Poliçe No], v.Tur AS [Tür], v.Musteri AS [Müşteri], m.Telefon,
                        v.SigortaKonusu AS [Sigorta Konusu], v.BitisTarihi AS [Bitiş], v.KalanGun AS [Kalan Gün],
                        v.PrimTutari AS [Prim]
                 FROM   vw_PoliceListesi v
                 JOIN   Policeler p  ON p.PoliceId = v.PoliceId
                 JOIN   Musteriler m ON m.MusteriId = p.MusteriId
-                WHERE  v.Durum = N'Aktif'
+                WHERE  p.Durum <> N'Iptal'
                   AND  v.KalanGun <= @gun
-                  AND  (v.KalanGun >= 0 OR @dolmus = 1)
+                  AND  (v.KalanGun >= 0
+                        OR (@dolmus = 1 AND NOT EXISTS
+                            (SELECT 1 FROM Policeler y
+                             WHERE  y.Tur = p.Tur AND y.Durum <> N'Iptal' AND y.BitisTarihi > p.BitisTarihi
+                               AND  (REPLACE(y.Plaka, N' ', N'') = REPLACE(p.Plaka, N' ', N'')
+                                     OR (y.MusteriId = p.MusteriId AND y.KonutAdresi = p.KonutAdresi)))))
                 ORDER BY v.KalanGun",
                 VeriTabani.Parametre("@gun", gun),
                 VeriTabani.Parametre("@dolmus", dolmuslarDahil));
@@ -116,7 +124,8 @@ namespace SigortaPoliceYonetimi.Data
 
         /// <summary>
         /// Poliçe türüne göre hasar oranı = onaylanan hasar tutarı / toplam prim.
-        /// Son satır genel toplamdır. İptal edilen poliçeler hesaba katılmaz.
+        /// Son satır genel toplamdır. İptal edilen poliçeler sayıya ve prime katılmaz; ama ödenmiş hasar
+        /// ödenmiş paradır, poliçesi sonradan iptal edilse de sayılır.
         /// </summary>
         public DataTable HasarOraniRaporu()
         {
@@ -132,8 +141,14 @@ namespace SigortaPoliceYonetimi.Data
                        SUM(CASE WHEN h.Durum = N'Onaylandi' THEN h.OnaylananTutar ELSE 0 END) AS Onaylanan
                 FROM   Hasarlar h
                 JOIN   Policeler p ON p.PoliceId = h.PoliceId
-                WHERE  p.Durum <> N'Iptal'
+                WHERE  p.Durum <> N'Iptal' OR h.Durum = N'Onaylandi'
                 GROUP BY p.Tur");
+
+            // Türler tablodan: yeni tür eklenince rapor kendiliğinden gösterir (kapatılan türün eski kaydı da kaybolmaz)
+            DataTable turler = vt.ExecuteQuery(@"
+                SELECT TurKodu FROM SigortaTurleri s
+                WHERE  Aktif = 1 OR EXISTS (SELECT 1 FROM Policeler p WHERE p.Tur = s.TurKodu)
+                ORDER BY Sira, TurKodu");
 
             DataTable t = new DataTable();
             t.Columns.Add("Tür");
@@ -148,8 +163,9 @@ namespace SigortaPoliceYonetimi.Data
             int toplamPolice = 0, toplamHasar = 0, toplamOnay = 0;
             Prim genelPrim = Prim.Sifir, genelTalep = Prim.Sifir, genelOdenen = Prim.Sifir;
 
-            foreach (string tur in new[] { "Kasko", "Trafik", "Konut" })
+            foreach (DataRow turSatiri in turler.Rows)
             {
+                string tur = turSatiri["TurKodu"].ToString();
                 DataRow p = Bul(primler, tur);
                 DataRow h = Bul(hasarlar, tur);
 

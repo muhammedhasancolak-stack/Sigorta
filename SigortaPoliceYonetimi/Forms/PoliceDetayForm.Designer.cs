@@ -30,8 +30,6 @@
             this.dtpBitis = new System.Windows.Forms.DateTimePicker();
             this.lblTeminat = new System.Windows.Forms.Label();
             this.nudTeminat = new System.Windows.Forms.NumericUpDown();
-            this.lblDurum = new System.Windows.Forms.Label();
-            this.cmbDurum = new System.Windows.Forms.ComboBox();
             this.grpKasko = new SigortaPoliceYonetimi.Forms.KartPanel();
             this.grpTrafik = new SigortaPoliceYonetimi.Forms.KartPanel();
             this.grpKonut = new SigortaPoliceYonetimi.Forms.KartPanel();
@@ -61,8 +59,8 @@
             this.nudMetrekare = new System.Windows.Forms.NumericUpDown();
             this.lblDeprem = new System.Windows.Forms.Label();
             this.nudDeprem = new System.Windows.Forms.NumericUpDown();
-            this.lblBinaYasi = new System.Windows.Forms.Label();
-            this.nudBinaYasi = new System.Windows.Forms.NumericUpDown();
+            this.lblYapimYili = new System.Windows.Forms.Label();
+            this.nudYapimYili = new System.Windows.Forms.NumericUpDown();
             this.lblKonutNot = new System.Windows.Forms.Label();
             this.lblYapiTarzi = new System.Windows.Forms.Label();
             this.cmbYapiTarzi = new System.Windows.Forms.ComboBox();
@@ -82,7 +80,7 @@
             ((System.ComponentModel.ISupportInitialize)(this.nudHasarsizlik)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.nudMetrekare)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.nudDeprem)).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)(this.nudBinaYasi)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.nudYapimYili)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.nudBasamak)).BeginInit();
             this.SuspendLayout();
             //
@@ -100,8 +98,6 @@
             this.grpGenel.Controls.Add(this.dtpBitis);
             this.grpGenel.Controls.Add(this.lblTeminat);
             this.grpGenel.Controls.Add(this.nudTeminat);
-            this.grpGenel.Controls.Add(this.lblDurum);
-            this.grpGenel.Controls.Add(this.cmbDurum);
             this.grpGenel.Location = new System.Drawing.Point(15, 12);
             this.grpGenel.Size = new System.Drawing.Size(355, 250);
             this.grpGenel.TabIndex = 1;
@@ -169,11 +165,13 @@
             //
             // dtpBaslangic
             //
-            this.dtpBaslangic.Format = System.Windows.Forms.DateTimePickerFormat.Short;
+            this.dtpBaslangic.Format = System.Windows.Forms.DateTimePickerFormat.Custom;
+            this.dtpBaslangic.CustomFormat = "dd.MM.yyyy";
             this.dtpBaslangic.Location = new System.Drawing.Point(120, 115);
             this.dtpBaslangic.Size = new System.Drawing.Size(120, 20);
             this.dtpBaslangic.TabIndex = 9;
             this.dtpBaslangic.Name = "dtpBaslangic";
+            this.dtpBaslangic.ValueChanged += new System.EventHandler(this.dtpBaslangic_ValueChanged);
             //
             // lblBitis
             //
@@ -185,11 +183,13 @@
             //
             // dtpBitis
             //
-            this.dtpBitis.Format = System.Windows.Forms.DateTimePickerFormat.Short;
+            this.dtpBitis.Format = System.Windows.Forms.DateTimePickerFormat.Custom;
+            this.dtpBitis.CustomFormat = "dd.MM.yyyy";
             this.dtpBitis.Location = new System.Drawing.Point(120, 145);
             this.dtpBitis.Size = new System.Drawing.Size(120, 20);
             this.dtpBitis.TabIndex = 11;
             this.dtpBitis.Name = "dtpBitis";
+            this.dtpBitis.ValueChanged += new System.EventHandler(this.dtpBitis_ValueChanged);
             //
             // lblTeminat
             //
@@ -209,22 +209,6 @@
             this.nudTeminat.TabIndex = 13;
             this.nudTeminat.ThousandsSeparator = true;
             this.nudTeminat.Name = "nudTeminat";
-            //
-            // lblDurum
-            //
-            this.lblDurum.AutoSize = true;
-            this.lblDurum.Location = new System.Drawing.Point(12, 208);
-            this.lblDurum.TabIndex = 14;
-            this.lblDurum.Text = "Durum";
-            this.lblDurum.Name = "lblDurum";
-            //
-            // cmbDurum
-            //
-            this.cmbDurum.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cmbDurum.Location = new System.Drawing.Point(120, 205);
-            this.cmbDurum.Size = new System.Drawing.Size(150, 21);
-            this.cmbDurum.TabIndex = 15;
-            this.cmbDurum.Name = "cmbDurum";
             //
             // grpKasko
             //
@@ -273,8 +257,8 @@
             this.grpKonut.Controls.Add(this.nudMetrekare);
             this.grpKonut.Controls.Add(this.lblDeprem);
             this.grpKonut.Controls.Add(this.nudDeprem);
-            this.grpKonut.Controls.Add(this.lblBinaYasi);
-            this.grpKonut.Controls.Add(this.nudBinaYasi);
+            this.grpKonut.Controls.Add(this.lblYapimYili);
+            this.grpKonut.Controls.Add(this.nudYapimYili);
             this.grpKonut.Controls.Add(this.lblYapiTarzi);
             this.grpKonut.Controls.Add(this.cmbYapiTarzi);
             this.grpKonut.Controls.Add(this.lblKonutNot);
@@ -373,13 +357,14 @@
             this.nudHasarsizlik.Value = new decimal(new int[] { 0, 0, 0, 0 });
             this.nudHasarsizlik.TabIndex = 28;
             this.nudHasarsizlik.Name = "nudHasarsizlik";
+            this.nudHasarsizlik.ValueChanged += new System.EventHandler(this.nudHasarsizlik_ValueChanged);
             //
             // lblKaskoNot
             //
             this.lblKaskoNot.AutoSize = true;
             this.lblKaskoNot.Location = new System.Drawing.Point(12, 178);
             this.lblKaskoNot.TabIndex = 29;
-            this.lblKaskoNot.Text = "Her hasarsız yıl %10 indirim (en fazla %50)";
+            this.lblKaskoNot.Text = "";
             this.lblKaskoNot.Name = "lblKaskoNot";
             //
             // lblTrafikPlaka
@@ -484,6 +469,7 @@
             this.txtKonutAdres.TabIndex = 36;
             this.txtKonutAdres.MaxLength = 250;
             this.txtKonutAdres.Multiline = true;
+            this.txtKonutAdres.AcceptsReturn = true;
             this.txtKonutAdres.Size = new System.Drawing.Size(220, 50);
             this.txtKonutAdres.Name = "txtKonutAdres";
             //
@@ -523,23 +509,23 @@
             this.nudDeprem.TabIndex = 40;
             this.nudDeprem.Name = "nudDeprem";
             //
-            // lblBinaYasi
+            // lblYapimYili
             //
-            this.lblBinaYasi.AutoSize = true;
-            this.lblBinaYasi.Location = new System.Drawing.Point(12, 148);
-            this.lblBinaYasi.TabIndex = 41;
-            this.lblBinaYasi.Text = "Bina yaşı";
-            this.lblBinaYasi.Name = "lblBinaYasi";
+            this.lblYapimYili.AutoSize = true;
+            this.lblYapimYili.Location = new System.Drawing.Point(12, 148);
+            this.lblYapimYili.TabIndex = 41;
+            this.lblYapimYili.Text = "Yapım yılı *";
+            this.lblYapimYili.Name = "lblYapimYili";
             //
-            // nudBinaYasi
+            // nudYapimYili
             //
-            this.nudBinaYasi.Location = new System.Drawing.Point(120, 145);
-            this.nudBinaYasi.Size = new System.Drawing.Size(80, 20);
-            this.nudBinaYasi.Maximum = new decimal(new int[] { 200, 0, 0, 0 });
-            this.nudBinaYasi.Minimum = new decimal(new int[] { 0, 0, 0, 0 });
-            this.nudBinaYasi.Value = new decimal(new int[] { 10, 0, 0, 0 });
-            this.nudBinaYasi.TabIndex = 42;
-            this.nudBinaYasi.Name = "nudBinaYasi";
+            this.nudYapimYili.Location = new System.Drawing.Point(120, 145);
+            this.nudYapimYili.Size = new System.Drawing.Size(80, 20);
+            this.nudYapimYili.Maximum = new decimal(new int[] { 2100, 0, 0, 0 });
+            this.nudYapimYili.Minimum = new decimal(new int[] { 1800, 0, 0, 0 });
+            this.nudYapimYili.Value = new decimal(new int[] { 2016, 0, 0, 0 });
+            this.nudYapimYili.TabIndex = 42;
+            this.nudYapimYili.Name = "nudYapimYili";
             //
             // lblKonutNot
             //
@@ -554,7 +540,7 @@
             this.btnHesapla.Location = new System.Drawing.Point(15, 275);
             this.btnHesapla.Size = new System.Drawing.Size(130, 30);
             this.btnHesapla.TabIndex = 44;
-            this.btnHesapla.Text = "Primi Hesapla";
+            this.btnHesapla.Text = "Primi hesapla";
             this.btnHesapla.UseVisualStyleBackColor = true;
             this.btnHesapla.Name = "btnHesapla";
             this.btnHesapla.Click += new System.EventHandler(this.btnHesapla_Click);
@@ -564,7 +550,7 @@
             this.lblPrimBaslik.AutoSize = true;
             this.lblPrimBaslik.Location = new System.Drawing.Point(160, 284);
             this.lblPrimBaslik.TabIndex = 45;
-            this.lblPrimBaslik.Text = "Hesaplanan prim:";
+            this.lblPrimBaslik.Text = "Hesaplanan prim";
             this.lblPrimBaslik.Name = "lblPrimBaslik";
             //
             // lblPrim
@@ -601,7 +587,7 @@
             this.btnVazgec.Location = new System.Drawing.Point(645, 385);
             this.btnVazgec.Size = new System.Drawing.Size(100, 30);
             this.btnVazgec.TabIndex = 49;
-            this.btnVazgec.Text = "İptal";
+            this.btnVazgec.Text = "Vazgeç";
             this.btnVazgec.UseVisualStyleBackColor = true;
             this.btnVazgec.Name = "btnVazgec";
             this.btnVazgec.Click += new System.EventHandler(this.btnVazgec_Click);
@@ -644,7 +630,7 @@
             ((System.ComponentModel.ISupportInitialize)(this.nudHasarsizlik)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.nudMetrekare)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.nudDeprem)).EndInit();
-            ((System.ComponentModel.ISupportInitialize)(this.nudBinaYasi)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.nudYapimYili)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.nudBasamak)).EndInit();
             this.ResumeLayout(false);
             this.PerformLayout();
@@ -666,8 +652,6 @@
         private System.Windows.Forms.DateTimePicker dtpBitis;
         private System.Windows.Forms.Label lblTeminat;
         private System.Windows.Forms.NumericUpDown nudTeminat;
-        private System.Windows.Forms.Label lblDurum;
-        private System.Windows.Forms.ComboBox cmbDurum;
         private SigortaPoliceYonetimi.Forms.KartPanel grpKasko;
         private SigortaPoliceYonetimi.Forms.KartPanel grpTrafik;
         private SigortaPoliceYonetimi.Forms.KartPanel grpKonut;
@@ -699,8 +683,8 @@
         private System.Windows.Forms.NumericUpDown nudMetrekare;
         private System.Windows.Forms.Label lblDeprem;
         private System.Windows.Forms.NumericUpDown nudDeprem;
-        private System.Windows.Forms.Label lblBinaYasi;
-        private System.Windows.Forms.NumericUpDown nudBinaYasi;
+        private System.Windows.Forms.Label lblYapimYili;
+        private System.Windows.Forms.NumericUpDown nudYapimYili;
         private System.Windows.Forms.Label lblKonutNot;
         private System.Windows.Forms.Button btnHesapla;
         private System.Windows.Forms.Label lblPrimBaslik;

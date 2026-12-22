@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Windows.Forms;
@@ -10,8 +9,9 @@ namespace SigortaPoliceYonetimi.Forms
 {
     /// <summary>
     /// Bir listeye en başta onay kutusu sütunu ekler (başlıkta "tümünü seç").
-    /// İşaretler hücrede değil burada tutulur (satırın bağlı nesnesine göre); böylece sıralamada satırı izler.
-    /// Dışa aktarma, işaretli satır varsa yalnızca onları yazar (<see cref="AktarilacakSatirlar"/>).
+    /// İşaretler hücrede değil burada, kayıt numarasıyla (PoliceId, MusteriId…) tutulur; sıralamada, yenilemede ve arama
+    /// değişince korunur. Kayıt numarası olmayan tabloda satırın bağlı nesnesi kullanılır ve yenilemede işaretler düşer.
+    /// Dışa aktarma, ekranda işaretli satır varsa yalnızca onları yazar (<see cref="AktarilacakSatirlar"/>).
     /// </summary>
     public class SatirSecimi
     {
@@ -23,6 +23,10 @@ namespace SigortaPoliceYonetimi.Forms
         private readonly DataGridView tablo;
         private readonly DataGridViewTextBoxColumn sutun;
         private readonly HashSet<object> secili = new HashSet<object>();
+
+        /// <summary>Kaydı tanıyan sütun adları; tabloda bulunan ilki kullanılır.</summary>
+        private static readonly string[] KimlikSutunlari = { "PoliceId", "MusteriId", "HasarId", "TarifeId" };
+        private string kimlikSutunu;
 
         /// <summary>İşaretler değişince (tıklama, tümünü seç, temizle, yeniden yükleme) tetiklenir.</summary>
         public event Action SecimDegisti;
@@ -47,10 +51,10 @@ namespace SigortaPoliceYonetimi.Forms
 
             tablo.CellPainting += HucreCiz;
             tablo.CellMouseClick += HucreTiklandi;
-            tablo.CellFormatting += SatirRengi;
             tablo.KeyDown += TusBasildi;
-            tablo.DataBindingComplete += (s, e) => { sutun.DisplayIndex = 0; Ayikla(); };
+            tablo.DataBindingComplete += (s, e) => { sutun.DisplayIndex = 0; KimlikBul(); Ayikla(); };
             tablo.ColumnAdded += (s, e) => { if (e.Column != sutun) sutun.DisplayIndex = 0; };
+            KimlikBul();
         }
 
         /// <summary>Tabloya seçim sütununu ekler (iki kez çağrılırsa ilkini döndürür).</summary>
@@ -74,8 +78,20 @@ namespace SigortaPoliceYonetimi.Forms
         /// <summary>Verilen sütun seçim sütunu mu? (Çift tıklama/hücre tıklaması olaylarında atlamak için.)</summary>
         public bool SecimSutunu(int sutunIndex) { return sutunIndex == sutun.Index; }
 
-        /// <summary>Şu an listede görünen işaretli satır sayısı.</summary>
-        public int SeciliSayisi { get { return SeciliSatirlar().Count(); } }
+        /// <summary>Tüm işaretli kayıtların sayısı (arama yüzünden ekranda olmayanlar dahil).</summary>
+        public int SeciliSayisi { get { return secili.Count; } }
+
+        /// <summary>İşaretli kayıtlardan şu an ekranda olanların sayısı; dışa aktarılacak sayı budur.</summary>
+        public int GorunenSeciliSayisi { get { return secili.Count == 0 ? 0 : SeciliSatirlar().Count(); } }
+
+        /// <summary>
+        /// Silinen kaydın işaretini kaldırır (<paramref name="kimlik"/>: kayıt numarası). Listede olmayan kaydın silindiği mi
+        /// yoksa aramaya mı takıldığı buradan anlaşılamaz; bu yüzden silen sayfa çağırır.
+        /// </summary>
+        public void Kaldir(int kimlik)
+        {
+            if (secili.Remove((long)kimlik)) Degisti();
+        }
 
         /// <summary>Tüm işaretleri kaldırır.</summary>
         public void Temizle()
@@ -86,12 +102,13 @@ namespace SigortaPoliceYonetimi.Forms
         }
 
         /// <summary>
-        /// Dışa aktarılacak satırlar: tabloda seçim varsa ve işaretli satır varsa yalnızca onlar, yoksa görünen tüm satırlar.
+        /// Dışa aktarılacak satırlar: ekranda işaretli satır varsa yalnızca onlar, yoksa görünen tüm satırlar.
+        /// Aramaya takılıp ekranda olmayan işaretliler aktarılmaz; sayıları menüde ayrıca yazılır.
         /// </summary>
         public static IEnumerable<DataGridViewRow> AktarilacakSatirlar(DataGridView tablo)
         {
             SatirSecimi sec = Bul(tablo);
-            if (sec != null && sec.SeciliSayisi > 0) return sec.SeciliSatirlar().ToList();
+            if (sec != null && sec.GorunenSeciliSayisi > 0) return sec.SeciliSatirlar().ToList();
             return tablo.Rows.Cast<DataGridViewRow>().Where(r => !r.IsNewRow && r.Visible).ToList();
         }
 
@@ -100,7 +117,37 @@ namespace SigortaPoliceYonetimi.Forms
 
         // ---------------- İç işler ----------------
 
-        private static object Anahtar(DataGridViewRow r) { return r.DataBoundItem ?? r; }
+        /// <summary>Satırın işaret anahtarı: kayıt numarası, yoksa bağlı nesne.</summary>
+        private object Anahtar(DataGridViewRow r)
+        {
+            if (kimlikSutunu != null && tablo.Columns.Contains(kimlikSutunu))
+            {
+                object v = r.Cells[kimlikSutunu].Value;
+                if (v != null && v != DBNull.Value) return Convert.ToInt64(v);
+            }
+            return r.DataBoundItem ?? r;
+        }
+
+        /// <summary>Kaydı tanıyan sütunu bulur; numaralar boş ya da tekrarlıysa kullanılmaz (iki satır birlikte işaretlenirdi).</summary>
+        private void KimlikBul()
+        {
+            if (tablo.Rows.Count == 0) return;   // boş listede karar verilmez, eski işaretler korunur
+            string bulunan = KimlikSutunlari.FirstOrDefault(ad => tablo.Columns.Contains(ad));
+            if (bulunan != null)
+            {
+                var gorulen = new HashSet<long>();
+                foreach (DataGridViewRow r in tablo.Rows)
+                {
+                    if (r.IsNewRow) continue;
+                    object v = r.Cells[bulunan].Value;
+                    if (v == null || v == DBNull.Value || !gorulen.Add(Convert.ToInt64(v))) { bulunan = null; break; }
+                }
+            }
+            if (bulunan == kimlikSutunu) return;
+            kimlikSutunu = bulunan;
+            secili.Clear();   // anahtar türü değişti
+        }
+
 
         private IEnumerable<DataGridViewRow> SeciliSatirlar()
         {
@@ -112,12 +159,14 @@ namespace SigortaPoliceYonetimi.Forms
             return tablo.Rows.Cast<DataGridViewRow>().Where(r => !r.IsNewRow && r.Visible).ToList();
         }
 
-        /// <summary>Yeniden yüklemeden sonra listede artık olmayan işaretleri düşürür.</summary>
+        /// <summary>
+        /// Yeniden yüklemeden sonra çağrılır. Kayıt numarası varsa işaretler korunur (arama geri alınınca yine görünür);
+        /// yoksa listede artık olmayanlar düşürülür.
+        /// </summary>
         private void Ayikla()
         {
-            if (secili.Count == 0) { Degisti(); return; }
-            var mevcut = new HashSet<object>(GorunenSatirlar().Select(Anahtar));
-            secili.IntersectWith(mevcut);
+            if (secili.Count > 0 && kimlikSutunu == null)
+                secili.IntersectWith(new HashSet<object>(GorunenSatirlar().Select(Anahtar)));
             Degisti();
         }
 
@@ -142,10 +191,10 @@ namespace SigortaPoliceYonetimi.Forms
                 Degistir(tablo.Rows[e.RowIndex]);
                 return;
             }
-            // Başlık: hepsi işaretliyse temizle, değilse görünenlerin hepsini işaretle
+            // Başlık: görünenlerin hepsi işaretliyse işaretlerini kaldır, değilse hepsini işaretle (ekranda olmayanlara dokunmaz)
             List<DataGridViewRow> gorunen = GorunenSatirlar();
             if (gorunen.Count > 0 && gorunen.All(r => secili.Contains(Anahtar(r))))
-                secili.Clear();
+                foreach (DataGridViewRow r in gorunen) secili.Remove(Anahtar(r));
             else
                 foreach (DataGridViewRow r in gorunen) secili.Add(Anahtar(r));
             Degisti();
@@ -156,13 +205,6 @@ namespace SigortaPoliceYonetimi.Forms
             if (e.KeyCode != Keys.Space || tablo.CurrentRow == null || tablo.CurrentRow.IsNewRow) return;
             Degistir(tablo.CurrentRow);
             e.Handled = true;
-        }
-
-        private void SatirRengi(object sender, DataGridViewCellFormattingEventArgs e)
-        {
-            if (e.RowIndex < 0 || e.RowIndex >= tablo.Rows.Count) return;
-            if (secili.Count > 0 && secili.Contains(Anahtar(tablo.Rows[e.RowIndex])))
-                e.CellStyle.BackColor = Tema.BasariZemini;
         }
 
         /// <summary>
@@ -198,47 +240,9 @@ namespace SigortaPoliceYonetimi.Forms
                 e.Paint(e.CellBounds, DataGridViewPaintParts.Background | DataGridViewPaintParts.Border | DataGridViewPaintParts.SelectionBackground);
             }
 
-            GraphicsState onceki = e.Graphics.Save();
-            try
-            {
-                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-                const int boy = 18;
-                var kutu = new Rectangle(e.CellBounds.Left + (e.CellBounds.Width - boy) / 2,
-                    e.CellBounds.Top + (e.CellBounds.Height - boy) / 2, boy, boy);
-                using (GraphicsPath yol = YuvarlakYol(kutu, 5))
-                {
-                    if (durum == 0)
-                    {
-                        using (var zemin = new SolidBrush(Color.White)) e.Graphics.FillPath(zemin, yol);
-                        using (var kenar = new Pen(ColorTranslator.FromHtml("#9AA8A2"), 1.5f)) e.Graphics.DrawPath(kenar, yol);
-                    }
-                    else
-                    {
-                        using (var zemin = new SolidBrush(Tema.Ana)) e.Graphics.FillPath(zemin, yol);
-                        using (var kalem = new Pen(Color.White, 2.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
-                        {
-                            if (durum == 2)
-                                e.Graphics.DrawLines(kalem, new[] { new PointF(kutu.Left + 4.5f, kutu.Top + 9.5f), new PointF(kutu.Left + 7.8f, kutu.Top + 12.8f), new PointF(kutu.Left + 13.5f, kutu.Top + 5.5f) });
-                            else
-                                e.Graphics.DrawLine(kalem, kutu.Left + 5, kutu.Top + boy / 2f, kutu.Right - 5, kutu.Top + boy / 2f);
-                        }
-                    }
-                }
-            }
-            finally { e.Graphics.Restore(onceki); }
+            Tema.OnayKutusuCiz(e.Graphics, new Point(e.CellBounds.Left + (e.CellBounds.Width - Tema.OnayBoyu) / 2,
+                e.CellBounds.Top + (e.CellBounds.Height - Tema.OnayBoyu) / 2), durum, true);
             e.Handled = true;
-        }
-
-        private static GraphicsPath YuvarlakYol(Rectangle r, int yaricap)
-        {
-            int d = yaricap * 2;
-            var yol = new GraphicsPath();
-            yol.AddArc(r.Left, r.Top, d, d, 180, 90);
-            yol.AddArc(r.Right - d, r.Top, d, d, 270, 90);
-            yol.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-            yol.AddArc(r.Left, r.Bottom - d, d, d, 90, 90);
-            yol.CloseFigure();
-            return yol;
         }
     }
 }

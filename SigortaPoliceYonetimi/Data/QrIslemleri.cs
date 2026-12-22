@@ -1,7 +1,6 @@
 using System;
 using System.Data;
 using System.Security.Cryptography;
-using SigortaPoliceYonetimi.Models;
 
 namespace SigortaPoliceYonetimi.Data
 {
@@ -45,37 +44,40 @@ namespace SigortaPoliceYonetimi.Data
         }
 
         /// <summary>
-        /// Telefondan onaylanan girişi tamamlar: QR'ı "Kullanildi" yapar (tek kullanımlık) ve oturumu açar.
+        /// Telefondan onaylanan girişi tamamlar: QR'ı "Kullanildi" yapar (tek kullanımlık) ve onaylayan kullanıcının
+        /// numarasını döndürür. Oturumu Bluetooth kontrolünden sonra <see cref="KullaniciIslemleri.OturumuBaslat"/> açar.
         /// </summary>
-        public Kullanici GirisiTamamla(string token)
+        public int GirisiTamamla(string token)
         {
-            DataTable t = vt.ExecuteQuery(@"
-                SELECT u.KullaniciId, u.KullaniciAdi, u.AdSoyad, u.Rol
-                FROM   QrOturumlari q JOIN Kullanicilar u ON u.KullaniciId = q.KullaniciId
-                WHERE  q.Token = @t AND q.Amac = N'Giris' AND q.Durum = N'Onaylandi' AND u.Aktif = 1",
+            // Onay son saniyede gelmiş olabilir: durum iki saniyede bir sorulduğu için 15 sn pay bırakılır.
+            object id = vt.ExecuteScalar(@"
+                UPDATE QrOturumlari SET Durum = N'Kullanildi'
+                OUTPUT inserted.KullaniciId
+                WHERE  Token = @t AND Amac = N'Giris' AND Durum = N'Onaylandi' AND KullaniciId IS NOT NULL
+                       AND SonGecerlilik >= DATEADD(SECOND, -15, GETDATE())",
                 VeriTabani.Parametre("@t", token));
-            if (t.Rows.Count == 0)
-                throw new InvalidOperationException("QR girişi onaylanmamış.");
-
-            int etkilenen = vt.ExecuteNonQuery(
-                "UPDATE QrOturumlari SET Durum = N'Kullanildi' WHERE Token = @t AND Durum = N'Onaylandi'",
-                VeriTabani.Parametre("@t", token));
-            if (etkilenen == 0)
-                throw new InvalidOperationException("Bu QR kodu zaten kullanıldı.");
-
-            DataRow r = t.Rows[0];
-            Kullanici k = new Kullanici(Convert.ToInt32(r["KullaniciId"]), r["KullaniciAdi"].ToString(),
-                r["AdSoyad"].ToString(), r["Rol"].ToString());
-            Oturum.Ac(k);
-            using (LogYazici log = new LogYazici(vt.BaglantiDizesi))
-                log.Yaz("GirisQr", k + " telefonla QR okutarak giriş yaptı.");
-            return k;
+            if (id == null)
+                throw new GirisReddedildiException("Bu kodun süresi doldu ya da kod daha önce kullanıldı. Yeni kod alın.");
+            return Convert.ToInt32(id);
         }
 
-        /// <summary>Pencere kapanınca bekleyen QR'ı geçersiz kılar (kullanılmamış kod açıkta kalmasın).</summary>
+        /// <summary>
+        /// Bilgisayarda ve telefonda aynı görünen 2 haneli eşleşme kodu; anahtarın SHA-256 özetinden türetilir
+        /// (Mobil/Veri.cs ile aynı hesap). Kodlar farklıysa telefon başka bir bilgisayarın girişini onaylıyordur.
+        /// </summary>
+        public static string EslesmeKodu(string token)
+        {
+            using (SHA256 sha = SHA256.Create())
+            {
+                byte[] o = sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(token));
+                return ((o[0] * 256 + o[1]) % 100).ToString("00");
+            }
+        }
+
+        /// <summary>Pencere kapanınca bekleyen ya da onaylanıp kullanılmamış QR'ı geçersiz kılar (kullanılmamış kod açıkta kalmasın).</summary>
         public void Iptal(string token)
         {
-            vt.ExecuteNonQuery("UPDATE QrOturumlari SET Durum = N'Iptal' WHERE Token = @t AND Durum = N'Bekliyor'",
+            vt.ExecuteNonQuery("UPDATE QrOturumlari SET Durum = N'Iptal' WHERE Token = @t AND Durum IN (N'Bekliyor', N'Onaylandi')",
                 VeriTabani.Parametre("@t", token));
         }
 

@@ -129,7 +129,7 @@ namespace SigortaPoliceYonetimi.Models
 
         public override string ToString()
         {
-            return AdSoyad + " (" + TcKimlikNo + ")";
+            return AdSoyad + " (" + TcMaskele(TcKimlikNo) + ")";
         }
     }
 }

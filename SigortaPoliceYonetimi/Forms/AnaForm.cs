@@ -16,10 +16,10 @@ namespace SigortaPoliceYonetimi.Forms
     /// </summary>
     public partial class AnaForm : Form
     {
-        /// <summary>Kullanıcı "Oturumu kapat" dediyse true; Program giriş ekranına döner.</summary>
         /// <summary>Uygulama sürümü (Hesap ayarları ve Hakkında'da görünür).</summary>
         public const string Surum = "0.9";
 
+        /// <summary>Kullanıcı "Oturumu kapat" dediyse true; Program giriş ekranına döner.</summary>
         public bool OturumKapatildi { get; private set; }
 
         /// <summary>Kullanıcı açık/koyu modu değiştirdiyse true; Program pencereyi yeni renklerle yeniden açar.</summary>
@@ -110,12 +110,11 @@ namespace SigortaPoliceYonetimi.Forms
             ZilButonu zil = new ZilButonu();
             zil.Location = new Point(sag.Width - 28 - zil.Width, (ust.Height - zil.Height) / 2);
             sag.Controls.Add(zil);
-            zil.Click += (o, e) => MessageBox.Show("Bildirimler sürüm 1.2'de gelecek: poliçe bitişi, hasar kararı, yeni hasar bildirimi…",
-                "Bildirimler", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            zil.Click += (o, e) => Mesaj.Bilgi(this, "Bildirimler sürüm 1.2'de gelecek: poliçe bitişi, hasar kararı, yeni hasar bildirimi…");
 
             lblBaglanti = new Label
             {
-                Text = "Veritabanına bağlanılamadı (App.config'i kontrol edin)", Visible = false,
+                Text = "Veritabanına ulaşılamıyor", Visible = false,
                 ForeColor = Tema.Hata, BackColor = Tema.Yuzey, Font = Tema.KalinYazi, Dock = DockStyle.Right,
                 AutoSize = false, Width = 340, TextAlign = ContentAlignment.MiddleRight
             };
@@ -123,6 +122,8 @@ namespace SigortaPoliceYonetimi.Forms
             ust.Controls.Add(lblSayfaBaslik);
             ust.Controls.Add(lblBaglanti);
             ust.Controls.Add(sag);
+            ust.TabIndex = 0;   // Tab sırası: sol menü, zil, sayfa
+            pnlSayfa.TabIndex = 1;
             pnlIcerik.Controls.Add(ust);
             ust.SendToBack();   // Dock sırası: üst çubuk en üstte, sayfa altında dolsun
         }
@@ -145,8 +146,7 @@ namespace SigortaPoliceYonetimi.Forms
             Ekle(GrupKayitlar, "Prim listesi", "Prim listesi", Tema.Ikon.Liste, true, () => new PrimListesiForm());
             Ekle(GrupKayitlar, "Hasarlar", "Hasarlar", Tema.Ikon.Araba, true, () => new HasarListeForm());
             Ekle(GrupFinans, "Ödemeler", "Ödemeler", Tema.Ikon.Kart, acente, null).Tikla = () =>
-                MessageBox.Show("Ödemeler ekranı sonraki sürümde eklenecek.", "Geliştirme aşamasında",
-                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                Mesaj.Bilgi(this, "Ödemeler ekranı sonraki sürümde eklenecek.");
             Ekle(GrupFinans, "Raporlar", "Raporlar", Tema.Ikon.Rapor, yonetici, () => new RaporForm());
             Ekle(GrupFinans, "Tarifeler", "Prim tarifeleri", Tema.Ikon.Etiket, yonetici, () => new TarifeForm());
             Ekle(GrupGenel, "Hesap ayarları", "Hesap ayarları", Tema.Ikon.Ayar, true, () => new HesapAyarlariPaneli()).MenudeGoster = false;
@@ -217,7 +217,7 @@ namespace SigortaPoliceYonetimi.Forms
             // Orta: grup başlığı + o gruptaki ekranlar. Görünürlük rol listesinden (Sayfa.Gorunur) hesaplanır;
             // Control.Visible form gösterilmeden önce false döndüğü için ona bakılmaz.
             // İçinde görünen ekran kalmayan grubun başlığı ve çizgisi hiç eklenmez (ör. hasar uzmanında Finans).
-            Panel orta = new Panel { Dock = DockStyle.Fill, BackColor = Tema.MenuZemini };
+            Panel orta = new Panel { Dock = DockStyle.Fill, BackColor = Tema.MenuZemini, TabIndex = 0 };
             DoubleBufferedYap(orta);
             List<Control> sirali = new List<Control>();   // yukarıdan aşağıya
             string bekleyenHasar = BekleyenHasarSayisi();
@@ -233,21 +233,24 @@ namespace SigortaPoliceYonetimi.Forms
                     Sayfa sayfa = s;
                     s.Oge = new MenuOgesi(s.Ikon, s.Anahtar) { Rozet = s.Anahtar == "Hasarlar" ? bekleyenHasar : null };
                     s.Oge.Click += (o, e) => SayfaAc(sayfa.Anahtar);
+                    s.Oge.Gez += asagi => MenudeGez(sayfa.Oge, asagi);
                     sirali.Add(s.Oge);
                 }
             }
+            for (int i = 0; i < sirali.Count; i++) sirali[i].TabIndex = i;   // Tab ve oklar göründüğü sırayla gezer
             sirali.Reverse();   // Dock=Top öğeler ters sırada eklenir
             orta.Controls.AddRange(sirali.ToArray());
 
             // Alt: hesap kartı (Forms/HesapKarti.cs); tıklanınca üstünde Hesap ayarları ve Oturumu kapat açılır
             HesapKarti hesap = new HesapKarti(Oturum.Aktif == null ? "" : Oturum.Aktif.AdSoyad,
                                               Oturum.Aktif == null ? "" : Oturum.Aktif.RolAdi);
+            hesap.Gez += asagi => MenudeGez(hesap, asagi);
             hesap.HesapAyarlari += () => SayfaAc("Hesap ayarları");
             hesap.OturumuKapat += () => { OturumKapatildi = true; Close(); };
             const int altUst = 8, altAlt = 14;
             Panel altKisim = new Panel
             {
-                Dock = DockStyle.Bottom, Height = hesap.KartYuksekligi + altUst + altAlt,
+                TabIndex = 1, Dock = DockStyle.Bottom, Height = hesap.KartYuksekligi + altUst + altAlt,
                 BackColor = Tema.MenuZemini, Padding = new Padding(12, altUst, 12, altAlt)
             };
             hesap.Dock = DockStyle.Fill;
@@ -292,44 +295,101 @@ namespace SigortaPoliceYonetimi.Forms
                 return;
             }
 
+            // Menüde klavyeyle geziliyorsa odak menüde kalır; fareyle açıldıysa sayfaya geçer (oklar ve Enter listede çalışsın)
+            bool odakMenude = pnlMenu.ContainsFocus;
+            Control yeni = null;
+            Exception hata = null;
             Cursor = Cursors.WaitCursor;
             pnlSayfa.SuspendLayout();
             sayfaDegisiyor = true;
-            foreach (Control eski in pnlSayfa.Controls.Cast<Control>().ToArray())
+            try
             {
-                pnlSayfa.Controls.Remove(eski);
-                eski.Dispose();
-            }
-            sayfaDegisiyor = false;
-
-            Control yeni = s.Olustur();
-            Form f = yeni as Form;
-            if (f != null)
-            {
-                f.TopLevel = false;
-                f.FormBorderStyle = FormBorderStyle.None;
-                f.Dock = DockStyle.None;
-                // Gizlenen Kapat yer kaplamaz: alt çubuk DisariAktarma.SagaYasliDiz ile yeniden dizilir.
-                foreach (Control kapat in f.Controls.Find("btnKapat", true))
-                    kapat.Visible = false;
-                f.FormClosed += (o, e) =>
+                Control[] eskiler = pnlSayfa.Controls.Cast<Control>().ToArray();
+                yeni = s.Olustur();
+                Form f = yeni as Form;
+                if (f != null)
                 {
-                    if (!sayfaDegisiyor && !IsDisposed) BeginInvoke(new Action(() => SayfaAc("Özet")));
-                };
-            }
-            pnlSayfa.Controls.Add(yeni);
-            yeni.Show();
-            gomuluForm = f;
-            // Formun kendi en küçük genişliği de sayılır: alan ondan darsa form kırpılmaz, kaydırma çubuğu çıkar.
-            gerekliGenislik = f == null ? 0 : Math.Max(GerekliGenislik(f), f.MinimumSize.Width);
-            pnlSayfa.AutoScroll = f != null;
-            SayfayiBoyutla();
-            pnlSayfa.ResumeLayout();
-            Cursor = Cursors.Default;
+                    f.TopLevel = false;
+                    f.FormBorderStyle = FormBorderStyle.None;
+                    f.Dock = DockStyle.None;
+                    // Gizlenen Kapat yer kaplamaz: alt çubuk DisariAktarma.SagaYasliDiz ile yeniden dizilir.
+                    foreach (Control kapat in f.Controls.Find("btnKapat", true))
+                        kapat.Visible = false;
+                    f.FormClosed += (o, e) =>
+                    {
+                        if (!sayfaDegisiyor && !IsDisposed) BeginInvoke(new Action(() => SayfaAc("Özet")));
+                    };
+                }
+                pnlSayfa.Controls.Add(yeni);
+                yeni.Show();
 
-            AcikSayfa = s.Anahtar;
-            lblSayfaBaslik.Text = s.Baslik;
-            foreach (Sayfa x in sayfalar.Where(x => x.Oge != null)) x.Oge.Secili = x == s;
+                // Eski sayfa ancak yenisi sorunsuz açılınca kapatılır; hata olursa kullanıcı eski sayfada kalır
+                foreach (Control eski in eskiler)
+                {
+                    pnlSayfa.Controls.Remove(eski);
+                    eski.Dispose();
+                }
+                gomuluForm = f;
+                // Formun kendi en küçük genişliği de sayılır: alan ondan darsa form kırpılmaz, kaydırma çubuğu çıkar.
+                gerekliGenislik = f == null ? 0 : Math.Max(GerekliGenislik(f), f.MinimumSize.Width);
+                pnlSayfa.AutoScroll = f != null;
+                AcikSayfa = s.Anahtar;
+                lblSayfaBaslik.Text = s.Baslik;
+                foreach (Sayfa x in sayfalar.Where(x => x.Oge != null)) x.Oge.Secili = x == s;
+            }
+            catch (Exception ex)
+            {
+                hata = ex;
+                if (yeni != null)
+                {
+                    pnlSayfa.Controls.Remove(yeni);
+                    yeni.Dispose();
+                }
+            }
+            finally
+            {
+                sayfaDegisiyor = false;
+                SayfayiBoyutla();
+                pnlSayfa.ResumeLayout();
+                Cursor = Cursors.Default;
+            }
+
+            if (hata != null)
+                Mesaj.Hata(this, s.Baslik + " açılamadı", "Sayfa yüklenirken bir sorun oluştu. Veritabanı bağlantısını kontrol edip yeniden deneyin.\n\nAyrıntı: " + hata.Message);
+            else if (!odakMenude)
+                SayfayaOdaklan(yeni);
+        }
+
+        /// <summary>Odağı sayfanın tablosuna, tablo yoksa ilk öğesine verir.</summary>
+        private static void SayfayaOdaklan(Control sayfa)
+        {
+            DataGridView tablo = sayfa is Form ? TabloBul(sayfa) : null;
+            if (tablo != null) tablo.Focus();
+            else sayfa.SelectNextControl(sayfa, true, true, true, false);
+        }
+
+        private static DataGridView TabloBul(Control kap)
+        {
+            foreach (Control c in kap.Controls)
+            {
+                if (!c.Visible) continue;
+                DataGridView g = c as DataGridView ?? TabloBul(c);
+                if (g != null && g.CanFocus) return g;
+            }
+            return null;
+        }
+
+        /// <summary>Açık sayfanın kısayolları (F5, Ctrl+F, Enter, Delete, Esc) odak nerede olursa olsun buradan iletilir.</summary>
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            Control sayfa = pnlSayfa.Controls.Count > 0 ? pnlSayfa.Controls[0] : null;
+            return ListeYardimcisi.TusIsle(sayfa, keyData) || base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        /// <summary>Sol menüde ↑/↓ ile önceki/sonraki öğeye geçer; sonda başa döner. Hesap kartı da sıraya dahildir.</summary>
+        private void MenudeGez(Control oge, bool asagi)
+        {
+            pnlMenu.SelectNextControl(oge, asagi, true, true, true);
         }
 
         private Form gomuluForm;
@@ -418,6 +478,7 @@ namespace SigortaPoliceYonetimi.Forms
                 TabStop = false;
                 SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
                          ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+                SetStyle(ControlStyles.Selectable, false);   // klavyeyle gezerken atlanır
             }
 
             protected override void Dispose(bool disposing)
@@ -461,6 +522,9 @@ namespace SigortaPoliceYonetimi.Forms
             /// <summary>Sağda rozette gösterilecek sayı (ör. bekleyen hasar); null ise rozet yok.</summary>
             public string Rozet { get; set; }
 
+            /// <summary>↑ (false) ya da ↓ (true) tuşuna basılınca.</summary>
+            public event Action<bool> Gez;
+
             public MenuOgesi(char ikon, string yazi)
             {
                 this.ikon = ikon;
@@ -483,6 +547,21 @@ namespace SigortaPoliceYonetimi.Forms
             protected override void OnMouseEnter(EventArgs e) { uzerinde = true; Invalidate(); base.OnMouseEnter(e); }
             protected override void OnMouseLeave(EventArgs e) { uzerinde = false; Invalidate(); base.OnMouseLeave(e); }
             protected override void OnEnabledChanged(EventArgs e) { Invalidate(); base.OnEnabledChanged(e); }
+            protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
+            protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
+
+            protected override bool IsInputKey(Keys tus)
+            {
+                return tus == Keys.Up || tus == Keys.Down || tus == Keys.Enter || base.IsInputKey(tus);
+            }
+
+            protected override void OnKeyDown(KeyEventArgs e)
+            {
+                base.OnKeyDown(e);
+                if (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space) { e.Handled = true; OnClick(EventArgs.Empty); }
+                else if ((e.KeyCode == Keys.Up || e.KeyCode == Keys.Down) && Gez != null) { e.Handled = true; Gez(e.KeyCode == Keys.Down); }
+            }
+
 
             protected override void Dispose(bool disposing)
             {
@@ -511,6 +590,10 @@ namespace SigortaPoliceYonetimi.Forms
                                 using (Pen p = new Pen(MenuRenk.UzerindeCerceve))
                                     g.DrawPath(p, yol);
                         }
+                    if (Focused && ShowFocusCues)   // beyaz çerçeve; seçili beyaz hapın üstünde görünsün diye orada yeşil
+                        using (var yol = Tema.YuvarlakYol(RectangleF.Inflate(hap, -1.5f, -1.5f), 9f))
+                        using (Pen p = new Pen(secili ? Tema.Ana : Color.White, 2f))
+                            g.DrawPath(p, yol);
 
                     // İkon kutusu (30 px, 8 px yuvarlak köşe)
                     Rectangle kutu = new Rectangle(KutuSol, HapUst + (HapYuksekligi - KutuBoyu) / 2, KutuBoyu, KutuBoyu);
@@ -563,7 +646,19 @@ namespace SigortaPoliceYonetimi.Forms
                 SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
                          ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
                 AccessibleName = "Bildirimler";
+                AccessibleRole = AccessibleRole.PushButton;
             }
+
+            protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
+            protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
+            protected override bool IsInputKey(Keys tus) { return tus == Keys.Enter || base.IsInputKey(tus); }
+
+            protected override void OnKeyDown(KeyEventArgs e)
+            {
+                base.OnKeyDown(e);
+                if (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space) { e.Handled = true; OnClick(EventArgs.Empty); }
+            }
+
 
             protected override void OnMouseEnter(EventArgs e) { uzerinde = true; Invalidate(); base.OnMouseEnter(e); }
             protected override void OnMouseLeave(EventArgs e) { uzerinde = false; Invalidate(); base.OnMouseLeave(e); }
@@ -578,6 +673,9 @@ namespace SigortaPoliceYonetimi.Forms
                     using (SolidBrush b = new SolidBrush(ColorTranslator.FromHtml(uzerinde ? "#FFF1CC" : "#FFF8E6"))) g.FillPath(b, yol);
                     using (Pen p = new Pen(ColorTranslator.FromHtml("#F2DDA4"))) g.DrawPath(p, yol);
                 }
+                if (Focused && ShowFocusCues)   // üst çubuk beyaz olduğu için odak çerçevesi yeşil
+                    using (var yol = Tema.YuvarlakYol(new RectangleF(1f, 1f, Width - 2.5f, Height - 2.5f), 9f))
+                    using (Pen p = new Pen(Tema.Ana, 2f)) g.DrawPath(p, yol);
                 using (Bitmap ik = Tema.IkonResmi(Tema.Ikon.Zil, Tema.Sari, 20))
                     g.DrawImage(ik, (Width - 20) / 2, (Height - 20) / 2);
             }

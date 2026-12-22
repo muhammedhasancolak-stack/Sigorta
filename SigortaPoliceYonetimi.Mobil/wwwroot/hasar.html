@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0C2D57">
+  <meta name="theme-color" content="#0B4F3C">
   <title>Hasar bildir – Sigorta360</title>
   <link rel="stylesheet" href="/stil.css">
 </head>
@@ -19,7 +19,7 @@
       <label for="policeNo">Poliçe numarası</label>
       <input id="policeNo" name="policeNo" autocapitalize="characters" placeholder="KSK-2026-0001" required>
       <div class="hata" id="hata1"></div>
-      <button type="submit">Devam et</button>
+      <button type="submit" id="devamBtn">Devam et</button>
     </form>
 
     <!-- 2. adım: hasar bilgileri ve fotoğraflar -->
@@ -58,7 +58,7 @@
   <script>
     const fotograflar = [];
     let police = null;
-    fotografSecici($("#foto"), $("#onizleme"), fotograflar);
+    fotografSecici($("#foto"), $("#onizleme"), fotograflar, $("#hata2"));
 
     $("#adim1").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -68,9 +68,10 @@
       const f = new FormData();
       f.append("tc", tc);
       f.append("policeNo", $("#policeNo").value.trim());
+      $("#devamBtn").disabled = true;
       try {
         police = await gonder("/api/hasar/dogrula", f);
-        if (!police.gecerli) { $("#hata1").textContent = "Bu poliçe aktif değil veya süresi dolmuş; hasar bildirilemez."; return; }
+        if (!police.gecerli) { $("#hata1").textContent = "Bu poliçeye hasar bildirilemez: poliçe iptal edilmiş, henüz başlamamış ya da biteli 10 günden fazla olmuş."; return; }
         const b = $("#policeBilgi");
         b.replaceChildren();
         const satir = (etiket, deger) => { const d = document.createElement("div"); const k = document.createElement("b");
@@ -79,13 +80,15 @@
         satir("Sigortalı", police.musteri);
         satir("Süre", police.sure);
         satir("Teminat", police.teminat);
-        const bugun = new Date().toISOString().slice(0, 10);
+        const s = new Date();   // telefonun yerel tarihi (toISOString gece yarısından sonra dünü verir)
+        const bugun = [s.getFullYear(), String(s.getMonth() + 1).padStart(2, "0"), String(s.getDate()).padStart(2, "0")].join("-");
         $("#tarih").min = police.baslangic;
         $("#tarih").max = bugun < police.bitis ? bugun : police.bitis;
         $("#tarih").value = $("#tarih").max;
         $("#adim1").classList.add("gizli");
         $("#adim2").classList.remove("gizli");
       } catch (hata) { $("#hata1").textContent = hata.message; }
+      finally { $("#devamBtn").disabled = false; }
     });
 
     $("#geriBtn").addEventListener("click", () => {

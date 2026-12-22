@@ -1,90 +1,278 @@
 using System;
+using System.Collections.Generic;
 using System.Data;
+using System.Data.SqlClient;
 using System.Security.Cryptography;
 using System.Text;
 using SigortaPoliceYonetimi.Models;
 
 namespace SigortaPoliceYonetimi.Data
 {
-    /// <summary>Kullanıcı girişi ve şifre kontrolü.</summary>
+    /// <summary>Girişin kullanıcıya gösterilecek bir nedenle reddedilmesi (hesap kilitli, hesap kapalı).</summary>
+    public class GirisReddedildiException : Exception
+    {
+        public GirisReddedildiException(string mesaj) : base(mesaj) { }
+    }
+
+    /// <summary>
+    /// Kullanıcı girişi, şifre kontrolü ve hesap kilidi. Bütün giriş yolları (şifre, Google, QR) oturumu
+    /// <see cref="OturumuBaslat"/> ile açar. Şifre biçimi ve kilit kuralı telefon sunucusundakiyle (Mobil/Veri.cs) aynıdır.
+    /// </summary>
     public class KullaniciIslemleri
     {
+        public const int EnCokHataliDeneme = 5;
+        public const int KilitDakika = 15;
+
+        private const string OzetOnEki = "pbkdf2";
+        private const int OzetTuru = 100000, TuzBoyu = 16, OzetBoyu = 32;
+
         private readonly VeriTabani vt = new VeriTabani();
 
+        // ---------------- Giriş ----------------
+
         /// <summary>
-        /// Kullanıcı adı ve şifreyi kontrol eder. Doğruysa oturumu açar ve kullanıcıyı döndürür,
-        /// yanlışsa null döndürür. Her deneme loglanır.
+        /// Kullanıcı adı ve şifreyi kontrol eder. Doğruysa oturumu açar ve kullanıcıyı döndürür, yanlışsa null döndürür.
+        /// 5 hatalı denemede hesap 15 dakika kilitlenir ve <see cref="GirisReddedildiException"/> fırlatılır.
         /// </summary>
         public Kullanici GirisYap(string kullaniciAdi, string sifre)
         {
             if (string.IsNullOrWhiteSpace(kullaniciAdi) || string.IsNullOrEmpty(sifre))
                 throw new ArgumentException("Kullanıcı adı ve şifre girilmelidir.");
 
-            DataTable t = vt.ExecuteQuery(@"
-                SELECT KullaniciId, KullaniciAdi, AdSoyad, Rol, SifreHash
-                FROM   Kullanicilar
-                WHERE  KullaniciAdi = @ad AND Aktif = 1",
+            bool kilitVar = V3SutunlariVar();
+            DataTable t = vt.ExecuteQuery("SELECT KullaniciId, SifreHash, "
+                + (kilitVar ? "DATEDIFF(SECOND, GETDATE(), KilitBitis)" : "NULL") + " AS KilitSaniye "
+                + "FROM Kullanicilar WHERE KullaniciAdi = @ad",
                 VeriTabani.Parametre("@ad", kullaniciAdi.Trim()));
 
-            using (LogYazici log = new LogYazici(vt.BaglantiDizesi))
+            if (t.Rows.Count == 0)
             {
-                if (t.Rows.Count == 0 || !string.Equals(t.Rows[0]["SifreHash"].ToString(), Sha256(sifre),
-                        StringComparison.OrdinalIgnoreCase))
-                {
-                    log.Yaz("GirisBasarisiz", "Hatalı giriş denemesi: " + kullaniciAdi.Trim());
-                    return null;
-                }
-
-                DataRow r = t.Rows[0];
-                Kullanici k = new Kullanici(Convert.ToInt32(r["KullaniciId"]), r["KullaniciAdi"].ToString(),
-                    r["AdSoyad"].ToString(), r["Rol"].ToString());
-                Oturum.Ac(k);
-                log.Yaz("Giris", k + " giriş yaptı.");
-                return k;
+                BilinmeyenKullanici(kullaniciAdi, sifre);
+                return null;
             }
-        }
 
-        /// <summary>Oturumu kapatır ve loglar.</summary>
-        public void CikisYap()
-        {
-            if (Oturum.Aktif == null) return;
-            using (LogYazici log = new LogYazici(vt.BaglantiDizesi))
-                log.Yaz("Cikis", Oturum.Aktif + " çıkış yaptı.");
-            Oturum.Kapat();
+            int id = Convert.ToInt32(t.Rows[0]["KullaniciId"]);
+            string ozet = t.Rows[0]["SifreHash"].ToString().Trim();
+            KilitliyseReddet(t.Rows[0]["KilitSaniye"]);
+
+            if (!SifreDogru(sifre, ozet))
+            {
+                object kalan = kilitVar ? HataliDenemeYaz(id) : null;
+                Logla("GirisBasarisiz", "Hatalı şifreyle giriş denemesi.", id);
+                if (kalan != null && kalan != DBNull.Value)
+                {
+                    Logla("HesapKilitlendi", EnCokHataliDeneme + " hatalı deneme: hesap " + KilitDakika + " dakika kilitlendi.", id);
+                    KilitliyseReddet(kalan);
+                }
+                return null;
+            }
+
+            // Aynı anda telefondan gelen denemeler hesabı kilitlemiş olabilir: kilit son kez denetlenir.
+            if (kilitVar)
+                KilitliyseReddet(vt.ExecuteScalar("SELECT DATEDIFF(SECOND, GETDATE(), KilitBitis) FROM Kullanicilar WHERE KullaniciId = @id",
+                    VeriTabani.Parametre("@id", id)));
+            Kullanici k = OturumuBaslat(id, "Giris");
+            OzetiYenile(id, sifre, ozet);
+            return k;
         }
 
         /// <summary>
-        /// Google'dan doğrulanmış e-posta ile giriş: e-posta bir kullanıcıya bağlıysa oturum açılır,
-        /// bağlı değilse null döner. Aşırı yüklenmiş giriş yöntemi olarak her deneme loglanır.
+        /// Google'dan doğrulanmış e-posta ile giriş: e-posta bir kullanıcıya bağlı ve doğrulanmışsa oturum açılır,
+        /// değilse null döner.
         /// </summary>
         public Kullanici GoogleIleGiris(string eposta)
         {
             if (string.IsNullOrWhiteSpace(eposta))
                 throw new ArgumentException("E-posta boş olamaz.", nameof(eposta));
-            eposta = eposta.Trim().ToLowerInvariant();
 
-            DataTable t = vt.ExecuteQuery(@"
-                SELECT KullaniciId, KullaniciAdi, AdSoyad, Rol
-                FROM   Kullanicilar
-                WHERE  Eposta = @eposta AND Aktif = 1",
-                VeriTabani.Parametre("@eposta", eposta));
-
-            using (LogYazici log = new LogYazici(vt.BaglantiDizesi))
+            object id = vt.ExecuteScalar("SELECT KullaniciId FROM Kullanicilar WHERE Eposta = @eposta"
+                + (V3SutunlariVar() ? " AND EpostaDogrulandi = 1" : ""),
+                VeriTabani.Parametre("@eposta", eposta.Trim().ToLowerInvariant()));
+            if (id == null)
             {
-                if (t.Rows.Count == 0)
-                {
-                    log.Yaz("GoogleGirisBasarisiz", "Bağlı olmayan Google hesabıyla giriş denemesi.");
-                    return null;
-                }
+                Logla("GoogleGirisBasarisiz", "Bağlı olmayan Google hesabıyla giriş denemesi.", null);
+                return null;
+            }
+            return OturumuBaslat(Convert.ToInt32(id), "GirisGoogle");
+        }
 
-                DataRow r = t.Rows[0];
-                Kullanici k = new Kullanici(Convert.ToInt32(r["KullaniciId"]), r["KullaniciAdi"].ToString(),
-                    r["AdSoyad"].ToString(), r["Rol"].ToString());
-                Oturum.Ac(k);
-                log.Yaz("GirisGoogle", k + " Google hesabıyla giriş yaptı.");
-                return k;
+        /// <summary>
+        /// Kimliği doğrulanmış kullanıcının oturumunu açar (bütün giriş yollarının ortak son adımı): kapalı hesabı
+        /// reddeder, hatalı deneme sayacını sıfırlar, bekleyen hesap silme isteğini iptal eder ve girişi loglar.
+        /// </summary>
+        /// <param name="logIslem">Log adı: "Giris", "GirisGoogle" veya "GirisQr".</param>
+        public Kullanici OturumuBaslat(int kullaniciId, string logIslem)
+        {
+            bool v3 = V3SutunlariVar();
+            DataTable t = vt.ExecuteQuery("SELECT KullaniciAdi, AdSoyad, Rol, Aktif, "
+                + (v3 ? "MusteriId, SilmeIstegiTarihi" : "NULL AS MusteriId, NULL AS SilmeIstegiTarihi")
+                + " FROM Kullanicilar WHERE KullaniciId = @id",
+                VeriTabani.Parametre("@id", kullaniciId));
+            if (t.Rows.Count == 0 || !Convert.ToBoolean(t.Rows[0]["Aktif"]))
+            {
+                Logla("GirisReddedildi", "Kapalı hesapla giriş denemesi.", t.Rows.Count == 0 ? (int?)null : kullaniciId);
+                throw new GirisReddedildiException("Bu hesap kullanıma kapalı. Yöneticinize başvurun.");
+            }
+
+            DataRow r = t.Rows[0];
+            Kullanici k = new Kullanici(kullaniciId, r["KullaniciAdi"].ToString(), r["AdSoyad"].ToString(), r["Rol"].ToString(),
+                r["MusteriId"] == DBNull.Value ? (int?)null : Convert.ToInt32(r["MusteriId"]));
+
+            if (v3)
+                vt.ExecuteNonQuery(@"UPDATE Kullanicilar SET HataliGirisSayisi = 0, KilitBitis = NULL, SilmeIstegiTarihi = NULL
+                                     WHERE KullaniciId = @id", VeriTabani.Parametre("@id", kullaniciId));
+
+            Oturum.Ac(k);
+            Logla(logIslem, k + (logIslem == "GirisGoogle" ? " Google hesabıyla giriş yaptı."
+                : logIslem == "GirisQr" ? " telefonla QR okutarak giriş yaptı." : " giriş yaptı."), kullaniciId);
+            if (r["SilmeIstegiTarihi"] != DBNull.Value)
+                Logla("HesapSilmeIptal", k + " giriş yaptığı için hesap silme isteği iptal edildi.", kullaniciId);
+            return k;
+        }
+
+        /// <summary>Oturumu kapatır ve loglar. Log yazılamasa da oturum kapanır.</summary>
+        public void CikisYap()
+        {
+            if (Oturum.Aktif == null) return;
+            try { Logla("Cikis", Oturum.Aktif + " çıkış yaptı.", Oturum.KullaniciId); }
+            finally { Oturum.Kapat(); }
+        }
+
+        // ---------------- Hesap kilidi ----------------
+
+        /// <summary>Kayıtlı olmayan kullanıcı adları da aynı sayıda denemeden sonra aynı mesajı alır (adın var olup olmadığı anlaşılmasın).</summary>
+        private static readonly Dictionary<string, KeyValuePair<int, DateTime>> bilinmeyenler =
+            new Dictionary<string, KeyValuePair<int, DateTime>>();
+        private static readonly string BosOzet = SifreOzeti("-");
+
+        private void BilinmeyenKullanici(string ad, string sifre)
+        {
+            string anahtar = ad.Trim().ToUpperInvariant();
+            KeyValuePair<int, DateTime> d;
+            if (!bilinmeyenler.TryGetValue(anahtar, out d)) d = new KeyValuePair<int, DateTime>(0, DateTime.MinValue);
+            if (d.Value > DateTime.Now) KilitliyseReddet((d.Value - DateTime.Now).TotalSeconds);
+
+            SifreDogru(sifre, BosOzet);   // yanıt süresi de kayıtlı kullanıcıdakine benzesin
+            Logla("GirisBasarisiz", "Kayıtlı olmayan bir kullanıcı adıyla giriş denemesi.", null);
+
+            bool kilitlendi = d.Key + 1 >= EnCokHataliDeneme;
+            if (bilinmeyenler.Count > 1000) bilinmeyenler.Clear();
+            bilinmeyenler[anahtar] = kilitlendi
+                ? new KeyValuePair<int, DateTime>(0, DateTime.Now.AddMinutes(KilitDakika))
+                : new KeyValuePair<int, DateTime>(d.Key + 1, DateTime.MinValue);
+            if (kilitlendi) KilitliyseReddet(KilitDakika * 60);
+        }
+
+        /// <summary>
+        /// Hatalı denemeyi sayar; sınıra ulaşılınca hesabı kilitler ve sayacı sıfırlar (kilit bitince 5 yeni hak olsun).
+        /// Hesap kilitliyse kalan saniyeyi, değilse DBNull döndürür. Saat her zaman veritabanınındır (telefonla ortak).
+        /// </summary>
+        private object HataliDenemeYaz(int kullaniciId)
+        {
+            return vt.ExecuteScalar(@"
+                UPDATE Kullanicilar SET
+                    KilitBitis = CASE WHEN KilitBitis > GETDATE() THEN KilitBitis
+                                      WHEN HataliGirisSayisi + 1 >= @sinir THEN DATEADD(MINUTE, @dk, GETDATE()) END,
+                    HataliGirisSayisi = CASE WHEN KilitBitis > GETDATE() OR HataliGirisSayisi + 1 >= @sinir THEN 0
+                                             ELSE HataliGirisSayisi + 1 END
+                OUTPUT DATEDIFF(SECOND, GETDATE(), inserted.KilitBitis)
+                WHERE KullaniciId = @id",
+                VeriTabani.Parametre("@sinir", EnCokHataliDeneme), VeriTabani.Parametre("@dk", KilitDakika),
+                VeriTabani.Parametre("@id", kullaniciId));
+        }
+
+        private static void KilitliyseReddet(object kalanSaniye)
+        {
+            if (kalanSaniye == null || kalanSaniye == DBNull.Value) return;
+            double sn = Convert.ToDouble(kalanSaniye);
+            if (sn > 0)
+                throw new GirisReddedildiException("Çok fazla hatalı deneme. " + (int)Math.Ceiling(sn / 60) + " dakika sonra tekrar deneyin.");
+        }
+
+        /// <summary>Sürüm 3 sütunları eklenmiş mi? Güncelleme çalıştırılmamış veritabanında giriş kilitsiz de olsa çalışır.</summary>
+        private bool V3SutunlariVar()
+        {
+            return vt.ExecuteScalar("SELECT COL_LENGTH(N'dbo.Kullanicilar', N'KilitBitis')") != DBNull.Value;
+        }
+
+        // ---------------- Şifre özeti ----------------
+
+        /// <summary>Şifrenin rastgele tuzlu PBKDF2-SHA256 özeti: <c>pbkdf2$tur$tuzBase64$ozetBase64</c>. Kullanicilar.SifreHash'e yazılır.</summary>
+        public static string SifreOzeti(string sifre)
+        {
+            if (string.IsNullOrEmpty(sifre)) throw new ArgumentException("Şifre boş olamaz.", nameof(sifre));
+            byte[] tuz = new byte[TuzBoyu];
+            using (RandomNumberGenerator rng = RandomNumberGenerator.Create()) rng.GetBytes(tuz);
+            return OzetOnEki + "$" + OzetTuru + "$" + Convert.ToBase64String(tuz) + "$"
+                + Convert.ToBase64String(Pbkdf2(sifre, tuz, OzetTuru, OzetBoyu));
+        }
+
+        /// <summary>Şifre kayıtlı özete uyuyor mu? Eski (64 haneli SHA-256) özetler de kabul edilir.</summary>
+        public static bool SifreDogru(string sifre, string kayitliOzet)
+        {
+            if (string.IsNullOrEmpty(sifre) || string.IsNullOrWhiteSpace(kayitliOzet)) return false;
+            kayitliOzet = kayitliOzet.Trim();
+            if (EskiOzetMi(kayitliOzet))
+                return SabitSureliEsit(Encoding.ASCII.GetBytes(Sha256(sifre)), Encoding.ASCII.GetBytes(kayitliOzet.ToUpperInvariant()));
+
+            string[] p = kayitliOzet.Split('$');
+            int tur;
+            if (p.Length != 4 || p[0] != OzetOnEki || !int.TryParse(p[1], out tur) || tur < 1) return false;
+            try
+            {
+                byte[] beklenen = Convert.FromBase64String(p[3]);
+                return beklenen.Length > 0 && SabitSureliEsit(Pbkdf2(sifre, Convert.FromBase64String(p[2]), tur, beklenen.Length), beklenen);
+            }
+            catch (FormatException) { return false; }     // bozuk kayıt: giriş reddedilir
+            catch (ArgumentException) { return false; }   // tuz 8 bayttan kısa
+        }
+
+        private static bool EskiOzetMi(string ozet)
+        {
+            return ozet.Length == 64 && ozet.IndexOf('$') < 0;
+        }
+
+        private static byte[] Pbkdf2(string sifre, byte[] tuz, int tur, int boy)
+        {
+            using (Rfc2898DeriveBytes t = new Rfc2898DeriveBytes(Encoding.UTF8.GetBytes(sifre), tuz, tur, HashAlgorithmName.SHA256))
+                return t.GetBytes(boy);
+        }
+
+        /// <summary>Karşılaştırma süresi, ilk farkın yerine göre değişmez.</summary>
+        private static bool SabitSureliEsit(byte[] a, byte[] b)
+        {
+            int fark = a.Length ^ b.Length;
+            for (int i = 0; i < a.Length && i < b.Length; i++) fark |= a[i] ^ b[i];
+            return fark == 0;
+        }
+
+        /// <summary>Eski SHA-256 özetini başarılı girişte yenisine çevirir. Sütun henüz genişletilmemişse sessizce atlanır.</summary>
+        private void OzetiYenile(int kullaniciId, string sifre, string eskiOzet)
+        {
+            if (!EskiOzetMi(eskiOzet)) return;
+            try
+            {
+                vt.ExecuteNonQuery(@"UPDATE Kullanicilar SET SifreHash = @yeni
+                    WHERE KullaniciId = @id AND SifreHash = @eski AND COL_LENGTH(N'dbo.Kullanicilar', N'SifreHash') >= 200",
+                    VeriTabani.Parametre("@yeni", SifreOzeti(sifre)), VeriTabani.Parametre("@id", kullaniciId),
+                    VeriTabani.Parametre("@eski", eskiOzet));
+            }
+            catch (SqlException ex) { LogYazici.HataYaz(ex); }   // giriş yapıldı; dönüşüm bir sonraki girişte denenir
+        }
+
+        /// <summary>Metnin SHA-256 özeti (büyük harfli hex). Yalnız eski şifre kayıtlarını doğrulamak için.</summary>
+        public static string Sha256(string metin)
+        {
+            using (SHA256 sha = SHA256.Create())
+            {
+                byte[] ozet = sha.ComputeHash(Encoding.UTF8.GetBytes(metin));
+                StringBuilder sb = new StringBuilder(64);
+                foreach (byte b in ozet) sb.Append(b.ToString("X2"));
+                return sb.ToString();
             }
         }
+
+        // ---------------- Google ve telefon bağlantısı ----------------
 
         /// <summary>Oturumdaki kullanıcıya Google hesabını bağlar. Aynı hesap başka kullanıcıya bağlıysa reddedilir.</summary>
         public void GoogleHesabiBagla(int kullaniciId, string eposta)
@@ -99,11 +287,11 @@ namespace SigortaPoliceYonetimi.Data
             if (Convert.ToInt32(baskasi) > 0)
                 throw new InvalidOperationException("Bu Google hesabı başka bir kullanıcıya bağlı.");
 
-            vt.ExecuteNonQuery("UPDATE Kullanicilar SET Eposta = @eposta WHERE KullaniciId = @id",
+            // Adresi Google doğruladığı için e-posta doğrulanmış sayılır.
+            vt.ExecuteNonQuery("UPDATE Kullanicilar SET Eposta = @eposta" + (V3SutunlariVar() ? ", EpostaDogrulandi = 1" : "")
+                + " WHERE KullaniciId = @id",
                 VeriTabani.Parametre("@eposta", eposta), VeriTabani.Parametre("@id", kullaniciId));
-
-            using (LogYazici log = new LogYazici(vt.BaglantiDizesi))
-                log.Yaz("GoogleBagla", "Kullanıcı #" + kullaniciId + " Google hesabını bağladı.");
+            Logla("GoogleBagla", "Kullanıcı #" + kullaniciId + " Google hesabını bağladı.", kullaniciId);
         }
 
         /// <summary>Kullanıcıya bağlı Google hesabı (yoksa null).</summary>
@@ -125,9 +313,7 @@ namespace SigortaPoliceYonetimi.Data
                 VeriTabani.Parametre("@adres", bluetoothAdres.Trim().ToUpperInvariant()),
                 VeriTabani.Parametre("@ad", cihazAdi),
                 VeriTabani.Parametre("@id", kullaniciId));
-
-            using (LogYazici log = new LogYazici(vt.BaglantiDizesi))
-                log.Yaz("TelefonBagla", "Kullanıcı #" + kullaniciId + " Bluetooth telefonunu bağladı.");
+            Logla("TelefonBagla", "Kullanıcı #" + kullaniciId + " Bluetooth telefonunu bağladı.", kullaniciId);
         }
 
         /// <summary>Kullanıcının bağlı telefonunu kaldırır (QR girişinde Bluetooth kontrolü yapılmaz).</summary>
@@ -136,9 +322,7 @@ namespace SigortaPoliceYonetimi.Data
             vt.ExecuteNonQuery(
                 "UPDATE Kullanicilar SET BluetoothAdres = NULL, BluetoothCihaz = NULL WHERE KullaniciId = @id",
                 VeriTabani.Parametre("@id", kullaniciId));
-
-            using (LogYazici log = new LogYazici(vt.BaglantiDizesi))
-                log.Yaz("TelefonKaldir", "Kullanıcı #" + kullaniciId + " Bluetooth telefonunu kaldırdı.");
+            Logla("TelefonKaldir", "Kullanıcı #" + kullaniciId + " Bluetooth telefonunu kaldırdı.", kullaniciId);
         }
 
         /// <summary>Kullanıcıya bağlı telefonun Bluetooth adresi; yoksa null. Cihaz adı <paramref name="cihazAdi"/> ile döner.</summary>
@@ -153,24 +337,23 @@ namespace SigortaPoliceYonetimi.Data
             return t.Rows[0]["BluetoothAdres"].ToString();
         }
 
-        /// <summary>Bluetooth yakınlık kontrolünün sonucunu loglar (QR + Bluetooth girişi).</summary>
-        public void BluetoothKontrolLogla(bool yakinda)
+        /// <summary>Bluetooth yakınlık kontrolünün sonucunu loglar (QR + Bluetooth girişi; oturum henüz açılmamıştır).</summary>
+        public void BluetoothKontrolLogla(int kullaniciId, bool yakinda)
         {
-            using (LogYazici log = new LogYazici(vt.BaglantiDizesi))
-                log.Yaz(yakinda ? "BluetoothOnay" : "BluetoothRed",
-                    Oturum.Aktif + (yakinda ? " – kayıtlı telefon yakında, giriş onaylandı." : " – kayıtlı telefon bulunamadı, giriş reddedildi."));
+            Logla(yakinda ? "BluetoothOnay" : "BluetoothRed", yakinda ? "Kayıtlı telefon yakında, giriş onaylandı."
+                : "Kayıtlı telefon bulunamadı, giriş reddedildi.", kullaniciId);
         }
 
-        /// <summary>Şifrenin SHA-256 özetini büyük harfli hex olarak döndürür (veritabanındaki biçim).</summary>
-        public static string Sha256(string metin)
+        /// <summary>Log yazar; yazılamazsa asıl işi bozmaz, hatayı dosyaya not eder.</summary>
+        private void Logla(string islem, string aciklama, int? kullaniciId)
         {
-            using (SHA256 sha = SHA256.Create())
+            try
             {
-                byte[] ozet = sha.ComputeHash(Encoding.UTF8.GetBytes(metin));
-                StringBuilder sb = new StringBuilder(64);
-                foreach (byte b in ozet) sb.Append(b.ToString("X2"));
-                return sb.ToString();
+                using (LogYazici log = new LogYazici(vt.BaglantiDizesi))
+                    log.Yaz(islem, aciklama, kullaniciId);
             }
+            catch (SqlException ex) { LogYazici.HataYaz(ex); }
+            catch (InvalidOperationException ex) { LogYazici.HataYaz(ex); }   // bağlantı havuzu dolu / bağlantı koptu
         }
     }
 }

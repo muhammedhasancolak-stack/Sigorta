@@ -22,13 +22,22 @@ namespace SigortaPoliceYonetimi.Models
         public string Durum { get; private set; }
         public string KararNotu { get; private set; }
 
-        /// <summary>Yeni hasar bildirimi. Poliçe geçerli olmalı, tarih poliçe süresi içinde olmalı.</summary>
+        /// <summary>Poliçe bittikten sonra, süresi içinde olmuş hasarın bildirilebileceği gün sayısı.</summary>
+        public const int BildirimSuresiGun = 10;
+
+        /// <summary>
+        /// Yeni hasar bildirimi. Poliçe iptal edilmemiş olmalı, hasar poliçe süresi içinde olmalı ve
+        /// poliçe bitişinden sonra en geç <see cref="BildirimSuresiGun"/> gün içinde bildirilmelidir.
+        /// </summary>
         public Hasar(Police police, DateTime hasarTarihi, Prim talepTutari, string aciklama)
         {
             if (police == null)
                 throw new ArgumentException("Hasar için bir poliçe seçilmelidir.", nameof(police));
-            if (!police.GecerliMi())
-                throw new ArgumentException("Süresi dolmuş veya iptal edilmiş poliçeye hasar kaydı açılamaz.", nameof(police));
+            if (police.Durum == "Iptal")
+                throw new ArgumentException("İptal edilmiş poliçeye hasar kaydı açılamaz.", nameof(police));
+            if (DateTime.Today > police.BitisTarihi.AddDays(BildirimSuresiGun))
+                throw new ArgumentException("Bu poliçe " + police.BitisTarihi.ToString("dd.MM.yyyy") + " tarihinde bitti; hasar bitişten sonra en çok "
+                    + BildirimSuresiGun + " gün içinde bildirilebilir.", nameof(police));
             if (hasarTarihi.Date > DateTime.Today)
                 throw new ArgumentException("Hasar tarihi bugünden ileri olamaz.", nameof(hasarTarihi));
             if (hasarTarihi.Date < police.BaslangicTarihi || hasarTarihi.Date > police.BitisTarihi)
@@ -80,19 +89,25 @@ namespace SigortaPoliceYonetimi.Models
             get { return TalepTutari > Police.Teminat; }
         }
 
-        /// <summary>Poliçe türünün kuralına göre karşılanır mı? (çok şekilli HasarKarsilanirMi)</summary>
+        /// <summary>Hasar, olduğu tarihe ve poliçe türünün kuralına göre tamamen karşılanır mı?</summary>
         public bool KarsilanirMi
         {
-            get { return Police.HasarKarsilanirMi(TalepTutari); }
+            get { return KapsamDisiNedeni == null && !TeminatiAsiyor; }
         }
 
         /// <summary>
         /// Hasar poliçe kuralına göre karşılanmıyorsa nedeni (ör. "Muafiyet sınırının (29.491,20 TL) altında"); karşılanıyorsa null.
         /// Hasar tarihine göre bakılır, bugüne göre değil.
         /// </summary>
-        public string KapsamDisiNedeni { get { return null; } }
+        public string KapsamDisiNedeni
+        {
+            get { return Police.KapsamDisiNedeni(TalepTutari, HasarTarihi); }   // çok şekilli çağrı
+        }
 
-        /// <summary>Hasar uzmanının onayı. Onaylanan tutar talebi ve teminatı aşamaz.</summary>
+        /// <summary>
+        /// Hasar uzmanının onayı. Onaylanan tutar talebi ve teminatı aşamaz; kapsam dışı hasarda karar notu zorunludur.
+        /// Aynı poliçedeki önceki onaylar (kalan teminat) kaydederken denetlenir.
+        /// </summary>
         public void Onayla(Prim tutar, string not)
         {
             DurumKontrol();
@@ -102,6 +117,10 @@ namespace SigortaPoliceYonetimi.Models
                 throw new ArgumentException("Onaylanan tutar talep edilen tutarı (" + TalepTutari + ") aşamaz.", nameof(tutar));
             if (tutar > Police.Teminat)
                 throw new ArgumentException("Onaylanan tutar poliçe teminatını (" + Police.Teminat + ") aşamaz.", nameof(tutar));
+            string kapsamDisi = KapsamDisiNedeni;
+            if (kapsamDisi != null && string.IsNullOrWhiteSpace(not))
+                throw new ArgumentException("Bu hasar kapsam dışı görünüyor: " + kapsamDisi
+                    + ". Yine de onaylamak için karar notu yazın.", nameof(not));
 
             OnaylananTutar = tutar;
             KararNotu = string.IsNullOrWhiteSpace(not) ? null : not.Trim();
