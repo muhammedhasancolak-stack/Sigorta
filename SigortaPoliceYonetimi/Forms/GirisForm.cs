@@ -325,7 +325,7 @@ namespace SigortaPoliceYonetimi.Forms
                 {
                     lblHata.Text = "Bu Google hesabı bir kullanıcıya bağlı değil.";
                     MessageBox.Show(eposta + " hesabı henüz bir kullanıcıya bağlanmamış.\n\n"
-                        + "Önce kullanıcı adı ve şifreyle giriş yapıp Hesap ayarları sayfasındaki \"Google hesabımı bağla\" düğmesini kullanın.",
+                        + "Önce kullanıcı adı ve şifreyle giriş yapıp Hesap ayarları sayfasında Google hesabının yanındaki \"Bağla\" düğmesini kullanın.",
                         "Google ile giriş", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
