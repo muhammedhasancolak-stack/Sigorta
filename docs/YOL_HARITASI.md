@@ -1,7 +1,7 @@
 # Sigorta360 – Yol Haritası
 
 Gelecek sürümlerde planlanan özellikler. Ders planı (6 hafta) için: [`PLAN.md`](PLAN.md).
-Şu anki sürüm **0.9** (`gorunum-saas`): 0.7 yeni görünüm, 0.8 hocanın istekleri ve 0.9 modern görünüm tamamlandı.
+Şu anki sürüm **0.9** (`main` ve `v2`): 0.7 yeni görünüm, 0.8 hocanın istekleri ve 0.9 modern görünüm tamamlandı.
 Sıra ve kapsam değişebilir; ad, renk ve logo geçicidir.
 
 ## Sürüm 0.8 – Hocanın istekleri ✅ (tamamlandı)

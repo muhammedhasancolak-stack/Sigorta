@@ -14,7 +14,7 @@ Ek olarak **telefon kamerasıyla hasar fotoğrafı yükleme** ve **yapay zeka il
 | **Veritabanı** | Microsoft SQL Server (`SigortaDB`) |
 | **IDE** | Visual Studio |
 | **Uygulama adı** | Sigorta360 (geçici ad) |
-| **Güncel sürüm** | `gorunum-saas` branch'i – Sürüm 0.9 (yeşil görünüm, yeni sol menü ve hesap menüsü, seçerek dışa aktarma) · `v2` ve `main` branch'lerinde Sürüm 0.8 (Excel/PDF çıktısı, QR + Bluetooth ile giriş) |
+| **Güncel sürüm** | `main` ve `v2` branch'leri – Sürüm 0.9 (yeşil görünüm, yeni sol menü ve hesap menüsü, seçerek dışa aktarma); 0.8: Excel/PDF çıktısı, QR + Bluetooth ile giriş |
 
 ---
 
