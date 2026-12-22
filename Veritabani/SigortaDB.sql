@@ -6,7 +6,9 @@
 
    Çalıştırma: SQL Server Management Studio (SSMS) veya Visual Studio
    "SQL Server Object Explorer" içinde bu dosyayı açıp tamamını çalıştırın (F5).
-   Script tekrar çalıştırılabilir: tablolar varsa silinip yeniden oluşturulur.
+   DİKKAT: Bu script tabloları SİLİP yeniden kurar. Veritabanında kayıt varsa kendini durdurur;
+   verileri silip sıfırdan kurmak istiyorsanız aşağıdaki "SifirdanKur" satırını açın.
+   Verileri koruyarak yükseltmek için Guncelleme_01, 02, 03 scriptlerini kullanın.
 
    Not: Örnek verilerdeki kişiler ve TC kimlik numaraları KURGUSALDIR
         (TC numaraları yalnızca algoritma kontrolünden geçecek şekilde üretilmiştir).
@@ -19,16 +21,31 @@ GO
 USE SigortaDB;
 GO
 
+/* ---------- Güvenlik: dolu veritabanında yanlışlıkla çalışmasın ---------- */
+-- Tüm verileri silip sıfırdan kurmak için alttaki satırın başındaki -- işaretini kaldırın:
+-- EXEC sp_set_session_context N'SifirdanKur', 1;
+SET QUOTED_IDENTIFIER ON;
+IF OBJECT_ID(N'dbo.Policeler', N'U') IS NOT NULL AND ISNULL(CONVERT(INT, SESSION_CONTEXT(N'SifirdanKur')), 0) <> 1
+BEGIN
+    RAISERROR(N'SigortaDB zaten kurulu; veriler silinmesin diye script durduruldu. Sıfırdan kurmak için scriptteki SifirdanKur satırını açın.', 16, 1);
+    SET NOEXEC ON;
+END
+GO
+
 /* ---------- Varsa eski tabloları sil (FK sırasına göre) ---------- */
 IF OBJECT_ID(N'dbo.vw_PoliceListesi', N'V') IS NOT NULL DROP VIEW dbo.vw_PoliceListesi;
+IF OBJECT_ID(N'dbo.Bildirimler',       N'U') IS NOT NULL DROP TABLE dbo.Bildirimler;
+IF OBJECT_ID(N'dbo.TaksitPlani',       N'U') IS NOT NULL DROP TABLE dbo.TaksitPlani;
+IF OBJECT_ID(N'dbo.DogrulamaKodlari',  N'U') IS NOT NULL DROP TABLE dbo.DogrulamaKodlari;
+IF OBJECT_ID(N'dbo.Onaylar',           N'U') IS NOT NULL DROP TABLE dbo.Onaylar;
 IF OBJECT_ID(N'dbo.QrOturumlari',      N'U') IS NOT NULL DROP TABLE dbo.QrOturumlari;
 IF OBJECT_ID(N'dbo.Loglar',            N'U') IS NOT NULL DROP TABLE dbo.Loglar;
 IF OBJECT_ID(N'dbo.HasarFotograflari', N'U') IS NOT NULL DROP TABLE dbo.HasarFotograflari;
 IF OBJECT_ID(N'dbo.Hasarlar',          N'U') IS NOT NULL DROP TABLE dbo.Hasarlar;
 IF OBJECT_ID(N'dbo.Odemeler',          N'U') IS NOT NULL DROP TABLE dbo.Odemeler;
 IF OBJECT_ID(N'dbo.Policeler',         N'U') IS NOT NULL DROP TABLE dbo.Policeler;
-IF OBJECT_ID(N'dbo.Musteriler',        N'U') IS NOT NULL DROP TABLE dbo.Musteriler;
 IF OBJECT_ID(N'dbo.Kullanicilar',      N'U') IS NOT NULL DROP TABLE dbo.Kullanicilar;
+IF OBJECT_ID(N'dbo.Musteriler',        N'U') IS NOT NULL DROP TABLE dbo.Musteriler;
 IF OBJECT_ID(N'dbo.PrimTarifeleri',    N'U') IS NOT NULL DROP TABLE dbo.PrimTarifeleri;
 IF OBJECT_ID(N'dbo.SigortaTurleri',    N'U') IS NOT NULL DROP TABLE dbo.SigortaTurleri;
 GO
@@ -40,14 +57,20 @@ CREATE TABLE dbo.Kullanicilar
 (
     KullaniciId   INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Kullanicilar PRIMARY KEY,
     KullaniciAdi  NVARCHAR(30)  NOT NULL CONSTRAINT UQ_Kullanicilar_KullaniciAdi UNIQUE,
-    SifreHash     CHAR(64)      NOT NULL,            -- SHA-256 (hex)
+    SifreHash     VARCHAR(200)  NOT NULL,            -- PBKDF2 (örnek kullanıcılarda SHA-256; ilk girişte dönüşür)
     AdSoyad       NVARCHAR(80)  NOT NULL,
     Rol           NVARCHAR(20)  NOT NULL
-        CONSTRAINT CK_Kullanicilar_Rol CHECK (Rol IN (N'Acente', N'HasarUzmani', N'Yonetici')),
+        CONSTRAINT CK_Kullanicilar_Rol CHECK (Rol IN (N'Acente', N'HasarUzmani', N'Yonetici', N'Musteri')),
     Aktif         BIT           NOT NULL CONSTRAINT DF_Kullanicilar_Aktif DEFAULT (1),
     Eposta        NVARCHAR(100) NULL,              -- "Google ile giriş" için bağlanan Gmail adresi
     BluetoothAdres NVARCHAR(17) NULL,              -- "Telefonumu bağla": eşleşmiş telefonun Bluetooth adresi
-    BluetoothCihaz NVARCHAR(100) NULL              -- telefonun Windows'taki adı (yalnızca gösterim için)
+    BluetoothCihaz NVARCHAR(100) NULL,              -- telefonun Windows'taki adı (yalnızca gösterim için)
+    MusteriId     INT           NULL,              -- müşteri hesabının bağlı olduğu müşteri kaydı
+    EpostaDogrulandi  BIT       NOT NULL CONSTRAINT DF_Kullanicilar_EpostaDogrulandi DEFAULT (1),
+    HataliGirisSayisi INT       NOT NULL CONSTRAINT DF_Kullanicilar_HataliGiris DEFAULT (0),
+    KilitBitis    DATETIME      NULL,              -- art arda hatalı girişte geçici kilit
+    SilmeIstegiTarihi DATETIME  NULL,              -- "Hesabımı sil" isteği (veri silinmez)
+    KayitTarihi   DATETIME      NOT NULL CONSTRAINT DF_Kullanicilar_KayitTarihi DEFAULT (GETDATE())
 );
 GO
 
@@ -146,6 +169,8 @@ INSERT INTO dbo.PrimTarifeleri (TurKodu, Parametre, Deger, Aciklama, Kaynak) VAL
 (N'Konut', N'BirimBedel.Betonarme', 12288,   N'Betonarme / çelik karkas m² birim bedeli', N'DASK Kasım 2026 tarifesi'),
 (N'Konut', N'BirimBedel.Diger',      8192,   N'Diğer yapılar (yığma vb.) m² birim bedeli', N'DASK Kasım 2026 tarifesi'),
 (N'Konut', N'AzamiTeminat',       2605100,   N'DASK azami teminat', N'DASK Kasım 2026 tarifesi'),
+(N'Konut', N'MuafiyetOrani',        0.02,   N'Teminatın %2''si altındaki hasar karşılanmaz', N'DASK tarifesi'),
+(N'Trafik', N'Teminat',           300000,   N'Trafik poliçesi varsayılan teminatı (TL)', N'Uygulama varsayılanı; güncel yasal değer doğrulanmalı'),
 (N'Konut', N'EskiBinaYili',          2000,   N'Bu yıldan önce yapılan binalara sürprim', N'DASK tarifesi'),
 (N'Konut', N'EskiBinaSurprim',       0.10,   N'2000 öncesi binalara %10 sürprim', N'DASK tarifesi'),
 (N'Konut', N'Binde.Betonarme.1', 2.82, N'Betonarme, 1. risk grubu (binde)', N'DASK 2026 tarifesi'),
@@ -195,6 +220,7 @@ CREATE TABLE dbo.Policeler
     Metrekare        INT           NULL,
     DepremBolgesi    TINYINT       NULL,              -- DASK risk grubu 1 (en riskli) - 7
     BinaYasi         INT           NULL,
+    YapimYili        INT           NULL,              -- binanın yapım yılı (yaş yıl değiştikçe kaymasın)
     YapiTarzi        NVARCHAR(10)  NULL,              -- Betonarme / Diger (yığma vb.)
     -- Trafik'e özel (SEDDK tarifesi)
     Il               NVARCHAR(30)  NULL,
@@ -328,6 +354,76 @@ CREATE TABLE dbo.Loglar
 GO
 
 /* =====================================================================
+   8) SÜRÜM 3 TABLOLARI – onay, doğrulama kodu, taksit planı, bildirim
+   ===================================================================== */
+ALTER TABLE dbo.Kullanicilar ADD CONSTRAINT FK_Kullanicilar_Musteriler FOREIGN KEY (MusteriId) REFERENCES dbo.Musteriler(MusteriId);
+CREATE UNIQUE INDEX UX_Kullanicilar_MusteriId ON dbo.Kullanicilar(MusteriId) WHERE MusteriId IS NOT NULL;
+GO
+
+/* ---------- Onaylar: KVKK ve sözleşme onay kaydı ---------- */
+CREATE TABLE dbo.Onaylar
+(
+    OnayId       INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Onaylar PRIMARY KEY,
+    KullaniciId  INT           NOT NULL CONSTRAINT FK_Onaylar_Kullanicilar REFERENCES dbo.Kullanicilar(KullaniciId),
+    Tur          NVARCHAR(15)  NOT NULL CONSTRAINT CK_Onaylar_Tur CHECK (Tur IN (N'KVKK', N'Sozlesme')),
+    MetinSurumu  NVARCHAR(20)  NOT NULL,
+    OnayTarihi   DATETIME      NOT NULL CONSTRAINT DF_Onaylar_Tarih DEFAULT (GETDATE()),
+    CONSTRAINT UQ_Onaylar UNIQUE (KullaniciId, Tur, MetinSurumu)
+);
+GO
+
+/* ---------- DogrulamaKodlari: e-posta doğrulama ve şifre sıfırlama (kodun kendisi saklanmaz) ---------- */
+CREATE TABLE dbo.DogrulamaKodlari
+(
+    KodId           INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_DogrulamaKodlari PRIMARY KEY,
+    KullaniciId     INT           NOT NULL CONSTRAINT FK_DogrulamaKodlari_Kullanicilar REFERENCES dbo.Kullanicilar(KullaniciId),
+    Amac            NVARCHAR(15)  NOT NULL CONSTRAINT CK_DogrulamaKodlari_Amac CHECK (Amac IN (N'Kayit', N'SifreSifirla')),
+    KodHash         VARCHAR(200)  NOT NULL,
+    OlusturmaTarihi DATETIME      NOT NULL CONSTRAINT DF_DogrulamaKodlari_Tarih DEFAULT (GETDATE()),
+    SonGecerlilik   DATETIME      NOT NULL,
+    Deneme          INT           NOT NULL CONSTRAINT DF_DogrulamaKodlari_Deneme DEFAULT (0),
+    Kullanildi      BIT           NOT NULL CONSTRAINT DF_DogrulamaKodlari_Kullanildi DEFAULT (0)
+);
+GO
+
+/* ---------- TaksitPlani: Odemeler "alınan para" olarak kalır, plan ayrı tutulur ---------- */
+CREATE TABLE dbo.TaksitPlani
+(
+    PlanId       INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_TaksitPlani PRIMARY KEY,
+    PoliceId     INT           NOT NULL CONSTRAINT FK_TaksitPlani_Policeler REFERENCES dbo.Policeler(PoliceId) ON DELETE CASCADE,
+    TaksitNo     INT           NOT NULL CONSTRAINT CK_TaksitPlani_No CHECK (TaksitNo BETWEEN 1 AND 12),
+    VadeTarihi   DATE          NOT NULL,
+    Tutar        DECIMAL(12,2) NOT NULL CONSTRAINT CK_TaksitPlani_Tutar CHECK (Tutar > 0),
+    CONSTRAINT UQ_TaksitPlani UNIQUE (PoliceId, TaksitNo)
+);
+GO
+
+/* ---------- Bildirimler: uygulama içi bildirim (zil) ---------- */
+CREATE TABLE dbo.Bildirimler
+(
+    BildirimId   INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Bildirimler PRIMARY KEY,
+    KullaniciId  INT           NOT NULL CONSTRAINT FK_Bildirimler_Kullanicilar REFERENCES dbo.Kullanicilar(KullaniciId),
+    Tur          NVARCHAR(20)  NOT NULL,              -- YeniHasar / HasarKarar / PoliceBitis / Odeme / Hesap
+    Baslik       NVARCHAR(100) NOT NULL,
+    Metin        NVARCHAR(300) NOT NULL,
+    HedefSayfa   NVARCHAR(30)  NULL,                  -- tıklanınca açılacak menü sayfası
+    Anahtar      NVARCHAR(100) NOT NULL,              -- aynı olay iki kez yazılmasın (ör. HasarKarar:12)
+    Okundu       BIT           NOT NULL CONSTRAINT DF_Bildirimler_Okundu DEFAULT (0),
+    Tarih        DATETIME      NOT NULL CONSTRAINT DF_Bildirimler_Tarih DEFAULT (GETDATE()),
+    CONSTRAINT UQ_Bildirimler UNIQUE (KullaniciId, Anahtar)
+);
+GO
+
+/* ---------- Sık sorgulanan sütunlara indeks ---------- */
+CREATE INDEX IX_Policeler_MusteriId ON dbo.Policeler(MusteriId);
+CREATE INDEX IX_Policeler_Bitis ON dbo.Policeler(BitisTarihi, Durum);
+CREATE INDEX IX_Hasarlar_PoliceId ON dbo.Hasarlar(PoliceId, Durum);
+CREATE INDEX IX_HasarFotograflari_HasarId ON dbo.HasarFotograflari(HasarId);
+CREATE INDEX IX_Loglar_Kullanici ON dbo.Loglar(KullaniciId, Tarih);
+CREATE INDEX IX_DogrulamaKodlari_Kullanici ON dbo.DogrulamaKodlari(KullaniciId, Amac, Kullanildi);
+GO
+
+/* =====================================================================
    ÖRNEK VERİLER
    ===================================================================== */
 
@@ -399,6 +495,9 @@ VALUES
  N'41 EAR 41', N'Fiat Egea 1.4', 2021, 680000, 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
 
 SET IDENTITY_INSERT dbo.Policeler OFF;
+GO
+
+UPDATE dbo.Policeler SET YapimYili = YEAR(OlusturmaTarihi) - BinaYasi WHERE Tur = N'Konut' AND BinaYasi IS NOT NULL;
 GO
 
 /* ---- Hasarlar (4) ---- */
@@ -487,4 +586,7 @@ SELECT N'Odemeler',          COUNT(*) FROM dbo.Odemeler          UNION ALL
 SELECT N'Loglar',            COUNT(*) FROM dbo.Loglar;
 
 SELECT * FROM dbo.vw_PoliceListesi ORDER BY BitisTarihi;
+GO
+
+SET NOEXEC OFF;
 GO

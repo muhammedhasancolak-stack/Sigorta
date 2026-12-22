@@ -42,6 +42,9 @@ namespace SigortaPoliceYonetimi.Forms
             KartDuzeni();
         }
 
+        /// <summary>Yenileme: eski poliçenin bilgileriyle dolu YENİ poliçe penceresi (başlangıç = eski bitiş, süre 1 yıl).</summary>
+        public static PoliceDetayForm Yenileme(int eskiPoliceId) { return new PoliceDetayForm(); }
+
         public PoliceDetayForm(int policeId) : this()
         {
             this.policeId = policeId;

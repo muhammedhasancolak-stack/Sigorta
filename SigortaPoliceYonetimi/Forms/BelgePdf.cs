@@ -341,12 +341,8 @@ namespace SigortaPoliceYonetimi.Forms
             return tutar.ToString("N2", Tr) + " TL";
         }
 
-        /// <summary>TC kimlik no belgede maskeli: ilk 3 ve son 2 hane görünür (123******50).</summary>
-        public static string TcMaskele(string tc)
-        {
-            if (string.IsNullOrEmpty(tc) || tc.Length < 6) return tc;
-            return tc.Substring(0, 3) + new string('*', tc.Length - 5) + tc.Substring(tc.Length - 2);
-        }
+        /// <summary>TC kimlik no belgede maskeli (<see cref="Musteri.TcMaskele"/>).</summary>
+        public static string TcMaskele(string tc) { return Musteri.TcMaskele(tc); }
 
         private static string PoliceDurumu(string durum)
         {

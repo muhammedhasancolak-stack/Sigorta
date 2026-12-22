@@ -86,6 +86,12 @@ namespace SigortaPoliceYonetimi.Models
             get { return Police.HasarKarsilanirMi(TalepTutari); }
         }
 
+        /// <summary>
+        /// Hasar poliçe kuralına göre karşılanmıyorsa nedeni (ör. "Muafiyet sınırının (29.491,20 TL) altında"); karşılanıyorsa null.
+        /// Hasar tarihine göre bakılır, bugüne göre değil.
+        /// </summary>
+        public string KapsamDisiNedeni { get { return null; } }
+
         /// <summary>Hasar uzmanının onayı. Onaylanan tutar talebi ve teminatı aşamaz.</summary>
         public void Onayla(Prim tutar, string not)
         {

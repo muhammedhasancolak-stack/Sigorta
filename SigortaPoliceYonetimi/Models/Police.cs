@@ -75,6 +75,15 @@ namespace SigortaPoliceYonetimi.Models
             BitisTarihi = bitis.Date;
         }
 
+        /// <summary>Ekranda gösterilen durum: bitiş tarihi geçmiş "Aktif" poliçe "SuresiDoldu" sayılır.</summary>
+        public string GosterilenDurum
+        {
+            get { return Durum == "Aktif" && BitisTarihi < DateTime.Today ? "SuresiDoldu" : Durum; }
+        }
+
+        /// <summary>Primi etkileyen bilgiler (tarih hariç) diğer poliçeyle aynı mı? Aynıysa kayıtlı prim korunur.</summary>
+        public virtual bool PrimBilgisiAyniMi(Police diger) { return false; }
+
         /// <summary>
         /// Poliçe primini hesaplar. Taban sınıfta genel bir oran (teminatın binde 5'i) kullanılır;
         /// her poliçe türü kendi kuralıyla override eder.

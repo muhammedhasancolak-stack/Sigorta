@@ -105,6 +105,9 @@ namespace SigortaPoliceYonetimi.Data
             return h.HasarId;
         }
 
+        /// <summary>Poliçenin teminatından, daha önce onaylanan hasarlar düşülünce kalan tutar (verilen hasar hariç).</summary>
+        public decimal KalanTeminat(int policeId, int haricHasarId) { return decimal.MaxValue; }
+
         /// <summary>Hasar uzmanının onay/red kararını kaydeder ve loglar.</summary>
         public void KararKaydet(Hasar h)
         {

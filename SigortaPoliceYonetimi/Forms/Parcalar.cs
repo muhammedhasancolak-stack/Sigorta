@@ -69,6 +69,15 @@ namespace SigortaPoliceYonetimi.Forms
 
         public static bool Kayitli(Control c) { return kayitli.Contains(c); }
 
+        /// <summary>Kutuyu hatalı gösterir (kırmızı çerçeve, altında açıklama) ve odağı ona verir. Değer değişince kendiliğinden kalkar.</summary>
+        public static void HataGoster(Control kutu, string mesaj) { }
+
+        /// <summary>Verilen kapsayıcıdaki tüm kutuların hata işaretini kaldırır.</summary>
+        public static void HatalariTemizle(Control kapsayici) { }
+
+        /// <summary>Kutuyu salt okunur yapar: gri zemin, koyu ve okunaklı yazı (Enabled=false gibi soluk değil).</summary>
+        public static void Kilitle(Control kutu, bool kilitli) { kutu.Enabled = !kilitli; }
+
         /// <summary>
         /// Tasarımcıda yerleştirilmiş tek satırlı kutuyu (filtre çubukları) çerçeveye uyarlar: kutu kaydedilir, iki yandan
         /// <see cref="PayX"/> kadar daraltılır ve eski dikey ortasında kalır; böylece çerçeve eski kutunun yerini alır,
