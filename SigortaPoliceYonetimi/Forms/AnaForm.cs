@@ -17,7 +17,7 @@ namespace SigortaPoliceYonetimi.Forms
     public partial class AnaForm : Form
     {
         /// <summary>Uygulama sürümü (Hesap ayarları ve Hakkında'da görünür).</summary>
-        public const string Surum = "0.9";
+        public const string Surum = "3.0";
 
         /// <summary>Kullanıcı "Oturumu kapat" dediyse true; Program giriş ekranına döner.</summary>
         public bool OturumKapatildi { get; private set; }
@@ -145,8 +145,7 @@ namespace SigortaPoliceYonetimi.Forms
             Ekle(GrupKayitlar, "Poliçeler", "Poliçeler", Tema.Ikon.Belge, true, () => new PoliceListeForm());
             Ekle(GrupKayitlar, "Prim listesi", "Prim listesi", Tema.Ikon.Liste, true, () => new PrimListesiForm());
             Ekle(GrupKayitlar, "Hasarlar", "Hasarlar", Tema.Ikon.Araba, true, () => new HasarListeForm());
-            Ekle(GrupFinans, "Ödemeler", "Ödemeler", Tema.Ikon.Kart, acente, null).Tikla = () =>
-                Mesaj.Bilgi(this, "Ödemeler ekranı sonraki sürümde eklenecek.");
+            Ekle(GrupFinans, "Ödemeler", "Ödemeler", Tema.Ikon.Kart, acente, () => new OdemeListeForm());
             Ekle(GrupFinans, "Raporlar", "Raporlar", Tema.Ikon.Rapor, yonetici, () => new RaporForm());
             Ekle(GrupFinans, "Tarifeler", "Prim tarifeleri", Tema.Ikon.Etiket, yonetici, () => new TarifeForm());
             Ekle(GrupGenel, "Hesap ayarları", "Hesap ayarları", Tema.Ikon.Ayar, true, () => new HesapAyarlariPaneli()).MenudeGoster = false;

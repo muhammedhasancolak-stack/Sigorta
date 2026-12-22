@@ -58,6 +58,67 @@
     <Compile Include="Forms\HesapKarti.cs" />
     <Compile Include="Forms\SatirSecimi.cs" />
     <Compile Include="Forms\Mesajlar.cs" />
+    <Compile Include="Data\KayitIslemleri.cs" />
+    <Compile Include="Data\DogrulamaIslemleri.cs" />
+    <Compile Include="Data\HesapIslemleri.cs" />
+    <Compile Include="Data\KullaniciYonetimi.cs" />
+    <Compile Include="Data\OdemeIslemleri.cs" />
+    <Compile Include="Data\BildirimIslemleri.cs" />
+    <Compile Include="Data\MusteriPanelIslemleri.cs" />
+    <Compile Include="Data\EpostaGonderici.cs" />
+    <Compile Include="Models\Odeme.cs" />
+    <Compile Include="Forms\BildirimPaneli.cs" />
+    <Compile Include="Forms\KayitForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\KodDogrulamaForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\SifreSifirlaForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\SifreDegistirForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\HesapSilForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\GirisGecmisiForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\KullaniciListeForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\KullaniciDetayForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\OdemeListeForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\OdemeAlForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\TaksitPlaniForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\TumBildirimlerForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\MusteriHasarForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\TeklifForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\MusteriBaglaForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\MusteriOzetPaneli.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\MusteriKayitlarPaneli.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
     <Compile Include="Forms\ListeYardimcisi.cs" />
     <Compile Include="Forms\DegisiklikIzleyici.cs" />
     <Compile Include="Forms\AnaForm.cs">
