@@ -78,10 +78,10 @@
 |---|---|---|---|---|---|
 | E1 | Y | Kayıt ol + KVKK ve sözleşme onayı | Onaylı maket: ZKayit; metinler "örnek metin" | 2 | Kodlandı; ekran testi bekliyor |
 | E2 | Y | E-posta doğrulama kodu ve Şifremi unuttum | E-posta ayarı yoksa "test modu"; personelde test modunda sıfırlama kapalı | 2 | Kodlandı; ekran testi bekliyor |
-| E3 | Y | Şifre değiştirme, giriş geçmişi, hesap silme isteği | Onaylı maketler: ZAyarlar, ZHesapSil; veri silinmez, yalnız işaretlenir | 2 | Bekliyor |
+| E3 | Y | Şifre değiştirme, giriş geçmişi, hesap silme isteği | Onaylı maketler: ZAyarlar, ZHesapSil; veri silinmez, yalnız işaretlenir | 2 | Kodlandı; ekran testi bekliyor |
 | E4 | Y | Ödemeler ve taksit takibi | Maketi yok; tasarımda serbestlik verildi | 2 | Kodlandı; ekran testi bekliyor |
 | E5 | O | Uygulama içi bildirimler (zil) | Onaylı maketler: ZBildirim, ZBildirimTum | 2 | Kodlandı; ekran testi bekliyor |
-| E6 | O | Kullanıcı yönetimi (yönetici) | Maketi yok; tasarımda serbestlik verildi | 2 | Bekliyor |
+| E6 | O | Kullanıcı yönetimi (yönetici) | Maketi yok; tasarımda serbestlik verildi | 2 | Kodlandı; ekran testi bekliyor |
 | E7 | O | Müşteri paneli: kendi poliçe, hasar ve ödemeleri; hasar bildirimi; prim teklifi | Maketi yok; tasarımda serbestlik verildi. Hesap, TC + poliçe no ile bağlanır | 3 | Bekliyor |
 | E8 | O | Otomatik testler (iş kuralları) | Testler ayrı `SigortaDB_Test` veritabanında çalışır | 2–3 | Bekliyor |
 

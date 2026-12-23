@@ -9,7 +9,7 @@ namespace SigortaPoliceYonetimi.Forms
 {
     /// <summary>
     /// Hesap ayarları sayfası (sol alttaki hesap kartından açılır): profil bilgisi, Google hesabı ve
-    /// telefon (QR + Bluetooth) bağlama, şifre değiştirme (1.0'da), uygulama bilgisi ve hesabı silme (1.0'da).
+    /// telefon (QR + Bluetooth) bağlama, şifre değiştirme, giriş geçmişi, uygulama bilgisi ve hesap silme isteği.
     /// Kartlar ortalanır, en çok 1040 piksel genişlikte durur. Kontroller kodla oluşturulur.
     /// </summary>
     public class HesapAyarlariPaneli : UserControl
@@ -21,9 +21,10 @@ namespace SigortaPoliceYonetimi.Forms
 
         private readonly KullaniciIslemleri kullanicilar = new KullaniciIslemleri();
         private readonly List<KartPanel> kartlar = new List<KartPanel>();
-        private Rozet rozetGoogle, rozetTelefon;
+        private readonly HesapIslemleri hesap = new HesapIslemleri();
+        private Rozet rozetGoogle, rozetTelefon, rozetEposta;
         private Button btnGoogleBagla;
-        private Label lblVeritabani;
+        private Label lblVeritabani, lblEposta, lblSonGiris;
 
         public HesapAyarlariPaneli()
         {
@@ -61,29 +62,40 @@ namespace SigortaPoliceYonetimi.Forms
 
         private KartPanel ProfilKarti()
         {
-            KartPanel k = new KartPanel { Height = 104 };
+            KartPanel k = new KartPanel { Height = 158 };
             Kullanici u = Oturum.Aktif;
-            Avatar avatar = new Avatar(u == null ? "?" : u.AdSoyad, 64) { Location = new Point(22, 20) };
-            k.Controls.Add(avatar);
-            string[,] alanlar = { { "Ad soyad", u == null ? "-" : u.AdSoyad }, { "Kullanıcı adı", u == null ? "-" : u.KullaniciAdi }, { "Rol", u == null ? "-" : u.RolAdi } };
-            for (int i = 0; i < 3; i++)
-            {
-                int ax = 110 + i * 220;
-                k.Controls.Add(new Label { Text = alanlar[i, 0], Location = new Point(ax, 30), AutoSize = true, ForeColor = Tema.IkincilMetin, BackColor = Tema.Yuzey });
-                k.Controls.Add(new Label { Text = alanlar[i, 1], Location = new Point(ax, 50), AutoSize = true, Font = DegerYazisi, ForeColor = Tema.Metin, BackColor = Tema.Yuzey });
-            }
+            k.Controls.Add(new Avatar(u == null ? "?" : u.AdSoyad, 64) { Location = new Point(22, 26) });
+            const int x = 110, sutun = 220;
+            Bilgi(k, "Ad soyad", u == null ? "-" : u.AdSoyad, x, 26);
+            Bilgi(k, "Kullanıcı adı", u == null ? "-" : u.KullaniciAdi, x + sutun, 26);
+            Bilgi(k, "Rol", u == null ? "-" : u.RolAdi, x + 2 * sutun, 26);
+            lblEposta = Bilgi(k, "E-posta", "-", x, 88);
+            lblEposta.MaximumSize = new Size(300, 0);
+            lblEposta.AutoEllipsis = true;
+            rozetEposta = new Rozet("Doğrulandı", Tema.BasariZemini, Tema.Basari) { Visible = false };
+            k.Controls.Add(rozetEposta);
+            lblSonGiris = Bilgi(k, "Önceki giriş", "-", x + 2 * sutun, 88);
             return k;
+        }
+
+        /// <summary>Profil kartında başlık ve altında değer; değerin etiketini döndürür.</summary>
+        private static Label Bilgi(KartPanel k, string baslik, string deger, int x, int y)
+        {
+            k.Controls.Add(new Label { Text = baslik, Location = new Point(x, y), AutoSize = true, ForeColor = Tema.IkincilMetin, BackColor = Tema.Yuzey });
+            Label l = new Label { Text = deger, Location = new Point(x, y + 20), AutoSize = true, UseMnemonic = false, Font = DegerYazisi, ForeColor = Tema.Metin, BackColor = Tema.Yuzey };
+            k.Controls.Add(l);
+            return l;
         }
 
         private KartPanel GuvenlikKarti()
         {
-            KartPanel k = new KartPanel { Height = 268 };
+            KartPanel k = new KartPanel { Height = 340 };
             k.Controls.Add(KartBasligi("Giriş ve güvenlik"));
 
             rozetGoogle = new Rozet("Bağlı değil", Tema.HataZemini, Tema.Hata);
             btnGoogleBagla = Buton("btnGoogleBagla", "Bağla", 96);
             btnGoogleBagla.Click += GoogleBagla_Click;
-            Satir(k, 52, Tema.Ikon.Eposta, false, "Google hesabı", "Gmail ile tek tıkla giriş yapın.", rozetGoogle, btnGoogleBagla);
+            Satir(k, 52, Tema.Ikon.Eposta, "Google hesabı", "Gmail ile tek tıkla giriş yapın.", rozetGoogle, btnGoogleBagla);
 
             rozetTelefon = new Rozet("Bağlı değil", Tema.HataZemini, Tema.Hata);
             Button btnTelefon = Buton("btnTelefonBagla", "Telefonumu bağla", 150);
@@ -92,12 +104,20 @@ namespace SigortaPoliceYonetimi.Forms
                 using (TelefonBaglaForm f = new TelefonBaglaForm()) f.ShowDialog(FindForm());
                 DurumlariYenile();
             };
-            Satir(k, 124, Tema.Ikon.Telefon, false, "Telefonum (QR + Bluetooth)",
+            Satir(k, 124, Tema.Ikon.Telefon, "Telefonum (QR + Bluetooth)",
                 "QR ile girişte telefonunuzun yakında olduğu Bluetooth ile kontrol edilir.", rozetTelefon, btnTelefon);
 
             Button btnSifre = Buton("btnSifre", "Değiştir", 96);
-            btnSifre.Enabled = false;
-            Satir(k, 196, Tema.Ikon.Kilit, true, "Şifre değiştir", "Sürüm 1.0'da gelecek.", null, btnSifre);
+            btnSifre.Click += (s, e) =>
+            {
+                using (SifreDegistirForm f = new SifreDegistirForm())
+                    if (f.ShowDialog(FindForm()) == DialogResult.OK) Mesaj.Bilgi(this, "Şifreniz değişti.");
+            };
+            Satir(k, 196, Tema.Ikon.Kilit, "Şifre değiştir", "Yeni şifre için şu anki şifreniz sorulur.", null, btnSifre);
+
+            Button btnGecmis = Buton("btnGirisGecmisi", "Göster", 96);
+            btnGecmis.Click += (s, e) => { using (GirisGecmisiForm f = new GirisGecmisiForm()) f.ShowDialog(FindForm()); };
+            Satir(k, 268, Tema.Ikon.Takvim, "Giriş geçmişi", "Son girişleriniz ve reddedilen denemeler.", null, btnGecmis);
             return k;
         }
 
@@ -106,27 +126,41 @@ namespace SigortaPoliceYonetimi.Forms
             KartPanel k = new KartPanel { Height = 124 };
             k.Controls.Add(KartBasligi("Uygulama"));
             Button btnHakkinda = Buton("btnHakkinda", "Hakkında", 110);
-            btnHakkinda.Click += (s, e) => MessageBox.Show(
-                "Sigorta360 – Sigorta Poliçe Yönetimi · Sürüm " + AnaForm.Surum + "\n\n" +
-                "Nesne Yönelimli Programlama Dersi Projesi\nMuhammet Hasan Ali ÇOLAK – 363425016",
-                "Hakkında", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            Satir(k, 52, Tema.Ikon.Bilgi, false, "Sigorta360 · Sürüm " + AnaForm.Surum, "NYP dersi final projesi", null, btnHakkinda);
+            btnHakkinda.Click += (s, e) => BilgiPenceresi("Sigorta360 · Sürüm " + AnaForm.Surum,
+                "Sigorta poliçe yönetimi\nNesne Yönelimli Programlama Dersi Projesi\nMuhammet Hasan Ali ÇOLAK – 363425016");
+            Satir(k, 52, Tema.Ikon.Bilgi, "Sigorta360 · Sürüm " + AnaForm.Surum, "NYP dersi final projesi", null, btnHakkinda);
             lblVeritabani = (Label)k.Controls[k.Controls.Count - 2];   // satırın açıklama yazısı
             return k;
         }
 
         private KartPanel SilmeKarti()
         {
-            KartPanel k = new KartPanel { Height = 76, Cerceve = ColorTranslator.FromHtml("#F3C5BF") };
+            KartPanel k = new KartPanel { Height = 76, Cerceve = Tema.RozetKenari(Tema.HataZemini, Tema.Hata) };
             Button btnSil = Buton("btnSil", "Hesabımı sil", 130);   // "btnSil": tema dolu kırmızı çizer
-            btnSil.Click += (s, e) => MessageBox.Show(
-                "Hesap silme sürüm 1.0'da gelecek.\n\nO zaman hesabınız onayınızdan 30 gün sonra silinecek; " +
-                "bu sürede giriş yaparsanız silme iptal olacak.", "Hesabımı sil",
-                MessageBoxButtons.OK, MessageBoxIcon.Information);
-            Satir(k, 12, Tema.Ikon.Sil, false, "Hesabımı sil",
-                "Hesabınız 30 gün sonra kalıcı olarak silinir. Bu süre içinde giriş yaparsanız silme işlemi iptal olur.",
-                null, btnSil, Tema.HataZemini, Tema.Hata);
+            btnSil.Click += (s, e) => HesabiSil();
+            Satir(k, 12, Tema.Ikon.Sil, "Hesabımı sil", "Silme isteğiniz kaydedilir; " + HesapIslemleri.SilmeBeklemeGun
+                + " gün içinde giriş yaparsanız iptal olur. Kalıcı silmeyi yönetici yapar.", null, btnSil, Tema.HataZemini, Tema.Hata);
             return k;
+        }
+
+        /// <summary>Silme isteğini alır; kaydedildiyse ana pencereyi kapatarak oturumu sonlandırır (çıkışı Program loglar).</summary>
+        private void HesabiSil()
+        {
+            using (HesapSilForm f = new HesapSilForm())
+                if (f.ShowDialog(FindForm()) != DialogResult.OK) return;
+            BilgiPenceresi("Silme isteğiniz kaydedildi", "Oturumunuz şimdi kapanacak. Vazgeçerseniz " + HesapIslemleri.SilmeBeklemeGun
+                + " gün içinde yeniden giriş yapmanız yeterlidir.");
+            AnaForm ana = TopLevelControl as AnaForm;
+            if (ana != null) ana.OturumuKapat();
+        }
+
+        private void BilgiPenceresi(string baslik, string metin)
+        {
+            using (MesajPenceresi p = new MesajPenceresi(baslik, metin, Tema.Ikon.Bilgi, Tema.AcikVurgu, Tema.Ana, "Tamam", null, false))
+            {
+                p.StartPosition = FormStartPosition.CenterParent;
+                p.ShowDialog(FindForm());
+            }
         }
 
         // ---------------- Yardımcılar ----------------
@@ -148,16 +182,14 @@ namespace SigortaPoliceYonetimi.Forms
         }
 
         /// <summary>Kart içinde bir satır: ikon kutusu, başlık + açıklama, sağda rozet ve buton.</summary>
-        private static void Satir(KartPanel k, int y, char ikon, bool pasif, string baslik, string aciklama,
+        private static void Satir(KartPanel k, int y, char ikon, string baslik, string aciklama,
                                   Rozet rozet, Button buton, Color? ikonZemin = null, Color? baslikRengi = null)
         {
-            Color zemin = ikonZemin ?? (pasif ? Tema.SatirZemini : Tema.BasariZemini);
-            Color renk = baslikRengi ?? (pasif ? Tema.IkincilMetin : Tema.Ana);
-            k.Controls.Add(new IkonKutusu(ikon, zemin, renk, 42) { Location = new Point(22, y + 6) });
+            k.Controls.Add(new IkonKutusu(ikon, ikonZemin ?? Tema.BasariZemini, baslikRengi ?? Tema.Ana, 42) { Location = new Point(22, y + 6) });
             k.Controls.Add(new Label
             {
                 Text = baslik, Location = new Point(78, y + 6), AutoSize = true, Font = SatirBaslikYazisi,
-                ForeColor = baslikRengi ?? (pasif ? Tema.IkincilMetin : Tema.Metin), BackColor = Tema.Yuzey
+                ForeColor = baslikRengi ?? Tema.Metin, BackColor = Tema.Yuzey
             });
             k.Controls.Add(new Label
             {
@@ -176,27 +208,38 @@ namespace SigortaPoliceYonetimi.Forms
             }
         }
 
-        /// <summary>Google ve telefon bağlantı durumlarını ve veritabanı bağlantısını gösterir.</summary>
+        /// <summary>E-posta, önceki giriş, Google ve telefon durumlarını ve veritabanı bağlantısını gösterir.</summary>
         private void DurumlariYenile()
         {
             if (Oturum.Aktif == null) return;
+            int id = Oturum.Aktif.KullaniciId;
             try
             {
-                string eposta = kullanicilar.BagliGoogleHesabi(Oturum.Aktif.KullaniciId);
-                RozetAyarla(rozetGoogle, eposta != null, eposta != null ? "Bağlı: " + eposta : "Bağlı değil");
-                btnGoogleBagla.Text = eposta != null ? "Değiştir" : "Bağla";
+                bool dogrulandi;
+                string eposta = hesap.Eposta(id, out dogrulandi);
+                lblEposta.Text = eposta ?? "Eklenmemiş";
+                rozetEposta.Visible = eposta != null;
+                rozetEposta.Ayarla(dogrulandi ? "Doğrulandı" : "Doğrulanmadı", dogrulandi ? Tema.BasariZemini : Tema.UyariZemini,
+                    dogrulandi ? Tema.Basari : Tema.Uyari);
+                rozetEposta.Location = new Point(lblEposta.Right + 8, lblEposta.Top + (lblEposta.Height - rozetEposta.Height) / 2);
+                DateTime? onceki = hesap.OncekiGiris(id);
+                lblSonGiris.Text = onceki.HasValue ? onceki.Value.ToString("dd.MM.yyyy HH:mm") : "İlk girişiniz";
+
+                // Doğrulanmamış adresle Google girişi kabul edilmez: bağlı sayılmaz
+                RozetAyarla(rozetGoogle, dogrulandi, dogrulandi ? "Bağlı: " + eposta : "Bağlı değil");
+                btnGoogleBagla.Text = dogrulandi ? "Değiştir" : "Bağla";
 
                 string cihaz;
-                string adres = kullanicilar.BagliTelefon(Oturum.Aktif.KullaniciId, out cihaz);
+                string adres = kullanicilar.BagliTelefon(id, out cihaz);
                 RozetAyarla(rozetTelefon, adres != null, adres != null ? "Bağlı" : "Bağlı değil");
 
-                bool baglanti = new VeriTabani().BaglantiyiTest();
-                lblVeritabani.Text = (baglanti ? "Veritabanı bağlı" : "Veritabanına bağlanılamadı") + " · NYP dersi final projesi";
-                lblVeritabani.ForeColor = baglanti ? Tema.IkincilMetin : Tema.Hata;
+                lblVeritabani.Text = "Veritabanı bağlı · NYP dersi final projesi";
+                lblVeritabani.ForeColor = Tema.IkincilMetin;
             }
             catch (Exception ex)
             {
-                lblVeritabani.Text = "Bilgiler okunamadı: " + ex.Message;
+                LogYazici.HataYaz(ex);
+                lblVeritabani.Text = "Hesap bilgileri okunamadı. Veritabanı bağlantısını denetleyin.";
                 lblVeritabani.ForeColor = Tema.Hata;
             }
         }
@@ -215,45 +258,44 @@ namespace SigortaPoliceYonetimi.Forms
             if (Oturum.Aktif == null) return;
             if (!GoogleGiris.Ayarli)
             {
-                MessageBox.Show("Google ile giriş henüz ayarlanmamış (GoogleGiris.config, bkz. docs/GOOGLE_GIRIS.md).",
-                    "Google hesabı", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                Mesaj.Uyari(FindForm(), "Google hesabı", "Google ile giriş bu bilgisayarda henüz ayarlanmamış. Yöneticinize başvurun.");
                 return;
             }
-
-            string mevcut = kullanicilar.BagliGoogleHesabi(Oturum.Aktif.KullaniciId);
-            if (mevcut != null && MessageBox.Show("Bu kullanıcıya bağlı Google hesabı: " + mevcut
-                    + "\n\nBaşka bir hesapla değiştirmek ister misiniz?", "Google hesabı",
-                    MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
-                return;
 
             // Tarayıcı beklenirken oturum değişebilir: hesap, düğmeye basan kullanıcıya bağlanmalı
             int kullaniciId = Oturum.Aktif.KullaniciId;
             btnGoogleBagla.Enabled = false;
-            btnGoogleBagla.Text = "Tarayıcı bekleniyor…";
             try
             {
+                string mevcut = kullanicilar.BagliGoogleHesabi(kullaniciId);
+                if (mevcut != null && !Mesaj.Onay(FindForm(), "E-posta adresi değişsin mi?", "Hesabınızın e-posta adresi: " + mevcut
+                        + "\n\nBaşka bir Google hesabı seçerseniz bu adresin yerine o yazılır.", "Google hesabı seç"))
+                    return;
+
+                btnGoogleBagla.Text = "Tarayıcı bekleniyor…";
                 string eposta = await new GoogleGiris().EpostaAlAsync(TimeSpan.FromMinutes(2));
                 if (Oturum.Aktif == null || Oturum.Aktif.KullaniciId != kullaniciId)
                 {
-                    MessageBox.Show("Beklerken oturum değiştiği için Google hesabı bağlanmadı.", "Google hesabı",
-                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    Mesaj.Uyari(FindForm(), "Google hesabı bağlanmadı", "Beklerken oturum değiştiği için Google hesabı bağlanmadı.");
                     return;
                 }
                 Form f = FindForm();
                 if (f != null) f.Activate();
                 kullanicilar.GoogleHesabiBagla(kullaniciId, eposta);
-                MessageBox.Show(eposta + " hesabı " + Oturum.Aktif.AdSoyad + " kullanıcısına bağlandı.\n"
-                    + "Artık giriş ekranında \"Google ile giriş\" düğmesini kullanabilirsiniz.",
-                    "Google hesabı bağlandı", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                Mesaj.Bilgi(this, eposta + " bağlandı. Giriş ekranında \"Google ile giriş\" düğmesini kullanabilirsiniz.");
             }
             catch (OperationCanceledException)
             {
-                MessageBox.Show("Google girişi iptal edildi.", "Google hesabı", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                if (!IsDisposed) Mesaj.Bilgi(this, "Google girişi iptal edildi.");
+            }
+            catch (InvalidOperationException ex)
+            {
+                Mesaj.Uyari(FindForm(), "Google hesabı bağlanamadı", ex.Message);
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Google hesabı bağlanamadı:\n" + ex.Message, "Google hesabı",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                LogYazici.HataYaz(ex);
+                Mesaj.Hata(FindForm(), "Google hesabı bağlanamadı", "İnternet ve veritabanı bağlantınızı denetleyip yeniden deneyin.");
             }
             finally
             {

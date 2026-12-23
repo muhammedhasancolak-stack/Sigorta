@@ -23,6 +23,13 @@ namespace SigortaPoliceYonetimi.Forms
         /// <summary>Kullanıcı "Oturumu kapat" dediyse true; Program giriş ekranına döner.</summary>
         public bool OturumKapatildi { get; private set; }
 
+        /// <summary>Oturumu kapatır: ana pencere kapanır, giriş ekranına dönülür.</summary>
+        public void OturumuKapat()
+        {
+            OturumKapatildi = true;
+            Close();
+        }
+
         /// <summary>Kullanıcı açık/koyu modu değiştirdiyse true; Program pencereyi yeni renklerle yeniden açar.</summary>
         public bool TemaDegisti { get; private set; }
 
@@ -332,7 +339,7 @@ namespace SigortaPoliceYonetimi.Forms
                                               Oturum.Aktif == null ? "" : Oturum.Aktif.RolAdi);
             hesap.Gez += asagi => MenudeGez(hesap, asagi);
             hesap.HesapAyarlari += () => SayfaAc("Hesap ayarları");
-            hesap.OturumuKapat += () => { OturumKapatildi = true; Close(); };
+            hesap.OturumuKapat += OturumuKapat;
             const int altUst = 8, altAlt = 14;
             Panel altKisim = new Panel
             {

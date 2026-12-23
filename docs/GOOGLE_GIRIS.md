@@ -22,7 +22,7 @@ giriş bitince Google bilgisayardaki `http://127.0.0.1:PORT/` adresine döner ve
 
 ## 3. Kullanma
 
-1. Kullanıcı adı ve şifreyle giriş yap → sol menüde **Google hesabımı bağla** → tarayıcıda Gmail hesabını seç.
+1. Kullanıcı adı ve şifreyle giriş yap → sol alttaki hesap kartı → **Hesap ayarları** → Google hesabı → **Bağla** → tarayıcıda Gmail hesabını seç.
 2. Sonraki girişlerde giriş ekranındaki **Google ile giriş yap** düğmesi yeterli.
 
 Bir Google hesabı yalnızca bir kullanıcıya bağlanabilir. Bağlı olmayan hesapla girilemez.
