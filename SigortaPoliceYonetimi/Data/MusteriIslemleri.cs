@@ -20,6 +20,7 @@ namespace SigortaPoliceYonetimi.Data
         /// <summary>Ad-soyada ya da TC'nin 11 hanesine göre filtrelenmiş müşteri listesi (TC maskeli).</summary>
         public DataTable Listele(string arama)
         {
+            Oturum.YetkiIste(KullaniciRolu.Acente, KullaniciRolu.HasarUzmani);
             const string sql = @"
                 SELECT m.MusteriId, m.Ad, m.Soyad, " + TcMaskeSql + @" AS [TC Kimlik No], m.Telefon, m.Eposta AS [E-posta], m.Adres
                 FROM   Musteriler m
@@ -35,6 +36,7 @@ namespace SigortaPoliceYonetimi.Data
         /// <summary>ComboBox'larda kullanmak için kısa liste (TC maskeli).</summary>
         public DataTable SecimListesi()
         {
+            Oturum.YetkiIste(KullaniciRolu.Acente, KullaniciRolu.HasarUzmani);
             return vt.ExecuteQuery(@"
                 SELECT m.MusteriId, m.Ad + N' ' + m.Soyad + N' (' + " + TcMaskeSql + @" + N')' AS Gosterim
                 FROM   Musteriler m ORDER BY m.Ad, m.Soyad");
@@ -42,6 +44,7 @@ namespace SigortaPoliceYonetimi.Data
 
         public Musteri Getir(int musteriId)
         {
+            Oturum.YetkiIste(KullaniciRolu.Acente, KullaniciRolu.HasarUzmani);
             DataTable t = vt.ExecuteQuery("SELECT * FROM Musteriler WHERE MusteriId = @id",
                 VeriTabani.Parametre("@id", musteriId));
             if (t.Rows.Count == 0) return null;
@@ -58,6 +61,7 @@ namespace SigortaPoliceYonetimi.Data
 
         public bool TcKayitliMi(string tc, int haricMusteriId)
         {
+            Oturum.YetkiIste(KullaniciRolu.Acente, KullaniciRolu.HasarUzmani);
             object sonuc = vt.ExecuteScalar(
                 "SELECT COUNT(*) FROM Musteriler WHERE TcKimlikNo = @tc AND MusteriId <> @id",
                 VeriTabani.Parametre("@tc", tc), VeriTabani.Parametre("@id", haricMusteriId));

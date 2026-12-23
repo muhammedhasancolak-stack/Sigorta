@@ -18,6 +18,7 @@ namespace SigortaPoliceYonetimi.Forms
         private readonly SatirSecimi secim;
         private string kayitYazisi = "";   // "11 poliçe" ya da hata mesajı; işaretli sayısı başına eklenir
         private bool yuklendi;             // sayfa açılmadan filtre olayları sorgu çalıştırmasın
+        private bool iptalGizli;           // Özet'teki "30 gün içinde bitecek" kartından açıldı: karttaki sayı gibi iptaller görünmez
 
         // Özet ekranındaki kart ya da satır, bu sayfayı hazır filtreyle açabilir (bir sonraki açılışta bir kez kullanılır).
         private static bool acilistaYaklasanlar;
@@ -103,6 +104,7 @@ namespace SigortaPoliceYonetimi.Forms
                 dtpBas.Value = DateTime.Today;
                 dtpSon.Value = DateTime.Today.AddDays(YenilemeGunu);
                 chkTarih.Checked = true;
+                iptalGizli = true;
             }
             if (acilistaArama != null) txtAra.Text = acilistaArama;
             acilistaYaklasanlar = false;
@@ -131,13 +133,15 @@ namespace SigortaPoliceYonetimi.Forms
                 DataTable t = chkTarih.Checked
                     ? islemler.Listele(tur, txtAra.Text, dtpBas.Value, dtpSon.Value)
                     : islemler.Listele(tur, txtAra.Text);
+                if (iptalGizli)
+                    foreach (DataRow r in t.Select("Durum = 'Iptal'")) t.Rows.Remove(r);
 
                 bool filtreVar = tur != "" || txtAra.Text.Trim() != "" || chkTarih.Checked;
                 ListeYardimcisi.BosDurum(dgvPoliceler, filtreVar ? "Poliçe bulunamadı" : "Henüz poliçe yok",
                     filtreVar ? "Aramayı ya da filtreyi temizleyin." : "Eklenen poliçeler burada görünür.");
                 ListeYardimcisi.Bagla(dgvPoliceler, t, "PoliceId");
                 SutunlariBicimle();
-                kayitYazisi = t.Rows.Count + " poliçe";
+                kayitYazisi = t.Rows.Count + " poliçe" + (iptalGizli ? " (iptaller hariç)" : "");
                 lblKayitSayisi.ForeColor = Tema.Metin;
             }
             catch (ArgumentException ex)
@@ -189,6 +193,7 @@ namespace SigortaPoliceYonetimi.Forms
 
         private void Filtre_Changed(object sender, EventArgs e)
         {
+            iptalGizli = false;   // kullanıcı filtreyi kendisi değiştirdi: normal liste
             Listele();
         }
 

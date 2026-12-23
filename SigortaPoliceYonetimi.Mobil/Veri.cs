@@ -20,6 +20,8 @@ public class Veri(IConfiguration ayar, ILogger<Veri> gunluk)
     public const long EnBuyukFotograf = 10 * 1024 * 1024;   // 10 MB
     public const long EnBuyukToplam = 30 * 1024 * 1024;     // 30 MB
     public const string CokBuyukMesaji = "Fotoğrafların toplamı en fazla 30 MB olabilir. Daha az fotoğrafla tekrar deneyin.";
+    /// <summary>Talep edilebilecek en yüksek tutar (masaüstündeki Hasar.EnBuyukTalep ile aynı).</summary>
+    public const decimal EnBuyukTalep = 100_000_000m;
     /// <summary>Poliçe bittikten sonra, süresi içinde olmuş hasarın bildirilebileceği gün sayısı.</summary>
     public const int BildirimSuresiGun = 10;
 
@@ -88,8 +90,8 @@ public class Veri(IConfiguration ayar, ILogger<Veri> gunluk)
             throw new KullaniciHatasi("Hasar tarihi poliçe süresi içinde olmalıdır.");
         if (talep <= 0)
             throw new KullaniciHatasi("Tahmini hasar tutarı sıfırdan büyük olmalıdır.");
-        if (talep > 999_999_999)
-            throw new KullaniciHatasi("Tahmini hasar tutarı çok büyük. Rakamı kontrol edin.");
+        if (talep > EnBuyukTalep)
+            throw new KullaniciHatasi("Tahmini hasar tutarı en çok 100.000.000 TL olabilir. Rakamı kontrol edin.");
         if (string.IsNullOrWhiteSpace(aciklama) || aciklama.Trim().Length < 10)
             throw new KullaniciHatasi("Hasarı en az 10 karakterle anlatın.");
         var fotograflar = await FotograflariOkuAsync(dosyalar);
@@ -207,7 +209,8 @@ public class Veri(IConfiguration ayar, ILogger<Veri> gunluk)
         await using (var k = Komut(b, "SELECT KullaniciId, AdSoyad, SifreHash, Aktif, "
                          + (kilitVar ? "DATEDIFF(SECOND, GETDATE(), KilitBitis)" : "CAST(NULL AS INT)")
                          + (kilitVar ? ", CAST(CASE WHEN Rol = N'Musteri' AND EpostaDogrulandi = 0 THEN 1 ELSE 0 END AS BIT)" : ", CAST(0 AS BIT)")
-                         + " FROM Kullanicilar WHERE KullaniciAdi = @ad OR (Eposta = @ad AND @ad LIKE N'%@%')", ("@ad", kullaniciAdi.Trim())))
+                         + " FROM Kullanicilar WHERE KullaniciAdi = @ad OR (Eposta = @eposta AND @ad LIKE N'%@%')",
+                         ("@ad", kullaniciAdi.Trim()), ("@eposta", kullaniciAdi.Trim().ToLowerInvariant())))   // kayıtta küçük harf; Türkçe sıralamada I ile i farklıdır
         await using (var r = await k.ExecuteReaderAsync())
             if (await r.ReadAsync())
             {

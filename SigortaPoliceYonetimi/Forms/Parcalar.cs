@@ -131,7 +131,11 @@ namespace SigortaPoliceYonetimi.Forms
         }
 
         private static void HataliKutuDegisti(object sender, EventArgs e) { HataKaldir((Control)sender); }
-        private static void HataliKutuKapandi(object sender, EventArgs e) { hatalar.Remove((Control)sender); }
+        private static void HataliKutuKapandi(object sender, EventArgs e)
+        {
+            hatalar.Remove((Control)sender);
+            hataIpucu.SetToolTip((Control)sender, null);   // ortak ipucu kapanan pencereyi bellekte tutmasın
+        }
 
         /// <summary>Kutunun değeri değişince çalışacak olayı bağlar ya da çözer.</summary>
         private static void OlaylariBagla(Control k, EventHandler olay, bool bagla)

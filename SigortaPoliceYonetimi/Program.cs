@@ -27,11 +27,31 @@ namespace SigortaPoliceYonetimi
             Models.Tarife.Yukleyici = () => new TarifeIslemleri().Hepsi();
             Tema.Yukle();   // kullanıcının son seçtiği açık/koyu mod
 
+            bool? guncel = VeritabaniGuncelMi();
+            if (guncel == false)
+            {
+                Mesaj.Hata(null, "Veritabanı güncellenmeli", "Veritabanı v3 için güncellenmeli: Veritabani\\Guncelleme_03_V3.sql\n\n"
+                    + "Bu dosyayı SQL Server Management Studio'da açıp Sigorta360 veritabanında çalıştırın, sonra uygulamayı yeniden açın. Kayıtlarınız silinmez.");
+                return;
+            }
+
             // Süresi geçmiş poliçeler girişten önce "Süresi doldu" yapılır; veritabanı kapalıysa giriş ekranı yine açılır.
-            try { new PoliceIslemleri().SuresiDolanlariIsle(); } catch (Exception ex) { LogYazici.HataYaz(ex); }
+            if (guncel == true)
+                try { new PoliceIslemleri().SuresiDolanlariIsle(); } catch (Exception ex) { LogYazici.HataYaz(ex); }
 
             try { Calistir(); }
             finally { MobilBaglanti.SunucuyuDurdur(); }   // bizim başlattığımız telefon sunucusu ağa açık kalmasın
+        }
+
+        /// <summary>Veritabanında v3 güncellemesi var mı? Veritabanına ulaşılamadıysa null.</summary>
+        private static bool? VeritabaniGuncelMi()
+        {
+            try { return new VeriTabani().V3Guncel(); }
+            catch (Exception ex)
+            {
+                LogYazici.HataYaz(ex);
+                return null;
+            }
         }
 
         /// <summary>Giriş ekranı ile ana pencere arasındaki döngü; uygulama kapanınca biter.</summary>

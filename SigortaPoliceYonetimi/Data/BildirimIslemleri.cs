@@ -209,17 +209,6 @@ namespace SigortaPoliceYonetimi.Data
                 WHERE  p.Durum = N'Aktif' AND g.Kalan BETWEEN 0 AND 30) x
             WHERE " + YazilmamisSql;
 
-        private const string GecikenTaksitSql = @"
-            SELECT * FROM (
-                SELECT N'Odeme:' + CAST(tp.PoliceId AS NVARCHAR(12)) + N':' + CAST(tp.TaksitNo AS NVARCHAR(2)) + N':'
-                       + CONVERT(NVARCHAR(8), tp.VadeTarihi, 112) AS Anahtar,
-                       p.PoliceNo, m.Ad + N' ' + m.Soyad AS Musteri, tp.TaksitNo, tp.VadeTarihi, tp.Tutar
-                FROM   TaksitPlani tp
-                JOIN   Policeler p ON p.PoliceId = tp.PoliceId " + IlgiliSql + @"
-                WHERE  p.Durum <> N'Iptal' AND tp.VadeTarihi < @bugun AND tp.VadeTarihi >= @sinir
-                  AND  NOT EXISTS (SELECT 1 FROM Odemeler o WHERE o.PoliceId = tp.PoliceId AND o.TaksitNo = tp.TaksitNo)) x
-            WHERE " + YazilmamisSql;
-
         /// <summary>
         /// Veritabanına bakıp kullanıcının eksik bildirimlerini yazar (son 30 gün): yeni hasar, hasar kararı,
         /// yaklaşan poliçe bitişi (30/7/1 gün) ve geciken taksit. Tekrar çağrılınca aynı bildirim yeniden yazılmaz.
@@ -254,11 +243,44 @@ namespace SigortaPoliceYonetimi.Data
                     musteri ? "Poliçelerim" : "Poliçeler", (string)r["Anahtar"], null);
             }
 
-            foreach (DataRow r in Bul(GecikenTaksitSql, k))
-                Yaz(k.KullaniciId, "Odeme", "Taksit ödemesi gecikti",
-                    Kimlik(r, musteri) + " · " + Tutar(r["Tutar"]) + ", " + r["TaksitNo"] + ". taksit"
-                    + ", vade " + ((DateTime)r["VadeTarihi"]).ToString("dd'.'MM'.'yyyy"),
-                    musteri ? "Ödemelerim" : "Ödemeler", (string)r["Anahtar"], null);
+            GecikenTaksitler(k, musteri);
+        }
+
+        /// <summary>
+        /// Geciken taksitler Ödemeler sayfasıyla aynı hesaptan gelir (prim düşünce fazla taksitler sayılmaz). Okunmamış eski
+        /// bildirimin tutarı değiştiyse düzeltilir; taksit ödendiyse ya da artık yoksa bildirim silinir. Okunmuşlara dokunulmaz.
+        /// </summary>
+        private void GecikenTaksitler(Kullanici k, bool musteri)
+        {
+            Dictionary<string, string> yazili = vt.ExecuteQuery(
+                "SELECT Anahtar, CASE WHEN Okundu = 1 THEN NULL ELSE Metin END AS Metin FROM Bildirimler WHERE KullaniciId = @k AND Tur = N'Odeme'",
+                VeriTabani.Parametre("@k", k.KullaniciId)).Rows.Cast<DataRow>()
+                .ToDictionary(r => (string)r["Anahtar"], r => r["Metin"] as string);   // okunmuşta null
+            HashSet<string> geciken = new HashSet<string>();
+
+            foreach (PoliceOdemeleri p in new OdemeIslemleri().IlgiliPoliceler(k.KullaniciId))
+                foreach (Odeme o in p.Taksitler.Where(t => t.Durum == Odeme.Gecikmis))
+                {
+                    DateTime vade = o.VadeTarihi.Value;
+                    string anahtar = "Odeme:" + p.PoliceId + ":" + o.TaksitNo + ":" + vade.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+                    string metin = (musteri ? p.PoliceNo : p.PoliceNo + " · " + p.Musteri) + " · " + o.Tutar + ", " + o.TaksitNo
+                        + ". taksit, vade " + vade.ToString("dd'.'MM'.'yyyy");
+                    geciken.Add(anahtar);
+
+                    string eski;
+                    if (!yazili.TryGetValue(anahtar, out eski))
+                    {
+                        if (vade >= DateTime.Today.AddDays(-GunSiniri))
+                            Yaz(k.KullaniciId, "Odeme", "Taksit ödemesi gecikti", metin, musteri ? "Ödemelerim" : "Ödemeler", anahtar, null);
+                    }
+                    else if (eski != null && eski != metin)
+                        vt.ExecuteNonQuery("UPDATE Bildirimler SET Metin = LEFT(@metin, 300) WHERE KullaniciId = @k AND Anahtar = @a AND Okundu = 0",
+                            VeriTabani.Parametre("@metin", metin), VeriTabani.Parametre("@k", k.KullaniciId), VeriTabani.Parametre("@a", anahtar));
+                }
+
+            foreach (string anahtar in yazili.Where(y => y.Value != null && !geciken.Contains(y.Key)).Select(y => y.Key))
+                vt.ExecuteNonQuery("DELETE FROM Bildirimler WHERE KullaniciId = @k AND Anahtar = @a AND Okundu = 0",
+                    VeriTabani.Parametre("@k", k.KullaniciId), VeriTabani.Parametre("@a", anahtar));
         }
 
         private IEnumerable<DataRow> Bul(string sql, Kullanici k)

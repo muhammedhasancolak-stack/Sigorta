@@ -63,6 +63,7 @@ namespace SigortaPoliceYonetimi.Data
         /// <param name="arama">Poliçe no, müşteri, plaka ya da TC'nin 11 hanesi.</param>
         public DataTable Listele(string durum, string arama)
         {
+            Oturum.YetkiIste(KullaniciRolu.Acente, KullaniciRolu.HasarUzmani);
             List<PoliceOdemeleri> policeler = Cevir(vt.ExecuteQuery(OkuSql + @"
                 WHERE  @arama = N''
                    OR  p.PoliceNo LIKE N'%' + @arama + N'%'
@@ -121,9 +122,23 @@ namespace SigortaPoliceYonetimi.Data
             return t;
         }
 
+        /// <summary>
+        /// Kullanıcının bildirim alacağı poliçeler: acente ve yöneticide kendi düzenledikleri, müşteride kendi poliçeleri.
+        /// Rol ve müşteri bağı veritabanındaki son hâlinden okunur. Yalnız bildirim üretimi kullanır.
+        /// </summary>
+        internal List<PoliceOdemeleri> IlgiliPoliceler(int kullaniciId)
+        {
+            return Cevir(vt.ExecuteQuery(OkuSql + @"
+                JOIN   Kullanicilar k ON k.KullaniciId = @k AND k.Aktif = 1
+                       AND ((k.Rol = N'Musteri' AND k.MusteriId = p.MusteriId)
+                         OR (k.Rol IN (N'Acente', N'Yonetici') AND k.KullaniciId = p.KullaniciId))",
+                VeriTabani.Parametre("@k", kullaniciId)));
+        }
+
         /// <summary>Poliçenin prim, kalan borç ve taksit bilgileri.</summary>
         public PoliceOdemeleri PoliceDurumu(int policeId)
         {
+            Oturum.YetkiIste(KullaniciRolu.Acente, KullaniciRolu.HasarUzmani);
             return Tek(vt.ExecuteQuery(OkuSql + "WHERE p.PoliceId = @id", VeriTabani.Parametre("@id", policeId)));
         }
 
@@ -136,6 +151,7 @@ namespace SigortaPoliceYonetimi.Data
         /// <summary>Bu ay alınan ödemeler, vadesi gelmemiş (plansız dahil) ve gecikmiş borçlar.</summary>
         public OdemeOzeti Ozet()
         {
+            Oturum.YetkiIste(KullaniciRolu.Acente, KullaniciRolu.HasarUzmani);
             OdemeOzeti ozet = new OdemeOzeti();
             DateTime bugun = DateTime.Today;
             foreach (Odeme o in Cevir(vt.ExecuteQuery(OkuSql)).SelectMany(p => p.Taksitler))
@@ -256,7 +272,9 @@ namespace SigortaPoliceYonetimi.Data
                 if (taksit.Plansiz && bosNo == 0)
                     throw new InvalidOperationException("Bu poliçedeki " + Odeme.EnCokTaksit + " taksit numarası dolu. Önce taksit planını yenileyin.");
 
-                // Tarih ve ödeme türünü kurucu denetler
+                if (tarih.Date > DateTime.Today)
+                    throw new ArgumentException("Ödeme tarihi bugünden sonra olamaz.", nameof(tarih));
+                // Ödeme türünü kurucu denetler
                 Odeme odeme = new Odeme(taksit.Plansiz ? bosNo : taksit.TaksitNo, taksit.VadeTarihi, alinan, tarih, tur);
                 b.ExecuteNonQuery("INSERT INTO Odemeler (PoliceId, Tutar, OdemeTarihi, TaksitNo, OdemeTuru) VALUES (@id, @tutar, @tarih, @no, @tur)",
                     VeriTabani.Parametre("@id", policeId), VeriTabani.Parametre("@tutar", odeme.Odenen.Tutar),

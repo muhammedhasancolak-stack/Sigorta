@@ -134,7 +134,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.nudTalep.DecimalPlaces = 2;
             this.nudTalep.Increment = new decimal(new int[] { 1000, 0, 0, 0 });
             this.nudTalep.Location = new System.Drawing.Point(390, 76);
-            this.nudTalep.Maximum = new decimal(new int[] { 100000000, 0, 0, 0 });
+            this.nudTalep.Maximum = new decimal(new int[] { 1410065407, 2, 0, 0 });
             this.nudTalep.Name = "nudTalep";
             this.nudTalep.Size = new System.Drawing.Size(150, 20);
             this.nudTalep.TabIndex = 6;
@@ -278,7 +278,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.nudOnaylanan.DecimalPlaces = 2;
             this.nudOnaylanan.Increment = new decimal(new int[] { 1000, 0, 0, 0 });
             this.nudOnaylanan.Location = new System.Drawing.Point(160, 60);
-            this.nudOnaylanan.Maximum = new decimal(new int[] { 100000000, 0, 0, 0 });
+            this.nudOnaylanan.Maximum = new decimal(new int[] { 1410065407, 2, 0, 0 });
             this.nudOnaylanan.Name = "nudOnaylanan";
             this.nudOnaylanan.Size = new System.Drawing.Size(150, 20);
             this.nudOnaylanan.TabIndex = 2;

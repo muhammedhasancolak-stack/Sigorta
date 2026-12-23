@@ -24,6 +24,7 @@ namespace SigortaPoliceYonetimi.Data
         /// <summary>Duruma ve arama metnine (poliçe no, müşteri, açıklama) göre hasar listesi.</summary>
         public DataTable Listele(string durum, string arama)
         {
+            Oturum.YetkiIste(KullaniciRolu.Acente, KullaniciRolu.HasarUzmani);
             const string sql = @"
                 SELECT h.HasarId, p.PoliceNo AS [Poliçe No], p.Tur AS [Tür],
                        m.Ad + N' ' + m.Soyad AS [Müşteri], h.HasarTarihi AS [Hasar Tarihi],
@@ -55,6 +56,7 @@ namespace SigortaPoliceYonetimi.Data
         /// </summary>
         public DataTable AktifPoliceler()
         {
+            Oturum.YetkiIste(KullaniciRolu.Acente, KullaniciRolu.HasarUzmani);
             return vt.ExecuteQuery(@"
                 SELECT p.PoliceId,
                        p.PoliceNo + N' - ' + m.Ad + N' ' + m.Soyad + N' (' + p.Tur + N')' AS Gosterim
@@ -69,6 +71,7 @@ namespace SigortaPoliceYonetimi.Data
         /// <summary>Hasarı poliçesiyle birlikte nesne olarak getirir.</summary>
         public Hasar Getir(int hasarId)
         {
+            Oturum.YetkiIste(KullaniciRolu.Acente, KullaniciRolu.HasarUzmani);
             DataTable t = vt.ExecuteQuery("SELECT * FROM Hasarlar WHERE HasarId = @id",
                 VeriTabani.Parametre("@id", hasarId));
             if (t.Rows.Count == 0) return null;
@@ -85,6 +88,7 @@ namespace SigortaPoliceYonetimi.Data
         /// <summary>Yapay zeka ön analiz alanları (henüz analiz yapılmadıysa boş).</summary>
         public DataRow YzAnalizi(int hasarId)
         {
+            Oturum.YetkiIste(KullaniciRolu.Acente, KullaniciRolu.HasarUzmani);
             DataTable t = vt.ExecuteQuery(
                 "SELECT YzHasarTuru, YzSiddet, YzTahminiTutar FROM Hasarlar WHERE HasarId = @id",
                 VeriTabani.Parametre("@id", hasarId));
@@ -136,6 +140,7 @@ namespace SigortaPoliceYonetimi.Data
         /// <summary>Poliçenin teminatından, daha önce onaylanan hasarlar düşülünce kalan tutar (verilen hasar hariç).</summary>
         public decimal KalanTeminat(int policeId, int haricHasarId)
         {
+            Oturum.YetkiIste(KullaniciRolu.Acente, KullaniciRolu.HasarUzmani);
             object teminat = vt.ExecuteScalar("SELECT TeminatTutari FROM Policeler WHERE PoliceId = @police",
                 VeriTabani.Parametre("@police", policeId));
             if (teminat == null)
@@ -194,6 +199,7 @@ namespace SigortaPoliceYonetimi.Data
         /// <summary>Hasara ait fotoğraflar.</summary>
         public DataTable Fotograflar(int hasarId)
         {
+            Oturum.YetkiIste(KullaniciRolu.Acente, KullaniciRolu.HasarUzmani);
             return vt.ExecuteQuery(@"
                 SELECT FotografId, DosyaYolu, Kaynak, YuklemeTarihi,
                        CAST(CASE WHEN Veri IS NULL THEN 0 ELSE 1 END AS BIT) AS VeriVar
@@ -204,6 +210,7 @@ namespace SigortaPoliceYonetimi.Data
         /// <summary>Hasar dosyası belgesi için ek bilgiler: karar veren uzmanın adı ve bildirim kaynağı.</summary>
         public DataRow BelgeBilgisi(int hasarId)
         {
+            Oturum.YetkiIste(KullaniciRolu.Acente, KullaniciRolu.HasarUzmani);
             DataTable t = vt.ExecuteQuery(@"
                 SELECT u.AdSoyad AS Uzman, h.BildirimTarihi,
                        CASE h.BildirimKaynagi WHEN N'Telefon' THEN N'Telefon' ELSE N'Masaüstü' END AS Kaynak
@@ -219,6 +226,7 @@ namespace SigortaPoliceYonetimi.Data
         /// </summary>
         public List<byte[]> FotografBaytlari(int hasarId)
         {
+            Oturum.YetkiIste(KullaniciRolu.Acente, KullaniciRolu.HasarUzmani);
             var sonuc = new List<byte[]>();
             foreach (DataRow r in Fotograflar(hasarId).Rows)
             {
@@ -236,6 +244,7 @@ namespace SigortaPoliceYonetimi.Data
         /// <summary>Fotoğrafın veritabanındaki içeriği; yalnız klasörde duran eski kayıtta null.</summary>
         public byte[] FotografVerisi(int fotografId)
         {
+            Oturum.YetkiIste(KullaniciRolu.Acente, KullaniciRolu.HasarUzmani);
             object v = vt.ExecuteScalar("SELECT Veri FROM HasarFotograflari WHERE FotografId = @id",
                 VeriTabani.Parametre("@id", fotografId));
             return v == null || v == DBNull.Value ? null : (byte[])v;

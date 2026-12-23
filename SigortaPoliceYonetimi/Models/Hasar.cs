@@ -25,6 +25,9 @@ namespace SigortaPoliceYonetimi.Models
         /// <summary>Poliçe bittikten sonra, süresi içinde olmuş hasarın bildirilebileceği gün sayısı.</summary>
         public const int BildirimSuresiGun = 10;
 
+        /// <summary>Yeni bildirimde talep edilebilecek en yüksek tutar (telefon tarafıyla aynı: Mobil/Veri.cs).</summary>
+        public const decimal EnBuyukTalep = 100000000m;
+
         /// <summary>
         /// Yeni hasar bildirimi. Poliçe iptal edilmemiş olmalı, hasar poliçe süresi içinde olmalı ve
         /// poliçe bitişinden sonra en geç <see cref="BildirimSuresiGun"/> gün içinde bildirilmelidir.
@@ -46,6 +49,8 @@ namespace SigortaPoliceYonetimi.Models
                     nameof(hasarTarihi));
             if (talepTutari == null || talepTutari == Prim.Sifir)
                 throw new ArgumentException("Talep tutarı sıfırdan büyük olmalıdır.", nameof(talepTutari));
+            if (talepTutari.Tutar > EnBuyukTalep)
+                throw new ArgumentException("Talep tutarı en çok " + new Prim(EnBuyukTalep) + " olabilir.", nameof(talepTutari));
             if (string.IsNullOrWhiteSpace(aciklama) || aciklama.Trim().Length < 10)
                 throw new ArgumentException("Hasar açıklaması en az 10 karakter olmalıdır.", nameof(aciklama));
 

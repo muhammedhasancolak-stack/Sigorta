@@ -98,6 +98,31 @@ namespace SigortaPoliceYonetimi.Data
             return (metin ?? "").Trim().Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]");
         }
 
+        /// <summary>
+        /// Guncelleme_03_V3.sql bu veritabanında çalıştırılmış mı? Eksik sütun, tablo ya da tarife değeri varsa false.
+        /// </summary>
+        public bool V3Guncel()
+        {
+            object sema = ExecuteScalar(@"
+                SELECT CASE WHEN COL_LENGTH(N'dbo.Kullanicilar', N'SifreHash') >= 200
+                     AND COL_LENGTH(N'dbo.Kullanicilar', N'MusteriId') IS NOT NULL
+                     AND COL_LENGTH(N'dbo.Kullanicilar', N'EpostaDogrulandi') IS NOT NULL
+                     AND COL_LENGTH(N'dbo.Kullanicilar', N'HataliGirisSayisi') IS NOT NULL
+                     AND COL_LENGTH(N'dbo.Kullanicilar', N'KilitBitis') IS NOT NULL
+                     AND COL_LENGTH(N'dbo.Kullanicilar', N'SilmeIstegiTarihi') IS NOT NULL
+                     AND COL_LENGTH(N'dbo.Kullanicilar', N'KayitTarihi') IS NOT NULL
+                     AND COL_LENGTH(N'dbo.Policeler', N'YapimYili') IS NOT NULL
+                     AND OBJECT_ID(N'dbo.Onaylar', N'U') IS NOT NULL
+                     AND OBJECT_ID(N'dbo.DogrulamaKodlari', N'U') IS NOT NULL
+                     AND OBJECT_ID(N'dbo.TaksitPlani', N'U') IS NOT NULL
+                     AND OBJECT_ID(N'dbo.Bildirimler', N'U') IS NOT NULL
+                     AND OBJECT_ID(N'dbo.PrimTarifeleri', N'U') IS NOT NULL THEN 1 ELSE 0 END");
+            if (Convert.ToInt32(sema) == 0) return false;
+            return Convert.ToInt32(ExecuteScalar(@"
+                SELECT COUNT(*) FROM PrimTarifeleri
+                WHERE (TurKodu = N'Trafik' AND Parametre = N'Teminat') OR (TurKodu = N'Konut' AND Parametre = N'MuafiyetOrani')")) == 2;
+        }
+
         /// <summary>Veritabanına bağlanılabiliyor mu? (Ana formdaki durum çubuğu için)</summary>
         public bool BaglantiyiTest()
         {

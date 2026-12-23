@@ -149,7 +149,9 @@ namespace SigortaPoliceYonetimi.Data
             // TL tutarları. Alt sınır, "20.092" yerine yanlışlıkla 20,092 yazılmasını yakalar.
             if (p.StartsWith("Tavan.") || p.StartsWith("BirimBedel."))
                 return new Aralik { EnAz = 100m, EnCok = 10000000m, Ornek = "TL tutarı, ör. 20.092" };
-            if (p == "Teminat" || p == "AzamiTeminat")
+            if (p == "Teminat")
+                return new Aralik { EnAz = 1000m, EnCok = 100000000m, Ornek = "TL tutarı, ör. 300.000" };
+            if (p == "AzamiTeminat")
                 return new Aralik { EnAz = 1000m, EnCok = 1000000000m, Ornek = "TL tutarı, ör. 300.000" };
             return new Aralik { EnCok = 1000000000m };     // sonradan eklenen, kuralı tanımlanmamış parametre
         }

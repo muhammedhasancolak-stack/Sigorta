@@ -203,7 +203,7 @@
             //
             this.nudTeminat.Location = new System.Drawing.Point(120, 175);
             this.nudTeminat.Size = new System.Drawing.Size(150, 20);
-            this.nudTeminat.Maximum = new decimal(new int[] { 100000000, 0, 0, 0 });
+            this.nudTeminat.Maximum = new decimal(new int[] { 1410065407, 2, 0, 0 });
             this.nudTeminat.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
             this.nudTeminat.Value = new decimal(new int[] { 300000, 0, 0, 0 });
             this.nudTeminat.TabIndex = 13;

@@ -101,6 +101,7 @@ namespace SigortaPoliceYonetimi.Data
         /// </summary>
         public DataTable Listele(string tur, string arama, DateTime? bitisBaslangic, DateTime? bitisSon)
         {
+            Oturum.YetkiIste(KullaniciRolu.Acente, KullaniciRolu.HasarUzmani);
             if (bitisBaslangic.HasValue && bitisSon.HasValue && bitisSon.Value.Date < bitisBaslangic.Value.Date)
                 throw new ArgumentException("Tarih aralığında bitiş tarihi başlangıçtan önce olamaz.");
 
@@ -139,6 +140,7 @@ namespace SigortaPoliceYonetimi.Data
         /// </summary>
         public List<Police> TumunuGetir()
         {
+            Oturum.YetkiIste(KullaniciRolu.Acente, KullaniciRolu.HasarUzmani);
             DataTable t = vt.ExecuteQuery(NesneSql + "ORDER BY p.Tur, p.PoliceNo");
 
             List<Police> liste = new List<Police>();
@@ -162,6 +164,7 @@ namespace SigortaPoliceYonetimi.Data
 
         public Police Getir(int policeId)
         {
+            Oturum.YetkiIste(KullaniciRolu.Acente, KullaniciRolu.HasarUzmani);
             DataTable t = vt.ExecuteQuery(NesneSql + "WHERE p.PoliceId = @id", VeriTabani.Parametre("@id", policeId));
 
             return t.Rows.Count == 0 ? null : PoliceFabrikasi.Olustur(t.Rows[0]);
@@ -173,6 +176,7 @@ namespace SigortaPoliceYonetimi.Data
         /// </summary>
         public string YeniPoliceNo(string tur)
         {
+            Oturum.YetkiIste(KullaniciRolu.Acente, KullaniciRolu.HasarUzmani);
             string no = null;
             vt.IslemIcinde(b => no = SiradakiNo(b, tur, ""));
             return no;
@@ -284,6 +288,7 @@ namespace SigortaPoliceYonetimi.Data
                 if (kayitli.Tur != p.Tur)
                     throw new InvalidOperationException("Kayıtlı poliçenin türü değiştirilemez.");
                 CakismaKontrol(b, p);
+                if (p.BaslangicTarihi != kayitli.BaslangicTarihi || p.BitisTarihi != kayitli.BitisTarihi) HasarTarihiKontrol(b, p);
 
                 if (p.PrimBilgisiAyniMi(kayitli)) p.KayitliDegerleriKoru(kayitli);
                 else p.KayitliPrim = p.PrimHesapla().Tutar;
@@ -315,31 +320,51 @@ namespace SigortaPoliceYonetimi.Data
             });
         }
 
+        /// <summary>Yeni tarihler, poliçenin reddedilmemiş bir hasarını süre dışında bırakıyorsa hata verir.</summary>
+        private static void HasarTarihiKontrol(IslemBaglami b, Police p)
+        {
+            DataTable t = b.ExecuteQuery(@"
+                SELECT TOP 1 HasarId, HasarTarihi FROM Hasarlar
+                WHERE  PoliceId = @id AND Durum <> N'Reddedildi' AND (HasarTarihi < @bas OR HasarTarihi > @bit)
+                ORDER BY HasarTarihi",
+                VeriTabani.Parametre("@id", p.PoliceId), VeriTabani.Parametre("@bas", p.BaslangicTarihi),
+                VeriTabani.Parametre("@bit", p.BitisTarihi));
+            if (t.Rows.Count == 0) return;
+            throw new InvalidOperationException("Bu tarihler kaydedilemez: poliçenin "
+                + Convert.ToDateTime(t.Rows[0]["HasarTarihi"]).ToString("dd.MM.yyyy") + " tarihli hasarı (#" + t.Rows[0]["HasarId"]
+                + ") poliçe süresinin dışında kalıyor.");
+        }
+
         /// <summary>
-        /// Aynı araca (plaka, boşluklara bakılmaz) aynı türde, tarihleri kesişen ve iptal edilmemiş başka poliçe varsa
-        /// hata verir. Eski poliçenin bittiği gün başlayan yenileme çakışma sayılmaz.
+        /// Aynı araca (plaka, boşluklara bakılmaz) ya da aynı müşterinin aynı adresteki konutuna aynı türde, tarihleri kesişen
+        /// ve iptal edilmemiş başka poliçe varsa hata verir. Eski poliçenin bittiği gün başlayan yenileme çakışma sayılmaz.
         /// </summary>
         private static void CakismaKontrol(IslemBaglami b, Police p)
         {
             string plaka = Plaka(p);
-            if (plaka == null) return;
+            KonutPolice konut = p as KonutPolice;
+            if (plaka == null && konut == null) return;
 
             DataTable t = b.ExecuteQuery(@"
                 SELECT TOP 1 PoliceNo, BaslangicTarihi, BitisTarihi
                 FROM   Policeler
                 WHERE  Tur = @tur AND PoliceId <> @id AND Durum <> N'Iptal'
-                  AND  REPLACE(Plaka, N' ', N'') = @plaka
+                  AND  (REPLACE(Plaka, N' ', N'') = @plaka
+                        OR (MusteriId = @musteri AND LTRIM(RTRIM(KonutAdresi)) = @adres))
                   AND  BaslangicTarihi < @bit AND BitisTarihi > @bas
                 ORDER BY BitisTarihi DESC",
                 VeriTabani.Parametre("@tur", p.Tur),
                 VeriTabani.Parametre("@id", p.PoliceId),
-                VeriTabani.Parametre("@plaka", KaskoPolice.PlakaSade(plaka)),
+                VeriTabani.Parametre("@plaka", plaka == null ? null : KaskoPolice.PlakaSade(plaka)),
+                VeriTabani.Parametre("@musteri", p.MusteriId),
+                VeriTabani.Parametre("@adres", konut == null ? null : konut.KonutAdresi),   // harf büyüklüğüne veritabanı bakmaz (CI)
                 VeriTabani.Parametre("@bas", p.BaslangicTarihi),
                 VeriTabani.Parametre("@bit", p.BitisTarihi));
             if (t.Rows.Count == 0) return;
 
             DataRow r = t.Rows[0];
-            throw new InvalidOperationException(plaka + " plakalı aracın bu tarihlerde zaten bir " + p.Tur.ToLowerInvariant()
+            throw new InvalidOperationException((konut != null ? "Bu müşterinin bu adresteki konutunun" : plaka + " plakalı aracın")
+                + " bu tarihlerde zaten bir " + p.Tur.ToLowerInvariant()
                 + " poliçesi var: " + r["PoliceNo"] + " (" + Convert.ToDateTime(r["BaslangicTarihi"]).ToString("dd.MM.yyyy")
                 + " - " + Convert.ToDateTime(r["BitisTarihi"]).ToString("dd.MM.yyyy") + ").");
         }

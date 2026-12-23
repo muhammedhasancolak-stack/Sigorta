@@ -42,12 +42,10 @@ namespace SigortaPoliceYonetimi.Models
             VadeTarihi = vade.Date;
         }
 
-        /// <summary>Ödenmiş taksit; planı yoksa vade boş verilir.</summary>
+        /// <summary>Ödenmiş taksit; planı yoksa vade boş verilir. İleri tarih burada değil, ödeme alınırken engellenir (kayıtlı veri hep okunabilsin).</summary>
         public Odeme(int taksitNo, DateTime? vade, Prim odenen, DateTime odemeTarihi, string tur) : this(odenen)
         {
             TaksitNo = NoKontrol(taksitNo);
-            if (odemeTarihi.Date > DateTime.Today)
-                throw new ArgumentException("Ödeme tarihi bugünden sonra olamaz.", "tarih");
             if (Array.IndexOf(Turler, tur) < 0)
                 throw new ArgumentException("Ödeme türünü seçin.", "tur");
             VadeTarihi = vade.HasValue ? vade.Value.Date : (DateTime?)null;

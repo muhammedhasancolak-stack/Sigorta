@@ -21,6 +21,7 @@ namespace SigortaPoliceYonetimi.Data
         /// </summary>
         public DataTable MusteriPrimRaporu(string arama)
         {
+            Oturum.YetkiIste(KullaniciRolu.Acente, KullaniciRolu.HasarUzmani);
             DataTable policeler = vt.ExecuteQuery(@"
                 SELECT p.MusteriId, m.Ad + N' ' + m.Soyad AS Musteri, " + MusteriIslemleri.TcMaskeSql + @" AS TcKimlikNo, m.Telefon,
                        " + PoliceIslemleri.DurumSql + @" AS Durum, p.PrimTutari,
@@ -75,6 +76,7 @@ namespace SigortaPoliceYonetimi.Data
         /// <summary>Seçilen müşterinin poliçeleri (rapor alt tablosu).</summary>
         public DataTable MusteriPoliceleri(int musteriId)
         {
+            Oturum.YetkiIste(KullaniciRolu.Acente, KullaniciRolu.HasarUzmani);
             return vt.ExecuteQuery(@"
                 SELECT p.PoliceId, p.PoliceNo AS [Poliçe No], p.Tur AS [Tür], p.BaslangicTarihi AS [Başlangıç],
                        p.BitisTarihi AS [Bitiş], p.PrimTutari AS [Prim],
@@ -97,6 +99,7 @@ namespace SigortaPoliceYonetimi.Data
         /// </summary>
         public DataTable BitisiYaklasanlar(int gun, bool dolmuslarDahil)
         {
+            Oturum.YetkiIste(KullaniciRolu.Acente, KullaniciRolu.HasarUzmani);
             if (gun < 1 || gun > 365)
                 throw new ArgumentException("Gün sayısı 1 ile 365 arasında olmalıdır.", nameof(gun));
 
@@ -129,6 +132,7 @@ namespace SigortaPoliceYonetimi.Data
         /// </summary>
         public DataTable HasarOraniRaporu()
         {
+            Oturum.YetkiIste(KullaniciRolu.Acente, KullaniciRolu.HasarUzmani);
             DataTable primler = vt.ExecuteQuery(@"
                 SELECT Tur, COUNT(*) AS PoliceSayisi, SUM(PrimTutari) AS ToplamPrim
                 FROM   Policeler WHERE Durum <> N'Iptal'
@@ -199,6 +203,7 @@ namespace SigortaPoliceYonetimi.Data
         /// </summary>
         public DataRow Ozet()
         {
+            Oturum.YetkiIste(KullaniciRolu.Acente, KullaniciRolu.HasarUzmani);
             DataTable t = vt.ExecuteQuery(@"
                 SELECT (SELECT COUNT(*) FROM vw_PoliceListesi WHERE Durum = N'Aktif' AND KalanGun >= 0) AS AktifPolice,
                        (SELECT COUNT(*) FROM Hasarlar WHERE Durum = N'Beklemede')                     AS BekleyenHasar,
@@ -215,6 +220,7 @@ namespace SigortaPoliceYonetimi.Data
         /// <summary>Özet ekranındaki halka grafik için sigorta türlerine göre poliçe sayısı (Tur, Adet).</summary>
         public DataTable TurDagilimi()
         {
+            Oturum.YetkiIste(KullaniciRolu.Acente, KullaniciRolu.HasarUzmani);
             return vt.ExecuteQuery(@"
                 SELECT Tur, COUNT(*) AS Adet FROM Policeler GROUP BY Tur ORDER BY COUNT(*) DESC, Tur");
         }
@@ -253,6 +259,7 @@ namespace SigortaPoliceYonetimi.Data
                 Telefon = telefon;
                 ToplamPrim = Prim.Sifir;
                 Odenen = Prim.Sifir;
+                Kalan = Prim.Sifir;
             }
 
             public void PoliceEkle(string durum, Prim prim, Prim odenen)
@@ -262,13 +269,11 @@ namespace SigortaPoliceYonetimi.Data
                 // İptal edilen poliçede yalnızca ödenmiş kısım prim sayılır (kalan borç doğmaz).
                 ToplamPrim = ToplamPrim + (durum == "Iptal" ? odenen : prim);   // müşterinin primleri + ile toplanır
                 Odenen = Odenen + odenen;
+                if (durum != "Iptal" && odenen < prim) Kalan = Kalan + (prim - odenen);
             }
 
-            /// <summary>Kalan borç; fazla ödeme varsa sıfır (Prim negatif olamaz).</summary>
-            public Prim Kalan
-            {
-                get { return Odenen < ToplamPrim ? ToplamPrim - Odenen : Prim.Sifir; }
-            }
+            /// <summary>Kalan borç poliçe poliçe toplanır: bir poliçedeki fazla ödeme başka poliçenin borcunu azaltmaz (Ödemeler sayfasıyla aynı).</summary>
+            public Prim Kalan { get; private set; }
         }
     }
 }
