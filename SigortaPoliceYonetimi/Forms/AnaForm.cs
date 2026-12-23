@@ -203,6 +203,7 @@ namespace SigortaPoliceYonetimi.Forms
         {
             bool acente = Oturum.Yetkili(KullaniciRolu.Acente);
             bool yonetici = Oturum.Yetkili();   // yalnızca yönetici için true
+            if (Oturum.MusteriMi) { MusteriSayfalariniTanimla(); return; }
             // Poliçe listesi, prim listesi ve hasarlar tüm rollere açık (hasar uzmanı inceleme yapar).
 
             Ekle(GrupGenel, "Özet", "Özet", Tema.Ikon.Ev, true, () =>
@@ -218,6 +219,22 @@ namespace SigortaPoliceYonetimi.Forms
             Ekle(GrupFinans, "Ödemeler", "Ödemeler", Tema.Ikon.Kart, acente, () => new OdemeListeForm());
             Ekle(GrupFinans, "Raporlar", "Raporlar", Tema.Ikon.Rapor, yonetici, () => new RaporForm());
             Ekle(GrupFinans, "Tarifeler", "Prim tarifeleri", Tema.Ikon.Etiket, yonetici, () => new TarifeForm());
+            Ekle(GrupYonetim, "Kullanıcılar", "Kullanıcılar", Tema.Ikon.Hesap, yonetici, () => new KullaniciListeForm());
+            Ekle(GrupGenel, "Hesap ayarları", "Hesap ayarları", Tema.Ikon.Ayar, true, () => new HesapAyarlariPaneli()).MenudeGoster = false;
+        }
+
+        /// <summary>Müşteri menüsü: personel ekranlarından ayrı, yalnız kendi kayıtları. Ana sayfanın anahtarı "Özet"tir (varsayılan sayfa).</summary>
+        private void MusteriSayfalariniTanimla()
+        {
+            Ekle(GrupGenel, "Özet", "Ana sayfa", Tema.Ikon.Ev, true, () =>
+            {
+                MusteriOzetPaneli p = new MusteriOzetPaneli();
+                p.SayfaIstendi += SayfaAc;
+                return p;
+            });
+            Ekle(GrupKayitlar, "Poliçelerim", "Poliçelerim", Tema.Ikon.Belge, true, () => new MusteriKayitlarPaneli("Poliçelerim"));
+            Ekle(GrupKayitlar, "Hasarlarım", "Hasarlarım", Tema.Ikon.Araba, true, () => new MusteriKayitlarPaneli("Hasarlarım"));
+            Ekle(GrupKayitlar, "Ödemelerim", "Ödemelerim", Tema.Ikon.Kart, true, () => new MusteriKayitlarPaneli("Ödemelerim"));
             Ekle(GrupGenel, "Hesap ayarları", "Hesap ayarları", Tema.Ikon.Ayar, true, () => new HesapAyarlariPaneli()).MenudeGoster = false;
         }
 
@@ -230,7 +247,7 @@ namespace SigortaPoliceYonetimi.Forms
 
         // ---------------- Sol menü (Öneri A: beyaz aktif hap + ikon kutuları + grup başlıkları) ----------------
 
-        private const string GrupGenel = "Genel", GrupKayitlar = "Kayıtlar", GrupFinans = "Finans";
+        private const string GrupGenel = "Genel", GrupKayitlar = "Kayıtlar", GrupFinans = "Finans", GrupYonetim = "Yönetim";
 
         /// <summary>Sol menü renkleri: açık modda yeşil, koyu modda lacivert tonlar (Tema.Koyu'ya göre).</summary>
         private static class MenuRenk
@@ -291,7 +308,7 @@ namespace SigortaPoliceYonetimi.Forms
             List<Control> sirali = new List<Control>();   // yukarıdan aşağıya
             string bekleyenHasar = BekleyenHasarSayisi();
             bool ilkGrup = true;
-            foreach (string grup in new[] { GrupGenel, GrupKayitlar, GrupFinans })
+            foreach (string grup in new[] { GrupGenel, GrupKayitlar, GrupFinans, GrupYonetim })
             {
                 List<Sayfa> gruptakiler = sayfalar.Where(x => x.Grup == grup && x.Gorunur && x.MenudeGoster).ToList();
                 if (gruptakiler.Count == 0) continue;
@@ -341,6 +358,7 @@ namespace SigortaPoliceYonetimi.Forms
         /// <summary>Sol menüde Hasarlar'ın yanında görünen bekleyen hasar sayısı (yoksa boş).</summary>
         private static string BekleyenHasarSayisi()
         {
+            if (Oturum.MusteriMi) return null;   // tüm şirketin sayısı müşteriye gösterilmez
             try
             {
                 DataRow ozet = new RaporIslemleri().Ozet();

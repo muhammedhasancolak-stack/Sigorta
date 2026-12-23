@@ -6,6 +6,6 @@ namespace SigortaPoliceYonetimi.Forms
     /// <summary>Müşteri panelinde poliçe, hasar ve ödeme listeleri.</summary>
     public class MusteriKayitlarPaneli : UserControl
     {
-        public MusteriKayitlarPaneli() { Text = "Kayıtlarım"; }
+        public MusteriKayitlarPaneli(string sayfa) { Text = sayfa; }
     }
 }
