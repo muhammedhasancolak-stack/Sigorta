@@ -338,10 +338,12 @@ namespace SigortaPoliceYonetimi.Forms
         {
             private const int WM_NCHITTEST = 0x84, HTTRANSPARENT = -1, GWL_STYLE = -16, WS_CLIPCHILDREN = 0x02000000;
             private readonly Control kutu;
+            private readonly Control sayiOku;   // sayı kutusunun gerçek ok düğmeleri
 
             public OkOrtusu(Control kutu)
             {
                 this.kutu = kutu;
+                if (kutu is NumericUpDown) sayiOku = kutu.Controls[0];   // örtü eklenince sıra değişir, baştan alınır
                 SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
                 SetStyle(ControlStyles.Selectable, false);
                 TabStop = false;
@@ -361,7 +363,7 @@ namespace SigortaPoliceYonetimi.Forms
             private void Yerles(object sender, EventArgs e)
             {
                 // Sayı kutusunda gerçek ok düğmeleri kadar yer kaplar; sağa yaslı tutarın son hanesi örtülmesin
-                int gen = kutu is DateTimePicker ? 36 : kutu is NumericUpDown ? kutu.Controls[0].Width + 1 : 21;
+                int gen = kutu is DateTimePicker ? 36 : kutu is NumericUpDown ? sayiOku.Width + 1 : 21;
                 Bounds = new Rectangle(kutu.ClientSize.Width - gen, 0, gen, kutu.ClientSize.Height);
             }
 
