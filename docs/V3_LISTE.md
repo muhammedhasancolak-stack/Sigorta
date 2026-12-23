@@ -82,7 +82,7 @@
 | E4 | Y | Ödemeler ve taksit takibi | Maketi yok; tasarımda serbestlik verildi | 2 | Kodlandı; ekran testi bekliyor |
 | E5 | O | Uygulama içi bildirimler (zil) | Onaylı maketler: ZBildirim, ZBildirimTum | 2 | Kodlandı; ekran testi bekliyor |
 | E6 | O | Kullanıcı yönetimi (yönetici) | Maketi yok; tasarımda serbestlik verildi | 2 | Kodlandı; ekran testi bekliyor |
-| E7 | O | Müşteri paneli: kendi poliçe, hasar ve ödemeleri; hasar bildirimi; prim teklifi | Maketi yok; tasarımda serbestlik verildi. Hesap, TC + poliçe no ile bağlanır | 3 | Bekliyor |
+| E7 | O | Müşteri paneli: kendi poliçe, hasar ve ödemeleri; hasar bildirimi; prim teklifi | Maketi yok; tasarımda serbestlik verildi. Hesap, TC + poliçe no ile bağlanır | 3 | Kodlandı; ekran testi bekliyor |
 | E8 | O | Otomatik testler (iş kuralları) | Testler ayrı `SigortaDB_Test` veritabanında çalışır | 2–3 | Bekliyor |
 
 ## 5. Senin kararını bekleyenler ve ertelenenler
