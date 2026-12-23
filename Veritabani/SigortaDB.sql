@@ -86,14 +86,19 @@ CREATE TABLE dbo.Musteriler
     MusteriId    INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Musteriler PRIMARY KEY,
     Ad           NVARCHAR(50)  NOT NULL,
     Soyad        NVARCHAR(50)  NOT NULL,
-    TcKimlikNo   CHAR(11)      NOT NULL CONSTRAINT UQ_Musteriler_Tc UNIQUE,
+    TcKimlikNo   CHAR(11)      NULL,       -- yalnız ilk kayıt için; uygulama ilk açılışta şifreler ve boşaltır
     Telefon      NVARCHAR(15)  NULL,
     Adres        NVARCHAR(250) NULL,
     Eposta       NVARCHAR(100) NULL,
     DogumTarihi  DATE          NULL,
     KayitTarihi  DATETIME      NOT NULL CONSTRAINT DF_Musteriler_KayitTarihi DEFAULT (GETDATE()),
-    CONSTRAINT CK_Musteriler_Tc CHECK (TcKimlikNo NOT LIKE '%[^0-9]%' AND LEFT(TcKimlikNo, 1) <> '0')
+    TcSifreli    VARBINARY(100) NULL,      -- AES-256; anahtar veritabanında değil, uygulamanın çalıştığı bilgisayarda
+    TcOzet       BINARY(32)     NULL,      -- anahtarlı özet (HMAC-SHA256): arama ve tekrar denetimi
+    CONSTRAINT CK_Musteriler_Tc CHECK (TcKimlikNo NOT LIKE '%[^0-9]%' AND LEFT(TcKimlikNo, 1) <> '0'),
+    CONSTRAINT CK_Musteriler_TcVar CHECK (TcKimlikNo IS NOT NULL OR (TcSifreli IS NOT NULL AND TcOzet IS NOT NULL))
 );
+GO
+CREATE UNIQUE INDEX UX_Musteriler_TcOzet ON dbo.Musteriler(TcOzet) WHERE TcOzet IS NOT NULL;
 GO
 
 /* =====================================================================
@@ -562,7 +567,6 @@ SELECT  p.PoliceId,
         p.PoliceNo,
         p.Tur,
         m.Ad + N' ' + m.Soyad           AS Musteri,
-        m.TcKimlikNo,
         p.BaslangicTarihi,
         p.BitisTarihi,
         DATEDIFF(DAY, CAST(GETDATE() AS DATE), p.BitisTarihi) AS KalanGun,

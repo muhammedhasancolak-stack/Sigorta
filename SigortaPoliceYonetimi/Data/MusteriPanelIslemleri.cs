@@ -117,9 +117,9 @@ namespace SigortaPoliceYonetimi.Data
                     object bulunan = b.ExecuteScalar(@"
                         SELECT m.MusteriId FROM Musteriler m
                         JOIN   Policeler p ON p.MusteriId = m.MusteriId
-                        WHERE  m.TcKimlikNo = @tc AND p.PoliceNo = @no
+                        WHERE  m.TcOzet = @tc AND p.PoliceNo = @no
                           AND  NOT EXISTS (SELECT 1 FROM Kullanicilar k WHERE k.MusteriId = m.MusteriId)",
-                        VeriTabani.Parametre("@tc", tc), VeriTabani.Parametre("@no", policeNo));
+                        TcIslemleri.OzetParametresi("@tc", tc), VeriTabani.Parametre("@no", policeNo));
                     if (bulunan == null)
                     {
                         // Hata burada fırlatılmaz: işlem geri alınırsa deneme sayılmamış olur
@@ -198,7 +198,7 @@ namespace SigortaPoliceYonetimi.Data
             DataTable t = vt.ExecuteQuery("SELECT * FROM Musteriler WHERE MusteriId = @m", VeriTabani.Parametre("@m", BagliMusteriNo()));
             if (t.Rows.Count == 0) throw new InvalidOperationException("Müşteri kaydınız bulunamadı. Acentenize başvurun.");
             DataRow r = t.Rows[0];
-            return new Musteri(r["Ad"].ToString(), r["Soyad"].ToString(), r["TcKimlikNo"].ToString(), r["Telefon"] as string, r["Adres"] as string)
+            return new Musteri(r["Ad"].ToString(), r["Soyad"].ToString(), TcIslemleri.Oku(r), r["Telefon"] as string, r["Adres"] as string)
             {
                 MusteriId = Convert.ToInt32(r["MusteriId"]),
                 Eposta = r["Eposta"] as string,

@@ -65,7 +65,7 @@ class V3Kurallar
         if (db != "SigortaDB_TestA") { Console.WriteLine("DURDURULDU: test veritabanı değil (" + db + ")"); return 2; }
         Console.WriteLine("Veritabanı: " + db);
 
-        Tarife.Yukleyici = () => new TarifeIslemleri().Hepsi();
+        Tarife.Yukleyici = () => new TarifeIslemleri().Hepsi(); TcIslemleri.Hazirla();
         pi = new PoliceIslemleri(); hi = new HasarIslemleri(); mi = new MusteriIslemleri(); ti = new TarifeIslemleri(); ri = new RaporIslemleri();
 
         Action[] bolumler = { SureDolanlar, PrimKoruma, TarifeDegerleri, DurumKorumasi, KapsamVeTeminat, PlakaCakismasi, Yetkiler,

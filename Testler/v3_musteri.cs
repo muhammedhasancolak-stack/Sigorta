@@ -40,7 +40,7 @@ class V3Musteri
     static object Tek(string sql) { return vt.ExecuteScalar(sql); }
     static int Say(string sql) { return Convert.ToInt32(vt.ExecuteScalar(sql)); }
     static int Sql(string sql) { return vt.ExecuteNonQuery(sql); }
-    static string Tc(int m) { return Tek("SELECT TcKimlikNo FROM Musteriler WHERE MusteriId = " + m).ToString(); }
+    static string Tc(int m) { return TcSifreleme.Coz((byte[])Tek("SELECT TcSifreli FROM Musteriler WHERE MusteriId = " + m)); }
     static string PoliceNo(int m) { return Tek("SELECT TOP 1 PoliceNo FROM Policeler WHERE MusteriId = " + m + " ORDER BY PoliceId").ToString(); }
 
     /// <summary>Kayıt ol + e-posta doğrulama + oturum; kullanıcı numarasını döndürür.</summary>
@@ -62,7 +62,7 @@ class V3Musteri
         vt = new VeriTabani();
         string db = Tek("SELECT DB_NAME()").ToString();
         if (db != "SigortaDB_TestE") { Console.WriteLine("DURDURULDU: test veritabanı değil (" + db + ")"); return 2; }
-        Tarife.Yukleyici = () => new TarifeIslemleri().Hepsi();
+        Tarife.Yukleyici = () => new TarifeIslemleri().Hepsi(); TcIslemleri.Hazirla();
         mp = new MusteriPanelIslemleri();
         Sql("UPDATE Kullanicilar SET MusteriId = NULL WHERE KullaniciAdi LIKE N'e7[_]%'");   // önceki denemenin bağları
         // Müşteri 1 için bugün geçerli, 2 için de en az bir poliçe örnek veride var

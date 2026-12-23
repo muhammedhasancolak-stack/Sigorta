@@ -37,6 +37,8 @@ builder.Services.AddRateLimiter(o =>
 });
 
 var app = builder.Build();
+// Boşsa masaüstüyle aynı varsayılan yer kullanılır (testler ayrı dosya verir)
+if (app.Configuration["TcAnahtarYolu"] is { Length: > 0 } anahtarYolu) SigortaPoliceYonetimi.Data.TcSifreleme.AnahtarYolu = anahtarYolu;
 
 // Güvenlik başlıkları + ortak hata yanıtı: telefon her durumda {hata: "..."} biçiminde Türkçe mesaj alır.
 app.Use(async (c, sonraki) =>

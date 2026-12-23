@@ -141,7 +141,7 @@ class V3Bildirim
             .Select(t => Bildirim.GoreliZaman(t, s))) == "Az önce|5 dk önce|Bugün 09:00|Dün 14:00|10 Aralık|10 Aralık 2025");
 
         Console.WriteLine("--- Prim değişince Ödemeler ile aynı");
-        Tarife.Yukleyici = () => new TarifeIslemleri().Hepsi();
+        Tarife.Yukleyici = () => new TarifeIslemleri().Hepsi(); TcIslemleri.Hazirla();
         Sql("DELETE FROM TaksitPlani; DELETE FROM Bildirimler WHERE Tur = N'Odeme'; DELETE FROM Odemeler WHERE PoliceId = 1; UPDATE Policeler SET PrimTutari = 4000 WHERE PoliceId = 1");
         Sql("INSERT INTO TaksitPlani (PoliceId, TaksitNo, VadeTarihi, Tutar) SELECT 1, n, DATEADD(DAY, n - 10, CAST(GETDATE() AS DATE)), 1000 FROM (VALUES (1),(2),(3),(4)) x(n)");
         Func<Kullanici, List<Bildirim>> odemeler = k => Uret(k).Where(b => b.Tur == "Odeme").ToList();

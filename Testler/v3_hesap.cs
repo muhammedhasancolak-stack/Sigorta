@@ -48,7 +48,7 @@ class V3Hesap
         string db = Tek("SELECT DB_NAME()").ToString();
         if (db != "SigortaDB_TestB") { Console.WriteLine("DURDURULDU: test veritabanı değil (" + db + ")"); return 2; }
         hi = new HesapIslemleri(); ky = new KullaniciYonetimi(); ki = new KullaniciIslemleri();
-        Tarife.Yukleyici = () => new TarifeIslemleri().Hepsi();
+        Tarife.Yukleyici = () => new TarifeIslemleri().Hepsi(); TcIslemleri.Hazirla();
         Kullanici yon = new Kullanici(3, "yonetici", "Test Yönetici", "Yonetici");
         if (a.Length == 2 && a[0] == "resim") { Resim(a[1], yon); return 0; }
 

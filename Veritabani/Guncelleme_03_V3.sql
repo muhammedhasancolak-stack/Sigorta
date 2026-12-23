@@ -142,6 +142,41 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_DogrulamaKodlari_Kull
     CREATE INDEX IX_DogrulamaKodlari_Kullanici ON dbo.DogrulamaKodlari(KullaniciId, Amac, Kullanildi);
 GO
 
+/* ---------- 9) TC kimlik no şifreli saklanır ---------- */
+-- Burada yalnız sütunlar hazırlanır; açık TC'leri uygulama ilk açılışta şifreler (anahtar SQL Server'da değildir).
+IF COL_LENGTH(N'dbo.Musteriler', N'TcSifreli') IS NULL
+    ALTER TABLE dbo.Musteriler ADD TcSifreli VARBINARY(100) NULL;
+IF COL_LENGTH(N'dbo.Musteriler', N'TcOzet') IS NULL
+    ALTER TABLE dbo.Musteriler ADD TcOzet BINARY(32) NULL;
+GO
+IF EXISTS (SELECT 1 FROM sys.key_constraints WHERE name = N'UQ_Musteriler_Tc')
+    ALTER TABLE dbo.Musteriler DROP CONSTRAINT UQ_Musteriler_Tc;
+IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.Musteriler') AND name = N'TcKimlikNo' AND is_nullable = 0)
+    ALTER TABLE dbo.Musteriler ALTER COLUMN TcKimlikNo CHAR(11) NULL;
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_Musteriler_TcOzet')
+    CREATE UNIQUE INDEX UX_Musteriler_TcOzet ON dbo.Musteriler(TcOzet) WHERE TcOzet IS NOT NULL;
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_Musteriler_TcVar')
+    ALTER TABLE dbo.Musteriler ADD CONSTRAINT CK_Musteriler_TcVar
+        CHECK (TcKimlikNo IS NOT NULL OR (TcSifreli IS NOT NULL AND TcOzet IS NOT NULL));
+GO
+-- Poliçe listesi görünümünden TC çıkarılır
+ALTER VIEW dbo.vw_PoliceListesi
+AS
+SELECT  p.PoliceId,
+        p.PoliceNo,
+        p.Tur,
+        m.Ad + N' ' + m.Soyad           AS Musteri,
+        p.BaslangicTarihi,
+        p.BitisTarihi,
+        DATEDIFF(DAY, CAST(GETDATE() AS DATE), p.BitisTarihi) AS KalanGun,
+        p.PrimTutari,
+        p.TeminatTutari,
+        p.Durum,
+        COALESCE(p.Plaka, p.KonutAdresi) AS SigortaKonusu
+FROM    dbo.Policeler  p
+JOIN    dbo.Musteriler m ON m.MusteriId = p.MusteriId;
+GO
+
 PRINT N'Güncelleme 03 (v3) tamamlandı: ' + DB_NAME();
 GO
 SET NOEXEC OFF;

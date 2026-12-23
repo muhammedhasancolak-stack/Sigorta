@@ -49,7 +49,7 @@ class V3Odeme
         vt = new VeriTabani();
         string db = Tek("SELECT DB_NAME()").ToString();
         if (db != "SigortaDB_TestC") { Console.WriteLine("DURDURULDU: test veritabanı değil (" + db + ")"); return 2; }
-        Tarife.Yukleyici = () => new TarifeIslemleri().Hepsi();
+        Tarife.Yukleyici = () => new TarifeIslemleri().Hepsi(); TcIslemleri.Hazirla();
         oi = new OdemeIslemleri();
         Oturum.Ac(acente);
         if (a.Length == 2 && a[0] == "resim") { Resim(a[1]); return 0; }

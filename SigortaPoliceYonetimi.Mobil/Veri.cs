@@ -3,6 +3,7 @@ using System.Data;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Data.SqlClient;
+using SigortaPoliceYonetimi.Data;
 
 namespace SigortaPoliceYonetimi.Mobil;
 
@@ -46,6 +47,19 @@ public class Veri(IConfiguration ayar, ILogger<Veri> gunluk)
 
     // ---------------- Müşterinin hasar bildirimi ----------------
 
+    /// <summary>Veritabanında TC şifreli durur; arama anahtarlı özetle yapılır. 11 rakam değilse eşleşmeyen boş özet döner.</summary>
+    private byte[] TcOzeti(string tc)
+    {
+        tc = tc.Trim();
+        if (tc.Length != 11 || !tc.All(char.IsAsciiDigit)) return [];
+        try { return TcSifreleme.Ozet(tc); }
+        catch (TcAnahtariYokException ex)
+        {
+            gunluk.LogError(ex, "TC anahtarı okunamadı");
+            throw new KullaniciHatasi("Hizmet şu an kullanılamıyor. Acentenize başvurun.");
+        }
+    }
+
     /// <summary>TC ve poliçe no eşleşirse poliçenin özetini döndürür; eşleşmezse denemeyi loglar ve hata verir.</summary>
     public async Task<PoliceOzeti> PoliceDogrulaAsync(string tc, string policeNo, string ip)
     {
@@ -54,8 +68,8 @@ public class Veri(IConfiguration ayar, ILogger<Veri> gunluk)
             SELECT p.PoliceId, p.PoliceNo, p.Tur, m.Ad + N' ' + m.Soyad AS Musteri, p.TeminatTutari,
                    p.BaslangicTarihi, p.BitisTarihi, p.Durum
             FROM   Policeler p JOIN Musteriler m ON m.MusteriId = p.MusteriId
-            WHERE  m.TcKimlikNo = @tc AND p.PoliceNo = @no",
-            ("@tc", tc.Trim()), ("@no", policeNo.Trim().ToUpperInvariant())))
+            WHERE  m.TcOzet = @tc AND p.PoliceNo = @no",
+            ("@tc", TcOzeti(tc)), ("@no", policeNo.Trim().ToUpperInvariant())))
         await using (var r = await k.ExecuteReaderAsync())
         {
             if (await r.ReadAsync())

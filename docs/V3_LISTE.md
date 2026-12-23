@@ -83,7 +83,7 @@
 | E5 | O | Uygulama içi bildirimler (zil) | Onaylı maketler: ZBildirim, ZBildirimTum | 2 | Tamam (ekran testi geçti, 23 Ara) |
 | E6 | O | Kullanıcı yönetimi (yönetici) | Maketi yok; tasarımda serbestlik verildi | 2 | Tamam (ekran testi geçti, 23 Ara) |
 | E7 | O | Müşteri paneli: kendi poliçe, hasar ve ödemeleri; hasar bildirimi; prim teklifi | Maketi yok; tasarımda serbestlik verildi. Hesap, TC + poliçe no ile bağlanır | 3 | Tamam (ekran testi geçti, 23 Ara) |
-| E8 | O | Otomatik testler (iş kuralları) | Testler ayrı `SigortaDB_Test` veritabanında çalışır | 3 | ✅ 533 kural denemesi, `Testler/calistir.sh` ile çalışır |
+| E8 | O | Otomatik testler (iş kuralları) | Testler ayrı `SigortaDB_Test` veritabanında çalışır | 3 | ✅ 565 kural denemesi, `Testler/calistir.sh` ile çalışır |
 
 ## 5. Senin kararını bekleyenler ve ertelenenler
 
@@ -93,7 +93,7 @@
 | B2 | Hafta 6: 20 maddelik test senaryosu, rapor, demo | Belge; biçimini senin belirlemen gerekiyor |
 | B3 | Telefon bağlantısında HTTPS | Kendi sertifikamızla telefon uyarı gösterir; şimdilik HTTP |
 | B4 | Yüksek ekran ölçeğinde (%125) yazıların yumuşak görünmesi | Tüm yerleşimi etkileyen riskli iş; ayrı denenmeli |
-| B5 | TC'nin veritabanında şifrelenmesi | Mevcut veriyi değiştirir, "yalnız ekleme" kararının dışında |
+| B5 | TC'nin veritabanında şifrelenmesi | ✅ Hiro onayladı (23 Ara): AES-256, anahtar bu bilgisayarda (DPAPI), parolalı yedeği Hesap ayarları'ndan alınır |
 | B6 | Bluetooth her girişte zorunlu olsun mu | Bugün yalnız QR girişinde ek kontrol |
 | B7 | Koyu mod, tarih seçici ve takvimin tamamen kendi çizimimiz olması | Büyük iş, etkisi az |
 | B8 | Müşteri listesinde kurgusal görünmeyen bir kayıt ve bir hasarda şaka gibi açıklama var | Sunumdan önce senin bakman gerekiyor; silinmedi |

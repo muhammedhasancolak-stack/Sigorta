@@ -123,13 +123,20 @@ namespace SigortaPoliceYonetimi.Forms
 
         private KartPanel UygulamaKarti()
         {
-            KartPanel k = new KartPanel { Height = 124 };
+            bool yonetici = Oturum.Aktif != null && Oturum.Aktif.Rol == KullaniciRolu.Yonetici;
+            KartPanel k = new KartPanel { Height = yonetici ? 196 : 124 };
             k.Controls.Add(KartBasligi("Uygulama"));
             Button btnHakkinda = Buton("btnHakkinda", "Hakkında", 110);
             btnHakkinda.Click += (s, e) => BilgiPenceresi("Sigorta360 · Sürüm " + AnaForm.Surum,
                 "Sigorta poliçe yönetimi\nNesne Yönelimli Programlama Dersi Projesi\nMuhammet Hasan Ali ÇOLAK – 363425016");
             Satir(k, 52, Tema.Ikon.Bilgi, "Sigorta360 · Sürüm " + AnaForm.Surum, "NYP dersi final projesi", null, btnHakkinda);
             lblVeritabani = (Label)k.Controls[k.Controls.Count - 2];   // satırın açıklama yazısı
+            if (yonetici)
+            {
+                Button btnAnahtar = Buton("btnTcAnahtar", "Yedek al", 110);
+                btnAnahtar.Click += (s, e) => { using (TcAnahtarForm f = new TcAnahtarForm(false, null)) f.ShowDialog(FindForm()); };
+                Satir(k, 124, Tema.Ikon.Kilit, "TC şifreleme anahtarı", "Bilgisayar bozulursa TC'ler yalnız bu yedekle açılır.", null, btnAnahtar);
+            }
             return k;
         }
 

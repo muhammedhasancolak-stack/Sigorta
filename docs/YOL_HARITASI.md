@@ -24,7 +24,7 @@ Sıra ve kapsam değişebilir; ad, renk ve logo geçicidir.
 - ✅ **E-posta doğrulama:** 6 haneli kod. E-posta ayarı girilirse Gmail ile gönderilir; girilmezse test modunda kod ekranda gösterilir.
 - ✅ **Şifremi unuttum:** Kodla şifre sıfırlama (test modunda yalnız müşteri hesapları).
 - ✅ **Hesap kilidi ve giriş geçmişi:** 5 hatalı girişte 15 dakika kilit; geçmiş girişler Hesap ayarları'nda görünür.
-- **Kişisel verilerin korunması:** TC kimlik no ekranda ve çıktıda maskeli ✅; veritabanında şifreleme yapılmadı.
+- **Kişisel verilerin korunması:** TC kimlik no ekranda ve çıktıda maskeli ✅; veritabanında şifreli (AES-256) ✅. Telefon, adres, e-posta ve fotoğraflar açık durur.
 - **Profil ve hesap ayarları:** Şifre değiştirme ✅, hesap silme isteği ✅ (yalnız işaretlenir, veri silinmez; 30 gün içinde giriş yapılırsa istek iptal olur); tema seçimi (koyu mod) yapılmadı.
 
 ## Sürüm 1.1 – Müşteri paneli

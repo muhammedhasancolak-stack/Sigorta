@@ -35,12 +35,46 @@ namespace SigortaPoliceYonetimi
                 return;
             }
 
+            if (guncel == true && !TcHazirla()) return;
+
             // Süresi geçmiş poliçeler girişten önce "Süresi doldu" yapılır; veritabanı kapalıysa giriş ekranı yine açılır.
             if (guncel == true)
                 try { new PoliceIslemleri().SuresiDolanlariIsle(); } catch (Exception ex) { LogYazici.HataYaz(ex); }
 
             try { Calistir(); }
             finally { MobilBaglanti.SunucuyuDurdur(); }   // bizim başlattığımız telefon sunucusu ağa açık kalmasın
+        }
+
+        /// <summary>
+        /// Açık yazılmış TC'leri şifreler ve anahtarı denetler. Anahtar yoksa yedeğini ister; o da yoksa uygulama açılmaz
+        /// (yeni anahtar üretilseydi eski TC'ler bir daha okunamazdı).
+        /// </summary>
+        private static bool TcHazirla()
+        {
+            while (true)
+            {
+                try
+                {
+                    int adet = TcIslemleri.Hazirla();
+                    if (adet > 0)
+                        Mesaj.Uyari(null, "TC kimlik numaraları şifrelendi", adet + " müşterinin TC kimlik numarası artık veritabanında şifreli duruyor.\n\n"
+                            + "Şifreleri açan anahtar yalnız bu bilgisayarda. Yönetici hesabıyla girip Hesap ayarları sayfasından anahtarın yedeğini alın; "
+                            + "bilgisayar bozulursa yedek olmadan TC'ler okunamaz.");
+                    return true;
+                }
+                catch (TcAnahtariYokException ex)
+                {
+                    LogYazici.HataYaz(ex);
+                    using (TcAnahtarForm f = new TcAnahtarForm(true, ex.Message))
+                        if (f.ShowDialog() != DialogResult.OK) return false;
+                }
+                catch (Exception ex)
+                {
+                    LogYazici.HataYaz(ex);
+                    Mesaj.Hata(null, "TC kimlik numaraları hazırlanamadı", "Uygulama güvenlik için açılmadı; kayıtlarınız değişmedi. Yeniden deneyin.\n\nAyrıntı: " + ex.Message);
+                    return false;
+                }
+            }
         }
 
         /// <summary>Veritabanında v3 güncellemesi var mı? Veritabanına ulaşılamadıysa null.</summary>

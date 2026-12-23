@@ -7,12 +7,6 @@ namespace SigortaPoliceYonetimi.Data
     /// <summary>Musteriler tablosu için ekleme, güncelleme, silme ve listeleme işlemleri.</summary>
     public class MusteriIslemleri
     {
-        /// <summary>
-        /// Listelerde TC'nin maskeli hâli (123******50); <see cref="Musteri.TcMaskele"/> ile aynı kural.
-        /// Musteriler tablosu sorguda "m" adıyla geçmelidir.
-        /// </summary>
-        internal const string TcMaskeSql = "LEFT(m.TcKimlikNo, 3) + N'******' + RIGHT(m.TcKimlikNo, 2)";
-
         private const string KayitYok = "Müşteri bulunamadı; başka bir kullanıcı silmiş olabilir. Listeyi yenileyin.";
 
         private readonly VeriTabani vt = new VeriTabani();
@@ -22,24 +16,27 @@ namespace SigortaPoliceYonetimi.Data
         {
             Oturum.YetkiIste(KullaniciRolu.Acente, KullaniciRolu.HasarUzmani);
             const string sql = @"
-                SELECT m.MusteriId, m.Ad, m.Soyad, " + TcMaskeSql + @" AS [TC Kimlik No], m.Telefon, m.Eposta AS [E-posta], m.Adres
+                SELECT m.MusteriId, m.Ad, m.Soyad, m.TcSifreli AS [TC Kimlik No], m.Telefon, m.Eposta AS [E-posta], m.Adres
                 FROM   Musteriler m
                 WHERE  @arama = N''
                    OR  m.Ad + N' ' + m.Soyad LIKE N'%' + @arama + N'%'
-                   OR  m.TcKimlikNo = @tam
+                   OR  m.TcOzet = @tam
                 ORDER BY m.Ad, m.Soyad";
 
-            return vt.ExecuteQuery(sql, VeriTabani.Parametre("@arama", VeriTabani.LikeKacis(arama)),
-                VeriTabani.Parametre("@tam", (arama ?? "").Trim()));
+            return TcIslemleri.MaskeleSutun(vt.ExecuteQuery(sql, VeriTabani.Parametre("@arama", VeriTabani.LikeKacis(arama)),
+                TcIslemleri.OzetParametresi("@tam", arama)), "TC Kimlik No");
         }
 
         /// <summary>ComboBox'larda kullanmak için kısa liste (TC maskeli).</summary>
         public DataTable SecimListesi()
         {
             Oturum.YetkiIste(KullaniciRolu.Acente, KullaniciRolu.HasarUzmani);
-            return vt.ExecuteQuery(@"
-                SELECT m.MusteriId, m.Ad + N' ' + m.Soyad + N' (' + " + TcMaskeSql + @" + N')' AS Gosterim
-                FROM   Musteriler m ORDER BY m.Ad, m.Soyad");
+            DataTable t = new DataTable();
+            t.Columns.Add("MusteriId", typeof(int));
+            t.Columns.Add("Gosterim");
+            foreach (DataRow r in vt.ExecuteQuery("SELECT MusteriId, Ad + N' ' + Soyad AS AdSoyad, TcSifreli FROM Musteriler ORDER BY Ad, Soyad").Rows)
+                t.Rows.Add(r["MusteriId"], r["AdSoyad"] + " (" + TcIslemleri.Maskeli(r["TcSifreli"]) + ")");
+            return t;
         }
 
         public Musteri Getir(int musteriId)
@@ -51,7 +48,7 @@ namespace SigortaPoliceYonetimi.Data
 
             DataRow r = t.Rows[0];
             Musteri m = new Musteri(
-                r["Ad"].ToString(), r["Soyad"].ToString(), r["TcKimlikNo"].ToString(),
+                r["Ad"].ToString(), r["Soyad"].ToString(), TcIslemleri.Oku(r),
                 r["Telefon"] as string, r["Adres"] as string);
             m.MusteriId = musteriId;
             m.Eposta = r["Eposta"] as string;
@@ -63,8 +60,8 @@ namespace SigortaPoliceYonetimi.Data
         {
             Oturum.YetkiIste(KullaniciRolu.Acente, KullaniciRolu.HasarUzmani);
             object sonuc = vt.ExecuteScalar(
-                "SELECT COUNT(*) FROM Musteriler WHERE TcKimlikNo = @tc AND MusteriId <> @id",
-                VeriTabani.Parametre("@tc", tc), VeriTabani.Parametre("@id", haricMusteriId));
+                "SELECT COUNT(*) FROM Musteriler WHERE TcOzet = @tc AND MusteriId <> @id",
+                TcIslemleri.OzetParametresi("@tc", tc), VeriTabani.Parametre("@id", haricMusteriId));
             return Convert.ToInt32(sonuc) > 0;
         }
 
@@ -78,8 +75,8 @@ namespace SigortaPoliceYonetimi.Data
             vt.IslemIcinde(b =>
             {
                 yeniId = Convert.ToInt32(b.ExecuteScalar(@"
-                    INSERT INTO Musteriler (Ad, Soyad, TcKimlikNo, Telefon, Adres, Eposta, DogumTarihi)
-                    VALUES (@ad, @soyad, @tc, @tel, @adres, @eposta, @dogum);
+                    INSERT INTO Musteriler (Ad, Soyad, TcSifreli, TcOzet, Telefon, Adres, Eposta, DogumTarihi)
+                    VALUES (@ad, @soyad, @tc, @tcOzet, @tel, @adres, @eposta, @dogum);
                     SELECT CAST(SCOPE_IDENTITY() AS INT);",
                     Parametreler(m)));
                 b.Logla("MusteriEkle", "Müşteri #" + yeniId + " (" + m.AdSoyad + ") eklendi.");
@@ -102,7 +99,7 @@ namespace SigortaPoliceYonetimi.Data
             {
                 int etkilenen = b.ExecuteNonQuery(@"
                     UPDATE Musteriler
-                    SET Ad = @ad, Soyad = @soyad, TcKimlikNo = @tc, Telefon = @tel,
+                    SET Ad = @ad, Soyad = @soyad, TcSifreli = @tc, TcOzet = @tcOzet, TcKimlikNo = NULL, Telefon = @tel,
                         Adres = @adres, Eposta = @eposta, DogumTarihi = @dogum
                     WHERE MusteriId = @id", p.ToArray());
                 if (etkilenen == 0)
@@ -140,7 +137,8 @@ namespace SigortaPoliceYonetimi.Data
             {
                 VeriTabani.Parametre("@ad", m.Ad),
                 VeriTabani.Parametre("@soyad", m.Soyad),
-                VeriTabani.Parametre("@tc", m.TcKimlikNo),
+                TcIslemleri.IkiliParametre("@tc", TcSifreleme.Sifrele(m.TcKimlikNo)),
+                TcIslemleri.IkiliParametre("@tcOzet", TcSifreleme.Ozet(m.TcKimlikNo)),
                 VeriTabani.Parametre("@tel", m.Telefon),
                 VeriTabani.Parametre("@adres", m.Adres),
                 VeriTabani.Parametre("@eposta", m.Eposta),

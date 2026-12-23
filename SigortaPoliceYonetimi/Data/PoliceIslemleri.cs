@@ -107,7 +107,7 @@ namespace SigortaPoliceYonetimi.Data
 
             const string sql = @"
                 SELECT v.PoliceId, v.PoliceNo AS [Poliçe No], v.Tur AS [Tür], v.Musteri AS [Müşteri],
-                       " + MusteriIslemleri.TcMaskeSql + @" AS [TC Kimlik No], v.SigortaKonusu AS [Sigorta Konusu],
+                       m.TcSifreli AS [TC Kimlik No], v.SigortaKonusu AS [Sigorta Konusu],
                        v.BaslangicTarihi AS [Başlangıç], v.BitisTarihi AS [Bitiş], v.KalanGun AS [Kalan Gün],
                        v.PrimTutari AS [Prim], v.TeminatTutari AS [Teminat], " + DurumSql + @" AS Durum
                 FROM   vw_PoliceListesi v
@@ -117,20 +117,20 @@ namespace SigortaPoliceYonetimi.Data
                   AND  (@arama = N''
                         OR v.PoliceNo      LIKE N'%' + @arama + N'%'
                         OR v.Musteri       LIKE N'%' + @arama + N'%'
-                        OR m.TcKimlikNo    = @tam
+                        OR m.TcOzet        = @tam
                         OR v.SigortaKonusu LIKE N'%' + @arama + N'%'
                         OR REPLACE(p.Plaka, N' ', N'') LIKE N'%' + @plaka + N'%')
                   AND  (@bas IS NULL OR v.BitisTarihi >= @bas)
                   AND  (@son IS NULL OR v.BitisTarihi <= @son)
                 ORDER BY v.BitisTarihi";
 
-            return vt.ExecuteQuery(sql,
+            return TcIslemleri.MaskeleSutun(vt.ExecuteQuery(sql,
                 VeriTabani.Parametre("@tur", tur ?? ""),
                 VeriTabani.Parametre("@arama", VeriTabani.LikeKacis(arama)),
-                VeriTabani.Parametre("@tam", (arama ?? "").Trim()),
+                TcIslemleri.OzetParametresi("@tam", arama),
                 VeriTabani.Parametre("@plaka", VeriTabani.LikeKacis(KaskoPolice.PlakaSade(arama))),
                 VeriTabani.Parametre("@bas", bitisBaslangic.HasValue ? (object)bitisBaslangic.Value.Date : null),
-                VeriTabani.Parametre("@son", bitisSon.HasValue ? (object)bitisSon.Value.Date : null));
+                VeriTabani.Parametre("@son", bitisSon.HasValue ? (object)bitisSon.Value.Date : null)), "TC Kimlik No");
         }
 
         /// <summary>

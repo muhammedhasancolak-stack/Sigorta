@@ -427,3 +427,7 @@ FodyWeavers.xsd
 
 # Google ile giriş gizli ayarları (örneği: GoogleGiris.ornek.config)
 GoogleGiris.config
+
+# TC sifreleme anahtari ve yedekleri
+*.anahtar
+*.s360anahtar

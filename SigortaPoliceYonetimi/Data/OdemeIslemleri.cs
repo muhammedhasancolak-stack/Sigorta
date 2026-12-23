@@ -68,10 +68,10 @@ namespace SigortaPoliceYonetimi.Data
                 WHERE  @arama = N''
                    OR  p.PoliceNo LIKE N'%' + @arama + N'%'
                    OR  m.Ad + N' ' + m.Soyad LIKE N'%' + @arama + N'%'
-                   OR  m.TcKimlikNo = @tam
+                   OR  m.TcOzet = @tam
                    OR  REPLACE(p.Plaka, N' ', N'') LIKE N'%' + @plaka + N'%'",
                 VeriTabani.Parametre("@arama", VeriTabani.LikeKacis(arama)),
-                VeriTabani.Parametre("@tam", (arama ?? "").Trim()),
+                TcIslemleri.OzetParametresi("@tam", arama),
                 VeriTabani.Parametre("@plaka", VeriTabani.LikeKacis(KaskoPolice.PlakaSade(arama)))));
 
             DataTable t = new DataTable();

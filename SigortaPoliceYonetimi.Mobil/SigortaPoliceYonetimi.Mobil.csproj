@@ -4,7 +4,14 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Uygulama yalnız Windows'ta çalışır (DPAPI) -->
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
+
+  <!-- TC'nin anahtarlı özeti masaüstüyle aynı kodla hesaplanır -->
+  <ItemGroup>
+    <Compile Include="..\SigortaPoliceYonetimi\Data\TcSifreleme.cs" Link="TcSifreleme.cs" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />

@@ -23,17 +23,17 @@ namespace SigortaPoliceYonetimi.Data
         {
             Oturum.YetkiIste(KullaniciRolu.Acente, KullaniciRolu.HasarUzmani);
             DataTable policeler = vt.ExecuteQuery(@"
-                SELECT p.MusteriId, m.Ad + N' ' + m.Soyad AS Musteri, " + MusteriIslemleri.TcMaskeSql + @" AS TcKimlikNo, m.Telefon,
+                SELECT p.MusteriId, m.Ad + N' ' + m.Soyad AS Musteri, m.TcSifreli, m.Telefon,
                        " + PoliceIslemleri.DurumSql + @" AS Durum, p.PrimTutari,
                        ISNULL((SELECT SUM(o.Tutar) FROM Odemeler o WHERE o.PoliceId = p.PoliceId), 0) AS Odenen
                 FROM   Policeler p
                 JOIN   Musteriler m ON m.MusteriId = p.MusteriId
                 WHERE  @arama = N''
                    OR  m.Ad + N' ' + m.Soyad LIKE N'%' + @arama + N'%'
-                   OR  m.TcKimlikNo = @tam
+                   OR  m.TcOzet = @tam
                 ORDER BY m.Ad, m.Soyad",
                 VeriTabani.Parametre("@arama", VeriTabani.LikeKacis(arama)),
-                VeriTabani.Parametre("@tam", (arama ?? "").Trim()));
+                TcIslemleri.OzetParametresi("@tam", arama));
 
             // Müşteri numarasına göre gruplayıp Prim nesneleriyle topla
             Dictionary<int, MusteriOzeti> ozetler = new Dictionary<int, MusteriOzeti>();
@@ -44,7 +44,7 @@ namespace SigortaPoliceYonetimi.Data
                 MusteriOzeti o;
                 if (!ozetler.TryGetValue(id, out o))
                 {
-                    o = new MusteriOzeti(id, r["Musteri"].ToString(), r["TcKimlikNo"].ToString(), r["Telefon"] as string);
+                    o = new MusteriOzeti(id, r["Musteri"].ToString(), TcIslemleri.Maskeli(r["TcSifreli"]), r["Telefon"] as string);
                     ozetler.Add(id, o);
                     sira.Add(id);
                 }
