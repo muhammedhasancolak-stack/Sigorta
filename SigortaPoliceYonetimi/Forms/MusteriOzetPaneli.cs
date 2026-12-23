@@ -160,6 +160,7 @@ namespace SigortaPoliceYonetimi.Forms
                 turler[i].SetBounds(turX + i % 3 * (turGen + aralik), y + 36 + i / 3 * (126 + aralik), turGen, 126);
             kartProfil.SetBounds(x, y, profilGen, 36 + 2 * 126 + aralik);
             AutoScrollMinSize = new Size(0, kartProfil.Bottom - sy + 24);
+            KaydirmaDuzeni.YatayiTemizle(this, gen + 2 * kenar);
         }
 
         // ---------------- Veri ----------------

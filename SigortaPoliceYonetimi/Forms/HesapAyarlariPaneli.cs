@@ -95,7 +95,7 @@ namespace SigortaPoliceYonetimi.Forms
             rozetGoogle = new Rozet("Bağlı değil", Tema.HataZemini, Tema.Hata);
             btnGoogleBagla = Buton("btnGoogleBagla", "Bağla", 96);
             btnGoogleBagla.Click += GoogleBagla_Click;
-            Satir(k, 52, Tema.Ikon.Eposta, "Google hesabı", "Gmail ile tek tıkla giriş yapın.", rozetGoogle, btnGoogleBagla);
+            Satir(k, 52, Tema.Ikon.Eposta, "Google hesabı", "Doğrulanmış e-postanızın Google hesabıyla giriş yapabilirsiniz.", rozetGoogle, btnGoogleBagla);
 
             rozetTelefon = new Rozet("Bağlı değil", Tema.HataZemini, Tema.Hata);
             Button btnTelefon = Buton("btnTelefonBagla", "Telefonumu bağla", 150);
@@ -139,7 +139,7 @@ namespace SigortaPoliceYonetimi.Forms
             Button btnSil = Buton("btnSil", "Hesabımı sil", 130);   // "btnSil": tema dolu kırmızı çizer
             btnSil.Click += (s, e) => HesabiSil();
             Satir(k, 12, Tema.Ikon.Sil, "Hesabımı sil", "Silme isteğiniz kaydedilir; " + HesapIslemleri.SilmeBeklemeGun
-                + " gün içinde giriş yaparsanız iptal olur. Kalıcı silmeyi yönetici yapar.", null, btnSil, Tema.HataZemini, Tema.Hata);
+                + " gün içinde giriş yaparsanız iptal olur. Kayıtlarınız silinmez, hesabı yönetici kapatır.", null, btnSil, Tema.HataZemini, Tema.Hata);
             return k;
         }
 
@@ -225,8 +225,8 @@ namespace SigortaPoliceYonetimi.Forms
                 DateTime? onceki = hesap.OncekiGiris(id);
                 lblSonGiris.Text = onceki.HasValue ? onceki.Value.ToString("dd.MM.yyyy HH:mm") : "İlk girişiniz";
 
-                // Doğrulanmamış adresle Google girişi kabul edilmez: bağlı sayılmaz
-                RozetAyarla(rozetGoogle, dogrulandi, dogrulandi ? "Bağlı: " + eposta : "Bağlı değil");
+                // Doğrulanmamış adresle Google girişi kabul edilmez; doğrulanmış adres ayrıca bağlanmadan da kullanılabilir
+                RozetAyarla(rozetGoogle, dogrulandi, dogrulandi ? "Girişe açık: " + eposta : "Kapalı");
                 btnGoogleBagla.Text = dogrulandi ? "Değiştir" : "Bağla";
 
                 string cihaz;

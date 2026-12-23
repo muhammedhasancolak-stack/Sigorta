@@ -31,7 +31,7 @@ namespace SigortaPoliceYonetimi
             if (guncel == false)
             {
                 Mesaj.Hata(null, "Veritabanı güncellenmeli", "Veritabanı v3 için güncellenmeli: Veritabani\\Guncelleme_03_V3.sql\n\n"
-                    + "Bu dosyayı SQL Server Management Studio'da açıp Sigorta360 veritabanında çalıştırın, sonra uygulamayı yeniden açın. Kayıtlarınız silinmez.");
+                    + "Bu dosyayı SQL Server Management Studio'da açıp SigortaDB veritabanında çalıştırın, sonra uygulamayı yeniden açın. Kayıtlarınız silinmez.");
                 return;
             }
 

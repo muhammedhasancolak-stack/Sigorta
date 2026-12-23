@@ -82,6 +82,7 @@ namespace SigortaPoliceYonetimi.Forms
         private Panel SolPanel()
         {
             Panel p = new Panel { Dock = DockStyle.Left, Width = SolGenislik, BackColor = Tema.MenuZemini, TabStop = false };
+            Tema.MarkaSusle(p);
             p.Controls.Add(new PictureBox { Image = logo, BackColor = Tema.MenuZemini, Bounds = new Rectangle(36, 44, 72, 72) });
             YaziEkle(p, "Sigorta360", new Font("Segoe UI Semibold", 21F), Tema.MenuMetin, 32, 130, 280);
             Label slogan = YaziEkle(p, "Hesabınızı oluşturun; poliçelerinizi ve hasar başvurularınızı tek yerden takip edin.",

@@ -333,6 +333,8 @@ namespace SigortaPoliceYonetimi.Forms
             for (int i = 0; i < sirali.Count; i++) sirali[i].TabIndex = i;   // Tab ve oklar göründüğü sırayla gezer
             sirali.Reverse();   // Dock=Top öğeler ters sırada eklenir
             orta.Controls.AddRange(sirali.ToArray());
+            // Kısa pencerede satırlar daralır: menünün son öğesi hesap kartının altında kalmasın
+            orta.Resize += (o, e) => MenuyuSigdir(orta);
 
             // Alt: hesap kartı (Forms/HesapKarti.cs); tıklanınca üstünde Hesap ayarları ve Oturumu kapat açılır
             HesapKarti hesap = new HesapKarti(Oturum.Aktif == null ? "" : Oturum.Aktif.AdSoyad,
@@ -353,6 +355,19 @@ namespace SigortaPoliceYonetimi.Forms
             pnlMenu.Controls.Add(orta);
             pnlMenu.Controls.Add(altKisim);
             pnlMenu.Controls.Add(logo);
+        }
+
+        /// <summary>Menü satırlarını alana sığacak yükseklikte (36-48 px) dizer; en dar hâli de sığmazsa menü kayar.</summary>
+        private static void MenuyuSigdir(Panel orta)
+        {
+            List<MenuOgesi> ogeler = orta.Controls.OfType<MenuOgesi>().ToList();
+            if (ogeler.Count == 0 || orta.Height < 50) return;
+            int basliklar = orta.Controls.OfType<GrupBasligi>().Sum(b => b.Height);
+            int satir = Math.Max(36, Math.Min(MenuOgesi.SatirYuksekligi, (orta.Height - basliklar) / ogeler.Count));
+            orta.SuspendLayout();
+            foreach (MenuOgesi oge in ogeler) oge.Height = satir;
+            orta.AutoScroll = basliklar + satir * ogeler.Count > orta.Height;
+            orta.ResumeLayout();
         }
 
         /// <summary>Panelin çift tamponlu çizimini açar (DoubleBuffered korumalı olduğu için yansıma ile).</summary>
@@ -602,9 +617,11 @@ namespace SigortaPoliceYonetimi.Forms
         /// </summary>
         private class MenuOgesi : Control
         {
-            private const int SatirYuksekligi = 48;           // 44 px hap + üstte/altta 2 px boşluk
-            private const int HapSol = 12, HapUst = 2, HapYuksekligi = 44;
-            private const int KutuBoyu = 30, KutuSol = HapSol + 7, IkonBoyu = 18;
+            public const int SatirYuksekligi = 48;           // 44 px hap + üstte/altta 2 px boşluk; kısa pencerede daralır
+            private const int HapSol = 12, HapUst = 2;
+            private const int KutuSol = HapSol + 7, IkonBoyu = 18;
+            private int HapYuksekligi { get { return Height - 2 * HapUst; } }
+            private int KutuBoyu { get { return Math.Min(30, HapYuksekligi - 6); } }
 
             private readonly char ikon;
             private readonly Font normal = new Font("Segoe UI", 11.25F);            // 15 px

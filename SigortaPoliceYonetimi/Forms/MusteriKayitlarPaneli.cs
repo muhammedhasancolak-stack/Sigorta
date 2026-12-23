@@ -28,7 +28,7 @@ namespace SigortaPoliceYonetimi.Forms
         private readonly TextBox txtAyrinti = new TextBox
         {
             Name = "txtAyrinti", Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, BorderStyle = BorderStyle.None,
-            ScrollBars = ScrollBars.Vertical, AccessibleName = "Seçilen hasarın açıklaması ve karar notu"
+            AccessibleName = "Seçilen hasarın açıklaması ve karar notu"
         };
         private readonly DataGridView tablo = new DataGridView
         {
@@ -58,6 +58,7 @@ namespace SigortaPoliceYonetimi.Forms
             txtAyrinti.BackColor = Tema.SatirZemini;
             txtAyrinti.ForeColor = Tema.Metin;
             pnlAyrinti.Controls.Add(txtAyrinti);
+            txtAyrinti.Resize += (s, e) => AyrintiKaydirmasi();
             Controls.AddRange(new Control[] { tablo, pnlUst, pnlAyrinti, pnlAlt });
 
             Tema.TabloBoya(tablo);
@@ -260,7 +261,19 @@ namespace SigortaPoliceYonetimi.Forms
             DataGridViewRow r = ListeBicimi.SeciliSatir(tablo);
             btnIslem.Enabled = sayfa == Hasarlar || r != null;
             AltiDiz();
-            if (sayfa == Hasarlar) txtAyrinti.Text = r == null || !tablo.Columns.Contains("Karar Notu") ? "" : HasarAyrintisi(r);
+            if (sayfa != Hasarlar) return;
+            txtAyrinti.Text = r == null || !tablo.Columns.Contains("Karar Notu") ? "" : HasarAyrintisi(r);
+            AyrintiKaydirmasi();
+        }
+
+        /// <summary>Ayrıntı alanında kaydırma çubuğu yalnız yazı sığmayınca görünür.</summary>
+        private void AyrintiKaydirmasi()
+        {
+            if (txtAyrinti.Height < 20) return;   // daha yerleşmedi; boyutu verilince yeniden bakılır
+            int boy = TextRenderer.MeasureText(txtAyrinti.Text, txtAyrinti.Font, new Size(Math.Max(50, txtAyrinti.Width - 24), int.MaxValue),
+                TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl).Height;
+            ScrollBars gerekli = boy > txtAyrinti.Height ? ScrollBars.Vertical : ScrollBars.None;
+            if (txtAyrinti.ScrollBars != gerekli) txtAyrinti.ScrollBars = gerekli;
         }
 
         private static string HasarAyrintisi(DataGridViewRow r)

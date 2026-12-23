@@ -59,6 +59,7 @@ namespace SigortaPoliceYonetimi.Forms
             using (pencere)
             {
                 IWin32Window ust = UstPencere(sahip);
+                pencere.ShowInTaskbar = ust == null;   // açılışta tek başına çıkan mesaj arkada kalırsa bulunabilsin
                 pencere.StartPosition = ust == null ? FormStartPosition.CenterScreen : FormStartPosition.CenterParent;
                 return ust == null ? pencere.ShowDialog() : pencere.ShowDialog(ust);
             }
@@ -174,7 +175,8 @@ namespace SigortaPoliceYonetimi.Forms
             using (Graphics g = Graphics.FromHwnd(IntPtr.Zero))
                 s = TextRenderer.MeasureText(g, l.Text, font, new Size(gen, int.MaxValue),
                     TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl | TextFormatFlags.NoPrefix);
-            l.SetBounds(x, y, gen, s.Height + 2);
+            // Etiketin kendi hesabı da sorulur: satır sonu ölçümden farklı düşerse son satır kesilmesin
+            l.SetBounds(x, y, gen, Math.Max(s.Height, l.GetPreferredSize(new Size(gen, 0)).Height) + 2);
             return l;
         }
 
@@ -271,7 +273,7 @@ namespace SigortaPoliceYonetimi.Forms
     /// </summary>
     internal sealed class BildirimPenceresi : Form
     {
-        private const int Gen = 340, EnAzBoy = 56, KenarBoslugu = 20, Aralik = 8, YaziSol = 48, Sure = 4000;
+        private const int Gen = 340, EnAzBoy = 60, KenarBoslugu = 20, Aralik = 8, YaziSol = 58, Sure = 4000;
         private static readonly List<BildirimPenceresi> acik = new List<BildirimPenceresi>();
 
         private readonly Form ana;
@@ -387,6 +389,20 @@ namespace SigortaPoliceYonetimi.Forms
 
         protected override bool ShowWithoutActivation { get { return true; } }
 
+        [DllImport("dwmapi.dll")]
+        private static extern int DwmSetWindowAttribute(IntPtr pencere, int ozellik, ref int deger, int boyut);
+
+        private bool yuvarlak;   // Windows 11 köşeleri yuvarlatıp gölge verdi mi? (eski sürümde ince çerçeve çizilir)
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            const int koseTercihi = 33;
+            int yuvarla = 2;
+            try { yuvarlak = DwmSetWindowAttribute(Handle, koseTercihi, ref yuvarla, sizeof(int)) == 0; }
+            catch (DllNotFoundException) { yuvarlak = false; }
+        }
+
         protected override CreateParams CreateParams
         {
             get
@@ -427,9 +443,13 @@ namespace SigortaPoliceYonetimi.Forms
         {
             Graphics g = e.Graphics;
             g.Clear(Tema.Yuzey);
-            using (Pen p = new Pen(Tema.KutuKenari)) g.DrawRectangle(p, 0, 0, Width - 1, Height - 1);
-            using (SolidBrush b = new SolidBrush(Tema.Ana)) g.FillRectangle(b, 0, 0, 4, Height);
-            using (Bitmap ik = Tema.IkonResmi(Tema.Ikon.Bilgi, Tema.Ana, 20)) g.DrawImage(ik, 18, (Height - 20) / 2);
+            if (!yuvarlak) using (Pen p = new Pen(Tema.KutuKenari)) g.DrawRectangle(p, 0, 0, Width - 1, Height - 1);
+            GraphicsState once = g.Save();
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (GraphicsPath yol = Tema.YuvarlakYol(new RectangleF(14, (Height - 32) / 2f, 32, 32), 9f))
+            using (SolidBrush b = new SolidBrush(Tema.BasariZemini)) g.FillPath(b, yol);
+            g.Restore(once);
+            using (Bitmap ik = Tema.IkonResmi(Tema.Ikon.Onayla, Tema.Ana, 18)) g.DrawImage(ik, 21, (Height - 18) / 2);
 
             int sag = dugmeAlani.IsEmpty ? Width - 14 : dugmeAlani.Left - 8;
             int gen = sag - YaziSol;

@@ -40,6 +40,7 @@ namespace SigortaPoliceYonetimi.Forms
             pnlForm.Controls.Add(kutuSifre);
 
             pnlBaslik.BackColor = Tema.MenuZemini;
+            Tema.MarkaSusle(pnlBaslik);
             pnlForm.BackColor = Tema.Yuzey;
             picLogo.Image = logoResmi;
             picLogo.BackColor = Tema.MenuZemini;
@@ -61,6 +62,7 @@ namespace SigortaPoliceYonetimi.Forms
             // Boyutlar kesinleşti: ikonlar genişliğe göre yeniden konsun
             Tema.ButonBoya(btnGiris);
             Tema.ButonBoya(btnGoogle);
+            btnGoogle.Image = Tema.GoogleIkonu(18);   // kapanınca düğme bırakır
             Tema.ButonBoya(btnQr);
 
             lblVeya.Paint += VeyaCizgileri;

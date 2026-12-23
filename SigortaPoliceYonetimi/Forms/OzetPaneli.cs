@@ -153,6 +153,7 @@ namespace SigortaPoliceYonetimi.Forms
             kutuHasar.SetBounds(kenar + sx, kutuYaklasan.Bottom - sy + aralik + sy, solGen, ListeYuksekligi(dgvHasar));
             kutuGrafik.SetBounds(kenar + solGen + aralik + sx, y + sy, grafikGen, GrafikYuksekligi());
             AutoScrollMinSize = new Size(0, Math.Max(kutuHasar.Bottom, kutuGrafik.Bottom) - sy + 24);
+            KaydirmaDuzeni.YatayiTemizle(this, genislik + 2 * kenar);
         }
 
         /// <summary>Başlık (52) + tablo başlığı (40) + satırlar (44'er; boşken açıklama için 96) + alt boşluk.</summary>

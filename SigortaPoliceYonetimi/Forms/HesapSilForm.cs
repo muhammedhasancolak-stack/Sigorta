@@ -32,11 +32,14 @@ namespace SigortaPoliceYonetimi.Forms
             YaziEkle(this, "Hesabınızı silmek istediğinize emin misiniz?", SoruYazisi, Tema.Metin, 90, 22, 402);
             YaziEkle(this, Oturum.Aktif == null ? "" : Oturum.Aktif.AdSoyad + " · " + Oturum.Aktif.KullaniciAdi, Tema.Yazi, Tema.IkincilMetin, 90, 52, 402);
 
-            Panel uyari = new Panel { Bounds = new Rectangle(28, 90, 464, 116), BackColor = Tema.HataZemini, AccessibleRole = AccessibleRole.Alert };
-            uyari.Paint += (s, e) => { using (Pen p = new Pen(Tema.RozetKenari(Tema.HataZemini, Tema.Hata))) e.Graphics.DrawRectangle(p, 0, 0, uyari.Width - 1, uyari.Height - 1); };
+            KartPanel uyari = new KartPanel
+            {
+                Bounds = new Rectangle(28, 90, 464, 116), BackColor = Tema.HataZemini, Dolgu = Tema.HataZemini,
+                Cerceve = Tema.RozetKenari(Tema.HataZemini, Tema.Hata), AccessibleRole = AccessibleRole.Alert
+            };
             YaziEkle(uyari, "Silme isteğiniz kaydedilir ve oturumunuz kapanır.", EtiketYazisi, Tema.Hata, 16, 12, 432);
-            YaziEkle(uyari, HesapIslemleri.SilmeBeklemeGun + " gün içinde yeniden giriş yaparsanız istek iptal olur. Giriş yapmazsanız hesabınızı "
-                + "yönetici kalıcı olarak siler; kalıcı silme geri alınamaz. Bu sürede hiçbir bilginiz silinmez.",
+            YaziEkle(uyari, HesapIslemleri.SilmeBeklemeGun + " gün içinde yeniden giriş yaparsanız istek iptal olur. Giriş yapmazsanız "
+                + "yönetici hesabınızı kapatır. Poliçe, hasar ve ödeme kayıtlarınız silinmez.",
                 Tema.Yazi, Tema.Metin, 16, 38, 432).Height = 66;
             Controls.Add(uyari);
 

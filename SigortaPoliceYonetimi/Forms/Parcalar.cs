@@ -6,6 +6,21 @@ using System.Windows.Forms;
 
 namespace SigortaPoliceYonetimi.Forms
 {
+    /// <summary>Elle yerleştirilen, kayan sayfaların ortak düzeltmesi.</summary>
+    internal static class KaydirmaDuzeni
+    {
+        /// <summary>
+        /// Pencere küçülünce Windows, sayfa artık sığdığı halde yatay kaydırma çubuğunu bırakabiliyor. İçerik sığıyorsa
+        /// kaydırma kapatılıp açılır, çubuk kalkar.
+        /// </summary>
+        public static void YatayiTemizle(ScrollableControl sayfa, int gerekliGenislik)
+        {
+            if (!sayfa.AutoScroll || !sayfa.HorizontalScroll.Visible || gerekliGenislik > sayfa.ClientSize.Width) return;
+            sayfa.AutoScroll = false;   // kapalıyken gelen yeniden yerleşim çağrısı yukarıda döner
+            sayfa.AutoScroll = true;
+        }
+    }
+
     /// <summary>
     /// Yeni görünümün (0.9) küçük ortak parçaları: yuvarlak köşeli beyaz kart, hap şeklinde rozet ve
     /// renkli zeminli ikon kutusu. Hepsi kendi çizimimizdir; çift tamponlama açıktır (titreme olmaz).
@@ -14,6 +29,9 @@ namespace SigortaPoliceYonetimi.Forms
     {
         /// <summary>Kartın çerçeve rengi; boşsa temanın kenarlık rengi.</summary>
         public Color Cerceve { get; set; }
+
+        /// <summary>Kartın zemin rengi (uyarı kutuları için); boşsa beyaz.</summary>
+        public Color Dolgu { get; set; }
 
         public KartPanel()
         {
@@ -43,7 +61,7 @@ namespace SigortaPoliceYonetimi.Forms
             float olcek = DeviceDpi / 96f;
             using (GraphicsPath yol = Tema.YuvarlakYol(new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 14f * olcek))
             {
-                using (SolidBrush b = new SolidBrush(Tema.Yuzey)) g.FillPath(b, yol);
+                using (SolidBrush b = new SolidBrush(Dolgu.IsEmpty ? Tema.Yuzey : Dolgu)) g.FillPath(b, yol);
                 using (Pen p = new Pen(Cerceve.IsEmpty ? Tema.Kenarlik : Cerceve)) g.DrawPath(p, yol);
             }
 
@@ -313,6 +331,79 @@ namespace SigortaPoliceYonetimi.Forms
         }
 
         /// <summary>
+        /// Açılır liste, tarih ve sayı kutusunun eski Windows oklarının üstüne çizilen sade ok / takvim ikonu. Yalnız
+        /// görüntüdür: fare tıklaması altındaki gerçek düğmeye geçer, klavye kullanımı değişmez.
+        /// </summary>
+        private sealed class OkOrtusu : Control
+        {
+            private const int WM_NCHITTEST = 0x84, HTTRANSPARENT = -1, GWL_STYLE = -16, WS_CLIPCHILDREN = 0x02000000;
+            private readonly Control kutu;
+
+            public OkOrtusu(Control kutu)
+            {
+                this.kutu = kutu;
+                SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
+                SetStyle(ControlStyles.Selectable, false);
+                TabStop = false;
+                AccessibleRole = AccessibleRole.None;
+                Yerles(null, null);
+                kutu.Controls.Add(this);
+                BringToFront();
+                kutu.SizeChanged += Yerles;
+                kutu.BackColorChanged += Boya;
+                kutu.EnabledChanged += Boya;
+                kutu.HandleCreated += Kirp;
+                if (kutu.IsHandleCreated) Kirp(null, null);
+            }
+
+            private void Boya(object sender, EventArgs e) { Invalidate(); }
+
+            private void Yerles(object sender, EventArgs e)
+            {
+                // Sayı kutusunda gerçek ok düğmeleri kadar yer kaplar; sağa yaslı tutarın son hanesi örtülmesin
+                int gen = kutu is DateTimePicker ? 36 : kutu is NumericUpDown ? kutu.Controls[0].Width + 1 : 21;
+                Bounds = new Rectangle(kutu.ClientSize.Width - gen, 0, gen, kutu.ClientSize.Height);
+            }
+
+            /// <summary>Kutu kendini çizerken ikonun yerini atlasın (yoksa eski ok üstüne çizilir).</summary>
+            private void Kirp(object sender, EventArgs e)
+            {
+                SetWindowLong(kutu.Handle, GWL_STYLE, GetWindowLong(kutu.Handle, GWL_STYLE) | WS_CLIPCHILDREN);
+            }
+
+            [System.Runtime.InteropServices.DllImport("user32.dll")]
+            private static extern int GetWindowLong(IntPtr pencere, int sira);
+
+            [System.Runtime.InteropServices.DllImport("user32.dll")]
+            private static extern int SetWindowLong(IntPtr pencere, int sira, int deger);
+
+            protected override void WndProc(ref Message m)
+            {
+                if (m.Msg == WM_NCHITTEST) { m.Result = (IntPtr)HTTRANSPARENT; return; }
+                base.WndProc(ref m);
+            }
+
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                Graphics g = e.Graphics;
+                g.Clear(kutu.BackColor);
+                Color renk = kutu.Enabled ? Tema.IkincilMetin : Tema.KutuKenari;
+                if (kutu is NumericUpDown)
+                {
+                    IkonCiz(g, Tema.Ikon.Yukari, renk, 12, Height / 2 - 11);
+                    IkonCiz(g, Tema.Ikon.Asagi, renk, 12, Height / 2 - 1);
+                }
+                else if (kutu is DateTimePicker) IkonCiz(g, Tema.Ikon.Takvim, renk, 20, (Height - 20) / 2);
+                else IkonCiz(g, Tema.Ikon.Asagi, renk, 16, (Height - 16) / 2);
+            }
+
+            private void IkonCiz(Graphics g, char ikon, Color renk, int boy, int y)
+            {
+                using (Bitmap b = Tema.IkonResmi(ikon, renk, boy)) g.DrawImage(b, Width - boy - (kutu is NumericUpDown ? 3 : 4), y, boy, boy);
+            }
+        }
+
+        /// <summary>
         /// Tasarımcıda yerleştirilmiş tek satırlı kutuyu (filtre çubukları) çerçeveye uyarlar: kutu kaydedilir, iki yandan
         /// <see cref="PayX"/> kadar daraltılır ve eski dikey ortasında kalır; böylece çerçeve eski kutunun yerini alır,
         /// yanındaki etiketlere taşmaz. Aynı satırdaki farklı türde kutular aynı orta çizgide durur.
@@ -341,6 +432,7 @@ namespace SigortaPoliceYonetimi.Forms
                 kutu.SizeChanged += KenarKirp;
                 kutu.Disposed += Tema.BolgeyiKapat;
                 KenarKirp(kutu, EventArgs.Empty);
+                new OkOrtusu(kutu);
             }
 
             EventHandler yenile = (s, e) => { if (((Control)s).Parent != null) ((Control)s).Parent.Invalidate(); };

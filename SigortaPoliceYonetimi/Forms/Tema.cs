@@ -160,6 +160,40 @@ namespace SigortaPoliceYonetimi.Forms
             return bmp;
         }
 
+        /// <summary>Giriş ve kayıt ekranındaki koyu yeşil alanın köşelerine soluk halkalar çizer.</summary>
+        public static void MarkaSusle(Panel p)
+        {
+            p.Paint += (s, e) =>
+            {
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                foreach (int r in new[] { 130, 95, 60 })
+                    using (SolidBrush b = new SolidBrush(Color.FromArgb(9, 255, 255, 255)))
+                    {
+                        e.Graphics.FillEllipse(b, p.Width + 20 - r, -20 - r, 2 * r, 2 * r);
+                        e.Graphics.FillEllipse(b, p.Width + 40 - r, p.Height + 60 - r, 2 * r, 2 * r);
+                    }
+            };
+        }
+
+        /// <summary>"Google ile giriş" düğmesi için dört renkli G harfi (kendi çizimimiz).</summary>
+        public static Bitmap GoogleIkonu(int boy)
+        {
+            Bitmap bmp = new Bitmap(boy, boy);
+            using (Graphics g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                float k = boy * 0.19f;
+                RectangleF r = new RectangleF(k / 2 + 0.5f, k / 2 + 0.5f, boy - k - 1, boy - k - 1);
+                Action<string, float, float> yay = (renk, bas, aci) => { using (Pen p = new Pen(H(renk), k)) g.DrawArc(p, r, bas, aci); };
+                yay("#EA4335", 190, 125);
+                yay("#FBBC05", 150, 42);
+                yay("#34A853", 45, 107);
+                yay("#4285F4", 0, 47);
+                using (Pen p = new Pen(H("#4285F4"), k)) g.DrawLine(p, boy / 2f, boy / 2f + k / 2 - 0.5f, r.Right + k / 2, boy / 2f + k / 2 - 0.5f);
+            }
+            return bmp;
+        }
+
         /// <summary>Buton adı → ikon. Adı listede olmayan butonlar ikonsuz kalır.</summary>
         private static readonly Dictionary<string, char> ButonIkonlari = new Dictionary<string, char>
         {

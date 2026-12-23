@@ -154,7 +154,7 @@ namespace SigortaPoliceYonetimi.Forms
                 Font = Tema.KalinYazi, ForeColor = Tema.Uyari, BackColor = Tema.UyariZemini, Padding = new Padding(12, 0, 12, 0),
                 TextAlign = ContentAlignment.MiddleLeft, UseMnemonic = false, Visible = false
             };
-            lblNot.Paint += (s, e) => { using (Pen p = new Pen(Tema.Sari)) e.Graphics.DrawRectangle(p, 0, 0, lblNot.Width - 1, lblNot.Height - 1); };
+            lblNot.Paint += NotuCiz;
             Controls.Add(lblNot);
 
             // Yapıştırılan "123 456" da kabul edilsin diye sınır 6'dan büyük; fazlası Ayikla'da atılır
@@ -182,6 +182,21 @@ namespace SigortaPoliceYonetimi.Forms
             txtKod.SetBounds(Kenar + KutuCercevesi.PayX, NotBoyu + 16, Width - 2 * (Kenar + KutuCercevesi.PayX), txtKod.PreferredHeight);
             lnkYeniden.SetBounds(Kenar - 3, Boy - 26, Width - 2 * Kenar, 22);
             lblSure.SetBounds(Kenar - 3, Boy - 26, Width - 2 * Kenar, 22);
+        }
+
+        /// <summary>Test notunu yuvarlak köşeli sarı kutu olarak çizer.</summary>
+        private void NotuCiz(object sender, PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.Clear(Tema.Yuzey);
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using (var yol = Tema.YuvarlakYol(new RectangleF(0.5f, 0.5f, lblNot.Width - 1.5f, lblNot.Height - 1.5f), 10f))
+            {
+                using (SolidBrush b = new SolidBrush(Tema.UyariZemini)) g.FillPath(b, yol);
+                using (Pen p = new Pen(Tema.RozetKenari(Tema.UyariZemini, Tema.Uyari))) g.DrawPath(p, yol);
+            }
+            TextRenderer.DrawText(g, lblNot.Text, lblNot.Font, new Rectangle(14, 0, lblNot.Width - 28, lblNot.Height), Tema.Uyari,
+                TextFormatFlags.WordBreak | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
         }
 
         /// <summary>Kutuda yalnız ilk 6 rakam kalır.</summary>
