@@ -1,4 +1,4 @@
-/* =====================================================================
+﻿/* =====================================================================
    GÜNCELLEME 02 – "QR + Bluetooth ile giriş" için Kullanicilar.BluetoothAdres / BluetoothCihaz
    Verileri silmeden mevcut SigortaDB'ye uygulanır; tekrar çalıştırılabilir.
    (Sıfırdan kurulumda gerek yok: SigortaDB.sql bu sütunları zaten içerir.)

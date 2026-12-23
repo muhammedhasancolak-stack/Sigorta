@@ -1,4 +1,4 @@
-/* =====================================================================
+﻿/* =====================================================================
    GÜNCELLEME 01 – "Google ile giriş" için Kullanicilar.Eposta
    Verileri silmeden mevcut SigortaDB'ye uygulanır; tekrar çalıştırılabilir.
    (Sıfırdan kurulumda gerek yok: SigortaDB.sql bu sütunu zaten içerir.)

@@ -1,7 +1,8 @@
 # Sigorta360 – Yol Haritası
 
 Gelecek sürümlerde planlanan özellikler. Ders planı (6 hafta) için: [`PLAN.md`](PLAN.md).
-Şu anki sürüm **0.9** (`main` ve `v2`): 0.7 yeni görünüm, 0.8 hocanın istekleri ve 0.9 modern görünüm tamamlandı.
+Yayındaki sürüm **0.9** (`main` ve `v2`): 0.7 yeni görünüm, 0.8 hocanın istekleri ve 0.9 modern görünüm tamamlandı.
+`v3` branch'i **Sürüm 3.0**'dır (yerelde geliştiriliyor); aşağıdaki 1.0–1.3 maddelerinden v3'te yapılanlar ✅ ile işaretlidir.
 Sıra ve kapsam değişebilir; ad, renk ve logo geçicidir.
 
 ## Sürüm 0.8 – Hocanın istekleri ✅ (tamamlandı)
@@ -17,31 +18,31 @@ Sıra ve kapsam değişebilir; ad, renk ve logo geçicidir.
 - **Seçerek dışa aktarma:** Listelerde, tarifelerde ve raporlarda işaretlenen satırlar Excel / PDF olarak kaydedilir; işaret yoksa listenin tümü aktarılır.
 
 ## Sürüm 1.0 – Giriş, kayıt ve hesap
-- **Yeni giriş ekranı:** E-posta + şifre ile giriş. (Yeni düzen 0.9'da yapıldı; kullanıcı adı + şifre, Gmail ve telefonla QR + Bluetooth ile giriş çalışıyor.)
-- **Kayıt ol:** Müşteri kendi hesabını açar (önce masaüstü).
-- **KVKK ve sözleşme onayı:** İki zorunlu onay kutusu; işaretlenmezse kırmızı uyarı.
-- **E-posta doğrulama:** Gmail ile gönderilen 6 haneli kod.
-- **Şifremi unuttum:** E-postaya gelen kodla şifre sıfırlama.
-- **Hesap kilidi ve giriş geçmişi:** Art arda hatalı girişte geçici kilit; geçmiş girişler profilde görünür.
-- **Kişisel verilerin korunması:** TC kimlik no veritabanında şifreli, ekranda maskeli.
-- **Profil ve hesap ayarları:** Şifre değiştirme, tema seçimi, hesap silme (30 gün sonra silinir uyarısıyla). (Hesap ayarları sayfası, Google hesabı ve Bluetooth telefon bağlama 0.9'da hazır.)
+- ✅ **Yeni giriş ekranı:** E-posta + şifre ile giriş; kullanıcı adı + şifre, Gmail ve telefonla QR + Bluetooth ile giriş de sürüyor.
+- ✅ **Kayıt ol:** Müşteri kendi hesabını açar (masaüstünde).
+- ✅ **KVKK ve sözleşme onayı:** İki zorunlu onay kutusu; işaretlenmezse kırmızı uyarı. Onay, metin sürümüyle kaydedilir (metinler örnektir).
+- ✅ **E-posta doğrulama:** 6 haneli kod. E-posta ayarı girilirse Gmail ile gönderilir; girilmezse test modunda kod ekranda gösterilir.
+- ✅ **Şifremi unuttum:** Kodla şifre sıfırlama (test modunda yalnız müşteri hesapları).
+- ✅ **Hesap kilidi ve giriş geçmişi:** 5 hatalı girişte 15 dakika kilit; geçmiş girişler Hesap ayarları'nda görünür.
+- **Kişisel verilerin korunması:** TC kimlik no ekranda ve çıktıda maskeli ✅; veritabanında şifreleme yapılmadı.
+- **Profil ve hesap ayarları:** Şifre değiştirme ✅, hesap silme isteği ✅ (yalnız işaretlenir, veri silinmez; 30 gün içinde giriş yapılırsa istek iptal olur); tema seçimi (koyu mod) yapılmadı.
 
 ## Sürüm 1.1 – Müşteri paneli
-- **Ayrı paneller:** Tek giriş ekranı; müşteri ve personel kendi panelini görür.
-- **Profil tamamlama kartı:** "Hoş geldin" mesajı, son giriş tarihi, ilerleme halkası (ör. 3/5) ve "Bilgileri tamamla".
-- **Sigorta türleri:** İkonlu kartlar; henüz hesaplanamayan türler "Yakında" etiketiyle görünür.
-- **Kasko seçenekleri:** Ek teminatlar ve teklif alıp karşılaştırma.
+- ✅ **Ayrı paneller:** Tek giriş ekranı; müşteri ve personel kendi panelini görür. Müşteri kendi poliçe, hasar ve ödemelerini görür, hasar bildirir; hesabını TC + poliçe no ile bağlar.
+- ✅ **Profil tamamlama kartı:** "Hoş geldiniz" mesajı, son giriş tarihi, ilerleme halkası (ör. 3/5) ve "Bilgileri tamamla".
+- ✅ **Sigorta türleri:** İkonlu kartlar; henüz hesaplanamayan türler "Yakında" etiketiyle görünür.
+- **Kasko seçenekleri:** Ön teklif alma ✅; ek teminatlar ve teklif karşılaştırma yapılmadı.
 
 ## Sürüm 1.2 – Bildirimler ve ödemeler
-- **Bildirimler:** Poliçe bitişi yaklaşınca, hasar onaylanınca / reddedilince, teklif hazır olunca, şifre değişince; e-posta ve uygulama içi bildirim, kullanıcı alma türünü seçer.
-- **Yenileme hatırlatması:** Bitişine 30 gün kalan poliçeler için bildirim.
-- **Ödemeler:** Taksit takibi ekranı.
+- **Bildirimler:** Uygulama içi bildirim ✅ (yeni hasar, hasar onayı / reddi, poliçe bitişi, geciken taksit, şifre değişikliği). Teklif hazır olunca bildirim, e-posta ile bildirim ve alma türünü seçme yapılmadı.
+- ✅ **Yenileme hatırlatması:** Bitişine 30, 7 ve 1 gün kalan poliçeler için uygulama içi bildirim.
+- ✅ **Ödemeler:** Taksit planı, ödeme alma ve geciken taksit takibi.
 
 ## Sürüm 1.3 – Yönetim
-- **Kullanıcı yönetimi:** Yönetici personel hesabı açar, rol verir, hesabı kapatır.
+- ✅ **Kullanıcı yönetimi:** Yönetici personel hesabı açar, rol verir, hesabı kapatır, kilidi kaldırır, şifre sıfırlar.
 
 ## Sonra (karar bekleyenler)
-- **Yapay zeka özelliği** (hocanın şartı): Hasar fotoğrafı ön analizi; veritabanında alanları hazır.
+- **Yapay zeka özelliği** (hocanın şartı): Hasar fotoğrafı ön analizi; veritabanında alanları hazır, dolduran kod henüz yok.
 - **Başka firmadan alınan poliçelerin takibi** ("Ekle" kartı).
 - **Telefondan kayıt ve müşteri paneli** (mobil).
 - **Veritabanı yedeği alma** düğmesi.

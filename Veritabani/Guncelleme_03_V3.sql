@@ -1,4 +1,4 @@
-/* =====================================================================
+﻿/* =====================================================================
    GÜNCELLEME 03 – Sürüm 3 (hesap, taksit, bildirim, müşteri paneli)
    Mevcut kayıtları silmez; yalnız ekler. Tekrar çalıştırılabilir.
    Veritabanı adı script içinde YOKTUR: hangi veritabanında çalıştığına dikkat edin.

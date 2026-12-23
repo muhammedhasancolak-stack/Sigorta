@@ -1,4 +1,4 @@
-/* =====================================================================
+﻿/* =====================================================================
    SİGORTA POLİÇE YÖNETİMİ – VERİTABANI SCRIPTİ
    Ders   : Nesne Yönelimli Programlama
    Öğrenci: Muhammet Hasan Ali ÇOLAK · 363425016
