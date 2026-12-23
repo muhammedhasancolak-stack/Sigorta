@@ -47,7 +47,7 @@ namespace SigortaPoliceYonetimi.Data
                 }
                 if (adet > 0) b.Logla("TcSifreleme", adet + " müşterinin TC kimlik numarası şifrelendi.");
             });
-            if (adet > 0) EskiSayfalariTemizle();
+            if (adet > 0) EskiIzleriTemizle();
             return adet;
         }
 
@@ -56,10 +56,27 @@ namespace SigortaPoliceYonetimi.Data
         /// <summary>Şifreli bir kayıt örneği (yüklenen anahtar yedeğinin doğru olduğunu denemek için); yoksa null.</summary>
         public static byte[] Ornek() { return new VeriTabani().ExecuteScalar(OrnekSql) as byte[]; }
 
-        /// <summary>Güncellenen satırların eski hâli veritabanı dosyasının boş yerlerinde kalmasın. Yetki yoksa atlanır.</summary>
-        private static void EskiSayfalariTemizle()
+        /// <summary>
+        /// Açık TC'lerin dosyada kalan izlerini siler: SQL Server'ın sütundan kendiliğinden çıkardığı istatistikler (örnek değerleri
+        /// açık tutar), tablonun eski satır artıkları ve boş sayfalar. Yetki yoksa atlanır; kayıtlar yine şifrelidir.
+        /// </summary>
+        private static void EskiIzleriTemizle()
         {
-            try { new VeriTabani().ExecuteNonQuery("DECLARE @ad SYSNAME = DB_NAME(); CHECKPOINT; EXEC sp_clean_db_free_space @dbname = @ad;"); }
+            const string sql = @"
+                DECLARE @komut NVARCHAR(MAX) = N'', @ad SYSNAME = DB_NAME();
+                SELECT @komut += N'DROP STATISTICS dbo.Musteriler.' + QUOTENAME(s.name) + N';'
+                FROM   sys.stats s
+                JOIN   sys.stats_columns sc ON sc.object_id = s.object_id AND sc.stats_id = s.stats_id
+                WHERE  s.object_id = OBJECT_ID(N'dbo.Musteriler') AND (s.auto_created = 1 OR s.user_created = 1)
+                  AND  sc.column_id = COLUMNPROPERTY(s.object_id, N'TcKimlikNo', 'ColumnId');
+                EXEC (@komut);
+                ALTER INDEX ALL ON dbo.Musteriler REBUILD;
+                CHECKPOINT;
+                -- Silinen satırlar kısa süre bekletilir ve sayfa temizliği onları atlar; önce onlar boşaltılır
+                DBCC FORCEGHOSTCLEANUP WITH NO_INFOMSGS;
+                EXEC sp_clean_db_free_space @dbname = @ad;
+                CHECKPOINT;";
+            try { new VeriTabani().ExecuteNonQuery(sql); }
             catch (SqlException ex) { LogYazici.HataYaz(ex); }
         }
 

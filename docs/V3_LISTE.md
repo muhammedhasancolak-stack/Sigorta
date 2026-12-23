@@ -83,7 +83,7 @@
 | E5 | O | Uygulama içi bildirimler (zil) | Onaylı maketler: ZBildirim, ZBildirimTum | 2 | Tamam (ekran testi geçti, 23 Ara) |
 | E6 | O | Kullanıcı yönetimi (yönetici) | Maketi yok; tasarımda serbestlik verildi | 2 | Tamam (ekran testi geçti, 23 Ara) |
 | E7 | O | Müşteri paneli: kendi poliçe, hasar ve ödemeleri; hasar bildirimi; prim teklifi | Maketi yok; tasarımda serbestlik verildi. Hesap, TC + poliçe no ile bağlanır | 3 | Tamam (ekran testi geçti, 23 Ara) |
-| E8 | O | Otomatik testler (iş kuralları) | Testler ayrı `SigortaDB_Test` veritabanında çalışır | 3 | ✅ 565 kural denemesi, `Testler/calistir.sh` ile çalışır |
+| E8 | O | Otomatik testler (iş kuralları) | Testler ayrı `SigortaDB_Test` veritabanında çalışır | 3 | ✅ 567 kural denemesi, `Testler/calistir.sh` ile çalışır |
 
 ## 5. Senin kararını bekleyenler ve ertelenenler
 

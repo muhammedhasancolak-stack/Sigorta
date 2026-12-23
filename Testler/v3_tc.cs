@@ -59,7 +59,11 @@ static class TcTesti
         DataTable once = vt.ExecuteQuery("SELECT MusteriId, TcKimlikNo FROM Musteriler ORDER BY MusteriId");
         string[] tcler = once.AsEnumerable().Select(r => r["TcKimlikNo"].ToString()).ToArray();
         Bak("başta TC'ler açık", tcler.Length > 0 && tcler.All(t => t.Length == 11));
+        const string istatistik = "SELECT COUNT(*) FROM sys.stats s JOIN sys.stats_columns c ON c.object_id = s.object_id AND c.stats_id = s.stats_id WHERE s.object_id = OBJECT_ID('dbo.Musteriler') AND c.column_id = COLUMNPROPERTY(s.object_id, 'TcKimlikNo', 'ColumnId')";
+        Say("SELECT COUNT(*) FROM Musteriler WHERE TcKimlikNo > '2'");   // SQL Server'a sütun istatistiği çıkartır (içinde açık TC örnekleri olur)
+        Bak("dönüşümden önce istatistik var", Say(istatistik) > 0);
         Bak("bütün kayıtlar dönüştü", TcIslemleri.Hazirla() == tcler.Length);
+        Bak("açık TC örneği tutan istatistik kalmadı", Say(istatistik) == 0);
         Bak("anahtar dosyası oluştu, içi açık değil", File.Exists(yol) && File.ReadAllBytes(yol).Length > 32);
         Bak("açık sütun boş", Say("SELECT COUNT(*) FROM Musteriler WHERE TcKimlikNo IS NOT NULL") == 0);
         Bak("hiçbir yazı sütununda TC yok", AcikTcSayisi(tcler) == 0);
