@@ -9,6 +9,13 @@ namespace SigortaPoliceYonetimi.Models
     /// </summary>
     public class Musteri
     {
+        /// <summary>TC kimlik no ekranda ve çıktıda maskeli: ilk 3 ve son 2 hane görünür (123******50).</summary>
+        public static string TcMaskele(string tc)
+        {
+            if (string.IsNullOrEmpty(tc) || tc.Length < 6) return tc;
+            return tc.Substring(0, 3) + new string('*', tc.Length - 5) + tc.Substring(tc.Length - 2);
+        }
+
         private string ad;
         private string soyad;
         private string tcKimlikNo;
@@ -122,7 +129,7 @@ namespace SigortaPoliceYonetimi.Models
 
         public override string ToString()
         {
-            return AdSoyad + " (" + TcKimlikNo + ")";
+            return AdSoyad + " (" + TcMaskele(TcKimlikNo) + ")";
         }
     }
 }

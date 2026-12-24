@@ -75,6 +75,43 @@ namespace SigortaPoliceYonetimi.Models
             BitisTarihi = bitis.Date;
         }
 
+        /// <summary>Ekranda gösterilen durum: bitiş tarihi geçmiş "Aktif" poliçe "SuresiDoldu" sayılır.</summary>
+        public string GosterilenDurum
+        {
+            get { return Durum == "Aktif" && BitisTarihi < DateTime.Today ? "SuresiDoldu" : Durum; }
+        }
+
+        /// <summary>
+        /// Primi etkileyen bilgiler (tarih hariç) diğer poliçeyle aynı mı? Aynıysa kayıtlı prim korunur.
+        /// Taban sınıfta prim teminattan hesaplandığı için tür ve teminat karşılaştırılır; alt sınıflar kendi alanlarına bakar.
+        /// </summary>
+        public virtual bool PrimBilgisiAyniMi(Police diger)
+        {
+            return diger != null && diger.Tur == Tur && diger.TeminatTutari == TeminatTutari;
+        }
+
+        /// <summary>Prim bilgisi değişmeyen kayıtta eski primi korur. Teminatı tarifeden hesaplanan türler onu da korur.</summary>
+        public virtual void KayitliDegerleriKoru(Police kayitli)
+        {
+            KayitliPrim = kayitli.KayitliPrim;
+        }
+
+        /// <summary>
+        /// Kaydetmeye engel olmayan ama kullanıcıya gösterilmesi gereken tarih uyarıları (yoksa boş liste).
+        /// Kayıtlı poliçede form bunu yalnız tarihler değiştiğinde gösterir.
+        /// </summary>
+        public List<string> TarihUyarilari()
+        {
+            List<string> uyarilar = new List<string>();
+            if (BaslangicTarihi < DateTime.Today)
+                uyarilar.Add("Başlangıç tarihi geçmişte (" + BaslangicTarihi.ToString("dd.MM.yyyy") + ").");
+            if (BitisTarihi != BaslangicTarihi.AddYears(1))
+                uyarilar.Add("Poliçe süresi 1 yıl değil (1 yıllık bitiş tarihi: " + BaslangicTarihi.AddYears(1).ToString("dd.MM.yyyy") + ").");
+            if (BitisTarihi < DateTime.Today)
+                uyarilar.Add("Bitiş tarihi geçmiş; poliçe kaydedilince süresi dolmuş görünür.");
+            return uyarilar;
+        }
+
         /// <summary>
         /// Poliçe primini hesaplar. Taban sınıfta genel bir oran (teminatın binde 5'i) kullanılır;
         /// her poliçe türü kendi kuralıyla override eder.
@@ -97,6 +134,20 @@ namespace SigortaPoliceYonetimi.Models
         public virtual bool HasarKarsilanirMi(Prim hasarTutari)
         {
             return GecerliMi() && hasarTutari > Prim.Sifir && hasarTutari <= Teminat;   // Prim operatörleri
+        }
+
+        /// <summary>
+        /// Hasar, olduğu tarihe göre bu poliçenin kapsamı dışındaysa nedeni; kapsamdaysa null.
+        /// (HasarKarsilanirMi bugünkü duruma bakar, bu metot hasar tarihine.) Alt sınıflar kendi kuralını ekler.
+        /// </summary>
+        public virtual string KapsamDisiNedeni(Prim hasarTutari, DateTime hasarTarihi)
+        {
+            if (Durum == "Iptal")
+                return "Poliçe iptal edilmiş";
+            if (hasarTarihi.Date < BaslangicTarihi || hasarTarihi.Date > BitisTarihi)
+                return "Hasar tarihi poliçe süresinin dışında (" + BaslangicTarihi.ToString("dd.MM.yyyy")
+                    + " - " + BitisTarihi.ToString("dd.MM.yyyy") + ")";
+            return null;
         }
 
         /// <summary>

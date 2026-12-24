@@ -74,7 +74,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.btnGuncelle.Name = "btnGuncelle";
             this.btnGuncelle.Size = new System.Drawing.Size(140, 30);
             this.btnGuncelle.TabIndex = 3;
-            this.btnGuncelle.Text = "Değeri Güncelle";
+            this.btnGuncelle.Text = "Değeri güncelle";
             this.btnGuncelle.UseVisualStyleBackColor = true;
             this.btnGuncelle.Click += new System.EventHandler(this.btnGuncelle_Click);
             //
@@ -82,7 +82,7 @@ namespace SigortaPoliceYonetimi.Forms
             //
             this.dgvTarifeler.AllowUserToAddRows = false;
             this.dgvTarifeler.AllowUserToDeleteRows = false;
-            this.dgvTarifeler.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.DisplayedCells;
+            this.dgvTarifeler.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.None;
             this.dgvTarifeler.Dock = System.Windows.Forms.DockStyle.Fill;
             this.dgvTarifeler.MultiSelect = false;
             this.dgvTarifeler.Name = "dgvTarifeler";
@@ -90,6 +90,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.dgvTarifeler.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
             this.dgvTarifeler.TabIndex = 1;
             this.dgvTarifeler.CellDoubleClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvTarifeler_CellDoubleClick);
+            this.dgvTarifeler.CellFormatting += new System.Windows.Forms.DataGridViewCellFormattingEventHandler(this.dgvTarifeler_CellFormatting);
             //
             // pnlAlt
             //
@@ -129,7 +130,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.MinimumSize = new System.Drawing.Size(900, 400);
             this.Name = "TarifeForm";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
-            this.Text = "Prim Tarifeleri (piyasa değerleri)";
+            this.Text = "Prim tarifeleri";
             this.Load += new System.EventHandler(this.TarifeForm_Load);
             this.pnlUst.ResumeLayout(false);
             this.pnlUst.PerformLayout();

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0C2D57">
+  <meta name="theme-color" content="#0B4F3C">
   <title>Bilgisayarda oturum aç – Sigorta360</title>
   <link rel="stylesheet" href="/stil.css">
 </head>
@@ -13,12 +13,17 @@
     <form class="kart" id="form">
       <h2>Bu girişi siz mi yapıyorsunuz?</h2>
       <p>Bilgisayardaki Sigorta360 uygulamasında oturum açmak için kullanıcı bilgilerinizle onaylayın.</p>
-      <label for="kullaniciAdi">Kullanıcı adı</label>
+      <div class="bilgi gizli" id="bilgisayar">
+        <div>Bilgisayar: <b id="bilgisayarAdi"></b></div>
+        <div class="eslesme"><span>Bilgisayar ekranındaki eşleşme kodu bununla aynı olmalı. Farklıysa onaylamayın.</span>
+          <span class="kod" id="eslesmeKodu"></span></div>
+      </div>
+      <label for="kullaniciAdi">Kullanıcı adı veya e-posta</label>
       <input id="kullaniciAdi" autocapitalize="none" autocomplete="username" required>
       <label for="sifre">Şifre</label>
       <input id="sifre" type="password" autocomplete="current-password" required>
       <div class="hata" id="hata"></div>
-      <button type="submit" id="btn">Bilgisayarda oturum aç</button>
+      <button type="submit" id="btn" disabled>Bilgisayarda oturum aç</button>
     </form>
     <div class="kart basari gizli" id="tamam">
       <div class="tik">✓</div>
@@ -29,11 +34,18 @@
   <script src="/ortak.js"></script>
   <script>
     const token = tokenAl();
-    fetch("/api/qr/" + encodeURIComponent(token)).then((y) => y.json()).then((qr) => {
-      if (qr.hata || qr.amac !== "Giris") { $("#hata").textContent = "Geçersiz QR kodu."; $("#btn").disabled = true; }
-      else if (qr.durum !== "Bekliyor") { $("#hata").textContent = "Bu QR kodu zaten kullanıldı. Bilgisayarda yeni kod alın."; $("#btn").disabled = true; }
-      else if (!qr.gecerli) { $("#hata").textContent = "QR kodunun süresi dolmuş. Bilgisayarda yeni kod alın."; $("#btn").disabled = true; }
-    });
+    const kapat = (mesaj) => { $("#hata").textContent = mesaj; $("#btn").disabled = true; };
+    getir("/api/qr/" + encodeURIComponent(token)).then((qr) => {
+      if (qr.amac !== "Giris") kapat("Geçersiz QR kodu.");
+      else if (qr.durum !== "Bekliyor") kapat("Bu QR kodu zaten kullanıldı. Bilgisayarda yeni kod alın.");
+      else if (!qr.gecerli) kapat("QR kodunun süresi dolmuş. Bilgisayarda yeni kod alın.");
+      else {
+        $("#bilgisayarAdi").textContent = qr.bilgisayar;
+        $("#eslesmeKodu").textContent = qr.eslesmeKodu;
+        $("#bilgisayar").classList.remove("gizli");
+        $("#btn").disabled = false;   // eşleşme kodu görünmeden onaylanamaz
+      }
+    }).catch((hata) => kapat(hata.message + " Sonra bu sayfayı yenileyin."));
 
     $("#form").addEventListener("submit", async (e) => {
       e.preventDefault();

@@ -7,6 +7,7 @@ using System.Net.Http;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 
@@ -37,8 +38,7 @@ namespace SigortaPoliceYonetimi.Data
         {
             if (!Ayarli)
                 throw new InvalidOperationException(
-                    "Google ile giriş ayarlanmamış. Uygulama klasöründeki GoogleGiris.config dosyasına "
-                    + "Google Cloud'dan alınan Client ID ve Client Secret yazılmalıdır (bkz. docs/GOOGLE_GIRIS.md).");
+                    "Google ile giriş bu bilgisayarda henüz ayarlanmamış.");   // ayar adımları: docs/GOOGLE_GIRIS.md
 
             clientId = ConfigurationManager.AppSettings["GoogleClientId"].Trim();
             clientSecret = (ConfigurationManager.AppSettings["GoogleClientSecret"] ?? "").Trim();
@@ -46,9 +46,18 @@ namespace SigortaPoliceYonetimi.Data
 
         /// <summary>
         /// Tarayıcıda Google girişini başlatır, kullanıcının doğrulanmış Gmail adresini döndürür.
-        /// Kullanıcı vazgeçerse OperationCanceledException, süre dolarsa TimeoutException fırlatır.
+        /// Kullanıcı Google sayfasında vazgeçerse OperationCanceledException, süre dolarsa TimeoutException fırlatır.
         /// </summary>
-        public async Task<string> EpostaAlAsync(TimeSpan zamanAsimi)
+        public Task<string> EpostaAlAsync(TimeSpan zamanAsimi)
+        {
+            return EpostaAlAsync(zamanAsimi, CancellationToken.None);
+        }
+
+        /// <summary>
+        /// Beklemesi uygulamadan da iptal edilebilen giriş (aşırı yüklenmiş metot): <paramref name="iptal"/> verilince
+        /// dinleme durur ve OperationCanceledException fırlatılır.
+        /// </summary>
+        public async Task<string> EpostaAlAsync(TimeSpan zamanAsimi, CancellationToken iptal)
         {
             string state = RastgeleMetin(16);
             string codeVerifier = RastgeleMetin(32);
@@ -71,30 +80,53 @@ namespace SigortaPoliceYonetimi.Data
                     + "&prompt=select_account";
                 Process.Start(adres);
 
-                Task<HttpListenerContext> bekleyen = dinleyici.GetContextAsync();
-                if (await Task.WhenAny(bekleyen, Task.Delay(zamanAsimi)) != bekleyen)
-                    throw new TimeoutException("Google girişi zaman aşımına uğradı. Tekrar deneyin.");
-
-                HttpListenerContext baglam = bekleyen.Result;
-                string hata = baglam.Request.QueryString["error"];
-                string kod = baglam.Request.QueryString["code"];
-                string gelenState = baglam.Request.QueryString["state"];
-
-                TarayiciyaYaz(baglam, hata == null
-                    ? "Giriş tamamlandı. Bu sekmeyi kapatıp Sigorta360'a dönebilirsiniz."
-                    : "Giriş iptal edildi. Bu sekmeyi kapatabilirsiniz.");
-
-                if (hata != null)
-                    throw new OperationCanceledException("Google girişi iptal edildi (" + hata + ").");
-                if (gelenState != state || string.IsNullOrEmpty(kod))
-                    throw new InvalidOperationException("Google'dan gelen yanıt doğrulanamadı (state uyuşmuyor).");
-
-                string idToken = await KoduBelirteceCevirAsync(kod, codeVerifier, donusAdresi);
+                string kod = await KoduBekleAsync(dinleyici, state, zamanAsimi, iptal);
+                string idToken = await KoduBelirteceCevirAsync(kod, codeVerifier, donusAdresi, iptal);
                 return IdTokendanEposta(idToken, clientId);
             }
         }
 
-        private async Task<string> KoduBelirteceCevirAsync(string kod, string codeVerifier, string donusAdresi)
+        /// <summary>
+        /// Google'ın dönüşünü bekler. Yalnız bu girişin gizli değerini (state) taşıyan istek kabul edilir; tarayıcının
+        /// ya da başka bir programın gönderdiği diğer istekler reddedilir ve beklemeye devam edilir.
+        /// </summary>
+        private static async Task<string> KoduBekleAsync(HttpListener dinleyici, string state, TimeSpan zamanAsimi, CancellationToken iptal)
+        {
+            using (CancellationTokenSource sure = CancellationTokenSource.CreateLinkedTokenSource(iptal))
+            {
+                sure.CancelAfter(zamanAsimi);
+                Task dolma = Task.Delay(Timeout.Infinite, sure.Token);
+                while (true)
+                {
+                    Task<HttpListenerContext> bekleyen = dinleyici.GetContextAsync();
+                    if (await Task.WhenAny(bekleyen, dolma) != bekleyen)
+                    {
+                        // Dinleyici kapanınca bekleyen istek hata verir; hata gözlenmiş sayılsın.
+                        Task gozlem = bekleyen.ContinueWith(t => t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+                        iptal.ThrowIfCancellationRequested();
+                        throw new TimeoutException("Google girişi zaman aşımına uğradı. Tekrar deneyin.");
+                    }
+
+                    HttpListenerContext baglam = await bekleyen;
+                    string hata = baglam.Request.QueryString["error"];
+                    string kod = baglam.Request.QueryString["code"];
+                    if (baglam.Request.QueryString["state"] != state || (hata == null && string.IsNullOrEmpty(kod)))
+                    {
+                        TarayiciyaYaz(baglam, 400, "Bu istek Sigorta360 girişine ait değil.");
+                        continue;
+                    }
+
+                    TarayiciyaYaz(baglam, 200, hata == null
+                        ? "Giriş tamamlandı. Bu sekmeyi kapatıp Sigorta360'a dönebilirsiniz."
+                        : "Giriş iptal edildi. Bu sekmeyi kapatabilirsiniz.");
+                    if (hata != null)
+                        throw new OperationCanceledException("Google girişi iptal edildi.");
+                    return kod;
+                }
+            }
+        }
+
+        private async Task<string> KoduBelirteceCevirAsync(string kod, string codeVerifier, string donusAdresi, CancellationToken iptal)
         {
             Dictionary<string, string> alanlar = new Dictionary<string, string>
             {
@@ -106,18 +138,27 @@ namespace SigortaPoliceYonetimi.Data
             };
             if (clientSecret.Length > 0) alanlar.Add("client_secret", clientSecret);
 
-            using (HttpClient http = new HttpClient())
+            using (HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) })
             using (FormUrlEncodedContent icerik = new FormUrlEncodedContent(alanlar))
             {
-                HttpResponseMessage yanit = await http.PostAsync(TokenAdresi, icerik);
+                HttpResponseMessage yanit;
+                try { yanit = await http.PostAsync(TokenAdresi, icerik, iptal); }
+                catch (HttpRequestException ex)
+                {
+                    throw new InvalidOperationException("Google'a ulaşılamadı. İnternet bağlantınızı kontrol edin.", ex);
+                }
+                catch (OperationCanceledException) when (!iptal.IsCancellationRequested)
+                {
+                    throw new TimeoutException("Google yanıt vermedi. Tekrar deneyin.");
+                }
                 string json = await yanit.Content.ReadAsStringAsync();
                 if (!yanit.IsSuccessStatusCode)
-                    throw new InvalidOperationException("Google oturum belirteci alınamadı: " + json);
+                    throw new InvalidOperationException("Google girişi tamamlanamadı. Tekrar deneyin.", new Exception(json));
 
                 Dictionary<string, object> veri = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(json);
                 object idToken;
                 if (!veri.TryGetValue("id_token", out idToken))
-                    throw new InvalidOperationException("Google yanıtında kimlik bilgisi (id_token) yok.");
+                    throw new InvalidOperationException("Google girişi tamamlanamadı (kimlik bilgisi gelmedi).");
                 return idToken.ToString();
             }
         }
@@ -158,16 +199,21 @@ namespace SigortaPoliceYonetimi.Data
             return s.TryGetValue(anahtar, out d) && d != null ? d.ToString() : "";
         }
 
-        private static void TarayiciyaYaz(HttpListenerContext baglam, string mesaj)
+        private static void TarayiciyaYaz(HttpListenerContext baglam, int durumKodu, string mesaj)
         {
             string html = "<html><head><meta charset='utf-8'><title>Sigorta360</title></head>"
-                + "<body style='font-family:Segoe UI,sans-serif;background:#F5F8F7;color:#12302B;text-align:center;padding-top:80px'>"
-                + "<h2 style='color:#0B6B5D'>Sigorta360</h2><p>" + WebUtility.HtmlEncode(mesaj) + "</p></body></html>";
+                + "<body style='font-family:Segoe UI,sans-serif;background:#F6F8F7;color:#14231D;text-align:center;padding-top:80px'>"
+                + "<h2 style='color:#0B4F3C'>Sigorta360</h2><p>" + WebUtility.HtmlEncode(mesaj) + "</p></body></html>";
             byte[] veri = Encoding.UTF8.GetBytes(html);
-            baglam.Response.ContentType = "text/html; charset=utf-8";
-            baglam.Response.ContentLength64 = veri.Length;
-            baglam.Response.OutputStream.Write(veri, 0, veri.Length);
-            baglam.Response.OutputStream.Close();
+            try
+            {
+                baglam.Response.StatusCode = durumKodu;
+                baglam.Response.ContentType = "text/html; charset=utf-8";
+                baglam.Response.ContentLength64 = veri.Length;
+                baglam.Response.OutputStream.Write(veri, 0, veri.Length);
+                baglam.Response.OutputStream.Close();
+            }
+            catch (HttpListenerException) { /* tarayıcı sekmesi kapanmış; giriş yine de sürer */ }
         }
 
         private static int BosPort()

@@ -18,6 +18,8 @@ namespace SigortaPoliceYonetimi.Forms
         public event Action HesapAyarlari;
         /// <summary>"Oturumu kapat" satırına tıklanınca.</summary>
         public event Action OturumuKapat;
+        /// <summary>↑ (false) ya da ↓ (true) tuşuna basılınca (sol menüde gezinme).</summary>
+        public event Action<bool> Gez;
 #pragma warning disable 0067   // panel kartın dışında açıldığından yükseklik artık değişmiyor; olay API uyumu için duruyor
         /// <summary>Kart yüksekliği değişince (şu an tetiklenmez; kart yüksekliği sabit).</summary>
         public event Action YukseklikDegisti;
@@ -36,6 +38,8 @@ namespace SigortaPoliceYonetimi.Forms
         private bool menuAcik, uzerinde;
         /// <summary>Menü açıkken karta tıklanınca menü fare basılır basılmaz kapanır; ardından gelen tıklama yeniden açmasın.</summary>
         private bool kartaTiklayincaKapandi;
+        /// <summary>Menü klavyeyle açıldı: ilk satır seçili gelir, kapanınca odak karta döner.</summary>
+        private bool klavyeyleAcildi;
 
         /// <summary>Kartın yüksekliği (sabit).</summary>
         public int KartYuksekligi { get { return KartBasi; } }
@@ -70,9 +74,16 @@ namespace SigortaPoliceYonetimi.Forms
                 Renderer = new SadeCizici()
             };
             acilir.Items.Add(kap);
-            acilir.Opened += (s, e) => { menuAcik = true; panel.Focus(); Invalidate(); };
+            acilir.Opened += (s, e) => { menuAcik = true; panel.Focus(); if (klavyeyleAcildi) panel.IlkiniSec(); Invalidate(); };
             acilir.Closing += AcilirKapaniyor;
-            acilir.Closed += (s, e) => { menuAcik = false; panel.Sifirla(); Invalidate(); };
+            acilir.Closed += (s, e) =>
+            {
+                menuAcik = false;
+                panel.Sifirla();
+                if (klavyeyleAcildi && e.CloseReason == ToolStripDropDownCloseReason.Keyboard) Focus();
+                klavyeyleAcildi = false;
+                Invalidate();
+            };
         }
 
         protected override void Dispose(bool disposing)
@@ -110,7 +121,34 @@ namespace SigortaPoliceYonetimi.Forms
             else if (satir == 1) { if (OturumuKapat != null) OturumuKapat(); }
         }
 
+        // ---------------- Klavye ----------------
+
+        protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
+        protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
+
+        protected override bool IsInputKey(Keys tus)
+        {
+            return tus == Keys.Up || tus == Keys.Down || tus == Keys.Enter || base.IsInputKey(tus);
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            if ((e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space) && !menuAcik)
+            {
+                e.Handled = true;
+                klavyeyleAcildi = true;
+                MenuyuAc();
+            }
+            else if ((e.KeyCode == Keys.Up || e.KeyCode == Keys.Down) && Gez != null)
+            {
+                e.Handled = true;
+                Gez(e.KeyCode == Keys.Down);
+            }
+        }
+
         // ---------------- Fare ----------------
+
 
         protected override void OnMouseEnter(EventArgs e) { uzerinde = true; Invalidate(); base.OnMouseEnter(e); }
 
@@ -151,6 +189,9 @@ namespace SigortaPoliceYonetimi.Forms
                     using (SolidBrush b = new SolidBrush(zemin)) g.FillPath(b, yol);
                     using (Pen p = new Pen(cerceve)) g.DrawPath(p, yol);
                 }
+                if (Focused && ShowFocusCues)
+                    using (GraphicsPath yol = Tema.YuvarlakYol(new RectangleF(1f, 1f, Width - 2.5f, Height - 2.5f), 11f))
+                    using (Pen p = new Pen(Color.White, 2f)) g.DrawPath(p, yol);
                 Rectangle av = new Rectangle(10, (Height - 38) / 2, 38, 38);
                 using (SolidBrush b = new SolidBrush(Tema.HesapAvatarZemini)) g.FillEllipse(b, av);
             }
@@ -220,6 +261,9 @@ namespace SigortaPoliceYonetimi.Forms
             /// <summary>Panel kapanınca üzerinde gösterilen satırı temizler.</summary>
             public void Sifirla() { uzerindeki = -1; Invalidate(); }
 
+            /// <summary>İlk satırı seçili gösterir (menü klavyeyle açılınca).</summary>
+            public void IlkiniSec() { uzerindeki = 0; Invalidate(); }
+
             private Rectangle SatirAlani(int i)
             {
                 int y = Dolgu + (i == 0 ? 0 : SatirY + AyiriciY);
@@ -261,7 +305,7 @@ namespace SigortaPoliceYonetimi.Forms
                     Invalidate();
                     e.Handled = true;
                 }
-                else if (e.KeyCode == Keys.Enter && uzerindeki >= 0)
+                else if ((e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space) && uzerindeki >= 0)
                 {
                     e.Handled = true;
                     if (SatirSecildi != null) SatirSecildi(uzerindeki);

@@ -73,39 +73,73 @@ namespace SigortaPoliceYonetimi.Data
             }
         }
 
+        private static readonly object kilit = new object();
+        private static Process baslatilan;            // yalnız bu uygulamanın başlattığı sunucu
+        private static volatile bool kapaniyor;
+
         /// <summary>
         /// Sunucu kapalıysa uygulama klasöründeki Mobil\SigortaPoliceYonetimi.Mobil.exe'yi arka planda başlatır.
-        /// Başlatıldıysa veya zaten çalışıyorsa true döner.
+        /// Başlatıldıysa veya zaten çalışıyorsa true döner. 10 saniye sürebilir; arayüz iş parçacığında çağrılmaz.
         /// </summary>
         public static bool SunucuyuHazirla()
         {
-            if (SunucuCalisiyorMu()) return true;
-            if (!File.Exists(SunucuDosyasi)) return false;
-
-            Process.Start(new ProcessStartInfo(SunucuDosyasi)
+            lock (kilit)   // pencere kapatılıp yeniden açılırsa ikinci sunucu başlatılmasın
             {
-                WorkingDirectory = Path.GetDirectoryName(SunucuDosyasi),
-                WindowStyle = ProcessWindowStyle.Minimized,
-                UseShellExecute = true
-            });
-
-            for (int i = 0; i < 20; i++)   // en fazla ~10 sn bekle
-            {
-                System.Threading.Thread.Sleep(500);
                 if (SunucuCalisiyorMu()) return true;
+                if (kapaniyor || !File.Exists(SunucuDosyasi)) return false;
+
+                if (baslatilan == null || baslatilan.HasExited)
+                {
+                    if (baslatilan != null) baslatilan.Dispose();
+                    baslatilan = Process.Start(new ProcessStartInfo(SunucuDosyasi)
+                    {
+                        WorkingDirectory = Path.GetDirectoryName(SunucuDosyasi),
+                        WindowStyle = ProcessWindowStyle.Minimized,
+                        UseShellExecute = true
+                    });
+                }
+
+                for (int i = 0; i < 20 && !kapaniyor; i++)   // en fazla ~10 sn bekle
+                {
+                    System.Threading.Thread.Sleep(500);
+                    if (SunucuCalisiyorMu()) return true;
+                }
+                return false;
             }
-            return false;
         }
 
-        /// <summary>Verilen metnin QR kod resmi (sunucu üretir).</summary>
+        /// <summary>
+        /// Uygulama kapanırken çağrılır: telefon sunucusunu bu uygulama başlattıysa durdurur (ağa açık kalmasın).
+        /// Elle ya da başka bir pencereden başlatılmış sunucuya dokunmaz.
+        /// </summary>
+        public static void SunucuyuDurdur()
+        {
+            kapaniyor = true;
+            lock (kilit)
+            {
+                if (baslatilan == null) return;
+                try
+                {
+                    if (!baslatilan.HasExited) baslatilan.Kill();
+                }
+                catch (InvalidOperationException) { /* bu arada kendisi kapandı */ }
+                catch (System.ComponentModel.Win32Exception ex) { LogYazici.HataYaz(ex); }
+                baslatilan.Dispose();
+                baslatilan = null;
+            }
+        }
+
+        /// <summary>Verilen metnin QR kod resmi (sunucu üretir; en çok 5 sn beklenir).</summary>
         public static Image QrResmi(string metin)
         {
-            using (WebClient istemci = new WebClient())
+            HttpWebRequest istek = (HttpWebRequest)WebRequest.Create(YerelAdres + "/api/qrkod?metin=" + Uri.EscapeDataString(metin));
+            istek.Timeout = 5000;
+            using (WebResponse yanit = istek.GetResponse())
+            using (Stream akis = yanit.GetResponseStream())
+            using (MemoryStream ms = new MemoryStream())
             {
-                byte[] png = istemci.DownloadData(YerelAdres + "/api/qrkod?metin=" + Uri.EscapeDataString(metin));
-                using (MemoryStream ms = new MemoryStream(png))
-                using (Image gecici = Image.FromStream(ms))
-                    return new Bitmap(gecici);
+                akis.CopyTo(ms);
+                using (Image gecici = Image.FromStream(ms)) return new Bitmap(gecici);
             }
         }
     }

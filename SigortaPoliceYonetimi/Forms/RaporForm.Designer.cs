@@ -36,6 +36,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.lblBitisOzet = new System.Windows.Forms.Label();
             this.tabHasar = new System.Windows.Forms.TabPage();
             this.dgvHasarOrani = new System.Windows.Forms.DataGridView();
+            this.dgvToplam = new System.Windows.Forms.DataGridView();
             this.lblHasarOzet = new System.Windows.Forms.Label();
             this.pnlHasarUst = new System.Windows.Forms.Panel();
             this.lblHasarAciklama = new System.Windows.Forms.Label();
@@ -53,6 +54,7 @@ namespace SigortaPoliceYonetimi.Forms
             ((System.ComponentModel.ISupportInitialize)(this.nudGun)).BeginInit();
             this.tabHasar.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.dgvHasarOrani)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.dgvToplam)).BeginInit();
             this.pnlHasarUst.SuspendLayout();
             this.pnlAlt.SuspendLayout();
             this.SuspendLayout();
@@ -141,7 +143,6 @@ namespace SigortaPoliceYonetimi.Forms
             this.txtMusteriAra.Name = "txtMusteriAra";
             this.txtMusteriAra.Size = new System.Drawing.Size(220, 20);
             this.txtMusteriAra.TabIndex = 1;
-            this.txtMusteriAra.TextChanged += new System.EventHandler(this.txtMusteriAra_TextChanged);
             //
             // lblMusteriOzet
             //
@@ -169,6 +170,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.dgvBitis.AllowUserToDeleteRows = false;
             this.dgvBitis.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
             this.dgvBitis.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.dgvBitis.MultiSelect = false;
             this.dgvBitis.Name = "dgvBitis";
             this.dgvBitis.ReadOnly = true;
             this.dgvBitis.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
@@ -237,6 +239,7 @@ namespace SigortaPoliceYonetimi.Forms
             //
             // tabHasar
             //
+            this.tabHasar.Controls.Add(this.dgvToplam);
             this.tabHasar.Controls.Add(this.dgvHasarOrani);
             this.tabHasar.Controls.Add(this.lblHasarOzet);
             this.tabHasar.Controls.Add(this.pnlHasarUst);
@@ -252,12 +255,29 @@ namespace SigortaPoliceYonetimi.Forms
             this.dgvHasarOrani.AllowUserToAddRows = false;
             this.dgvHasarOrani.AllowUserToDeleteRows = false;
             this.dgvHasarOrani.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
-            this.dgvHasarOrani.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.dgvHasarOrani.Dock = System.Windows.Forms.DockStyle.Top;
+            this.dgvHasarOrani.MultiSelect = false;
             this.dgvHasarOrani.Name = "dgvHasarOrani";
             this.dgvHasarOrani.ReadOnly = true;
             this.dgvHasarOrani.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
             this.dgvHasarOrani.TabIndex = 1;
             this.dgvHasarOrani.CellFormatting += new System.Windows.Forms.DataGridViewCellFormattingEventHandler(this.dgvHasarOrani_CellFormatting);
+            //
+            // dgvToplam
+            //
+            this.dgvToplam.AllowUserToAddRows = false;
+            this.dgvToplam.AllowUserToDeleteRows = false;
+            this.dgvToplam.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
+            this.dgvToplam.ColumnHeadersVisible = false;
+            this.dgvToplam.Dock = System.Windows.Forms.DockStyle.Top;
+            this.dgvToplam.MultiSelect = false;
+            this.dgvToplam.Name = "dgvToplam";
+            this.dgvToplam.ReadOnly = true;
+            this.dgvToplam.ScrollBars = System.Windows.Forms.ScrollBars.None;
+            this.dgvToplam.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
+            this.dgvToplam.Size = new System.Drawing.Size(1076, 45);
+            this.dgvToplam.TabIndex = 3;
+            this.dgvToplam.CellFormatting += new System.Windows.Forms.DataGridViewCellFormattingEventHandler(this.dgvHasarOrani_CellFormatting);
             //
             // lblHasarOzet
             //
@@ -283,7 +303,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.lblHasarAciklama.Location = new System.Drawing.Point(10, 16);
             this.lblHasarAciklama.Name = "lblHasarAciklama";
             this.lblHasarAciklama.TabIndex = 0;
-            this.lblHasarAciklama.Text = "Hasar oranı = onaylanan (ödenen) hasar tutarı ÷ toplam prim × 100.  İptal edilen poliçeler hesaba katılmaz.";
+            this.lblHasarAciklama.Text = "Hasar oranı = ödenen hasar ÷ toplam prim × 100. İptal edilen poliçelerin primi sayılmaz, ödenmiş hasarı sayılır.";
             //
             // pnlAlt
             //
@@ -341,6 +361,7 @@ namespace SigortaPoliceYonetimi.Forms
             ((System.ComponentModel.ISupportInitialize)(this.nudGun)).EndInit();
             this.tabHasar.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.dgvHasarOrani)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.dgvToplam)).EndInit();
             this.pnlHasarUst.ResumeLayout(false);
             this.pnlHasarUst.PerformLayout();
             this.pnlAlt.ResumeLayout(false);
@@ -369,6 +390,7 @@ namespace SigortaPoliceYonetimi.Forms
         private System.Windows.Forms.Label lblBitisOzet;
         private System.Windows.Forms.TabPage tabHasar;
         private System.Windows.Forms.DataGridView dgvHasarOrani;
+        private System.Windows.Forms.DataGridView dgvToplam;
         private System.Windows.Forms.Label lblHasarOzet;
         private System.Windows.Forms.Panel pnlHasarUst;
         private System.Windows.Forms.Label lblHasarAciklama;

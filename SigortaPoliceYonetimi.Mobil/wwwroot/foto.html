@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0C2D57">
+  <meta name="theme-color" content="#0B4F3C">
   <title>Hasar fotoğrafı – Sigorta360</title>
   <link rel="stylesheet" href="/stil.css">
 </head>
@@ -32,13 +32,13 @@
   <script>
     const token = tokenAl();
     const fotograflar = [];
-    fotografSecici($("#foto"), $("#onizleme"), fotograflar);
+    fotografSecici($("#foto"), $("#onizleme"), fotograflar, $("#hata"));
 
-    fetch("/api/qr/" + encodeURIComponent(token)).then((y) => y.json()).then((qr) => {
-      if (qr.hata || qr.amac !== "Fotograf") { $("#hata").textContent = "Geçersiz QR kodu."; $("#btn").disabled = true; return; }
+    getir("/api/qr/" + encodeURIComponent(token)).then((qr) => {
+      if (qr.amac !== "Fotograf") { $("#hata").textContent = "Geçersiz QR kodu."; $("#btn").disabled = true; return; }
       if (!qr.gecerli || qr.durum !== "Bekliyor") { $("#hata").textContent = "QR kodunun süresi dolmuş. Bilgisayarda yeni kod alın."; $("#btn").disabled = true; return; }
       $("#baslik").textContent = "Hasar #" + qr.hasarId + (qr.policeNo ? " · " + qr.policeNo : "");
-    });
+    }).catch((hata) => { $("#hata").textContent = hata.message; $("#btn").disabled = true; });
 
     $("#form").addEventListener("submit", async (e) => {
       e.preventDefault();

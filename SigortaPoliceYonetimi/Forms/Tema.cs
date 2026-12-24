@@ -106,8 +106,10 @@ namespace SigortaPoliceYonetimi.Forms
         /// <summary>Tehlikeli butonlar (Sil, Reddet, İptal): dolu kırmızı zemin.</summary>
         public static Color Tehlike { get { return H("#C4321F"); } }
         public static Color TehlikeUzerinde { get { return H("#A82A1A"); } }
-        /// <summary>Giriş kutuları ve ikincil butonların çerçevesi.</summary>
+        /// <summary>İkincil butonların, kilitli kutuların ve bildirimlerin açık gri çerçevesi.</summary>
         public static Color KutuKenari { get { return H("#CBD5D1"); } }
+        /// <summary>Giriş kutusu ve onay kutusunun kenarı; beyaz üzerinde rahat seçilir (kontrast 3,5:1).</summary>
+        public static Color GirisKenari { get { return H("#7F918A"); } }
         /// <summary>Zil, "Hasar bildir" uyarı ikonu gibi dikkat çeken sarı.</summary>
         public static Color Sari { get { return H("#C98A00"); } }
 
@@ -154,6 +156,40 @@ namespace SigortaPoliceYonetimi.Forms
             {
                 g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
                 g.DrawString(ikon.ToString(), f, b, new RectangleF(0, 0, boyut, boyut), sf);
+            }
+            return bmp;
+        }
+
+        /// <summary>Giriş ve kayıt ekranındaki koyu yeşil alanın köşelerine soluk halkalar çizer.</summary>
+        public static void MarkaSusle(Panel p)
+        {
+            p.Paint += (s, e) =>
+            {
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                foreach (int r in new[] { 130, 95, 60 })
+                    using (SolidBrush b = new SolidBrush(Color.FromArgb(9, 255, 255, 255)))
+                    {
+                        e.Graphics.FillEllipse(b, p.Width + 20 - r, -20 - r, 2 * r, 2 * r);
+                        e.Graphics.FillEllipse(b, p.Width + 40 - r, p.Height + 60 - r, 2 * r, 2 * r);
+                    }
+            };
+        }
+
+        /// <summary>"Google ile giriş" düğmesi için dört renkli G harfi (kendi çizimimiz).</summary>
+        public static Bitmap GoogleIkonu(int boy)
+        {
+            Bitmap bmp = new Bitmap(boy, boy);
+            using (Graphics g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                float k = boy * 0.19f;
+                RectangleF r = new RectangleF(k / 2 + 0.5f, k / 2 + 0.5f, boy - k - 1, boy - k - 1);
+                Action<string, float, float> yay = (renk, bas, aci) => { using (Pen p = new Pen(H(renk), k)) g.DrawArc(p, r, bas, aci); };
+                yay("#EA4335", 190, 125);
+                yay("#FBBC05", 150, 42);
+                yay("#34A853", 45, 107);
+                yay("#4285F4", 0, 47);
+                using (Pen p = new Pen(H("#4285F4"), k)) g.DrawLine(p, boy / 2f, boy / 2f + k / 2 - 0.5f, r.Right + k / 2, boy / 2f + k / 2 - 0.5f);
             }
             return bmp;
         }
@@ -220,9 +256,10 @@ namespace SigortaPoliceYonetimi.Forms
                 else if (c is TextBoxBase) KutuBoya(c, ((TextBoxBase)c).ReadOnly);
                 else if (c is ComboBox) AcilirListeBoya((ComboBox)c);
                 else if (c is NumericUpDown) { if (!KutuCercevesi.Kayitli(c)) ((NumericUpDown)c).BorderStyle = BorderStyle.FixedSingle; KutuBoya(c, ((NumericUpDown)c).ReadOnly); }
-                else if (c is ListBox) KutuBoya(c, false);
+                else if (c is ListBox) ListeKutusuBoya((ListBox)c);
                 else if (c is Label) c.ForeColor = MetinRengi(c.ForeColor);
-                else if (c is CheckBox || c is RadioButton) c.ForeColor = MetinRengi(c.ForeColor);
+                else if (c is CheckBox) { c.ForeColor = MetinRengi(c.ForeColor); OnayKutusuBoya((CheckBox)c); }
+                else if (c is RadioButton) c.ForeColor = MetinRengi(c.ForeColor);
                 else if (c is MenuStrip) { c.BackColor = Yuzey; c.ForeColor = Metin; }
                 else if (c is StatusStrip) { c.BackColor = Koyu ? Yuzey : AcikVurgu; c.ForeColor = Koyu ? IkincilMetin : KoyuAna; }
                 else if (c is TabControl) SekmeBoya((TabControl)c);
@@ -250,26 +287,131 @@ namespace SigortaPoliceYonetimi.Forms
             return ton < 20 || ton > 340 ? Hata : KoyuAna;
         }
 
-        /// <summary>Açılır liste. Koyu modda Windows listeyi beyaz çizdiği için öğeler elle çizilir.</summary>
-        private static void AcilirListeBoya(ComboBox cb)
+        /// <summary>Açılır listelerde ve liste kutularında bir satırın yüksekliği.</summary>
+        private const int ListeSatiri = 28;
+
+        /// <summary>
+        /// Açılır liste: Windows'un mavi seçimi yerine kendi çizimimiz. Satır boyu değişken (Variable) verilir;
+        /// sabit (Fixed) olsaydı 28 px kapalı kutunun boyunu da büyütürdü.
+        /// </summary>
+        internal static void AcilirListeBoya(ComboBox cb)
         {
             cb.FlatStyle = FlatStyle.Flat;
             KutuBoya(cb, false);
-            if (!Koyu) return;
-            cb.DrawMode = DrawMode.OwnerDrawFixed;
+            if (cb.DrawMode != DrawMode.OwnerDrawVariable) cb.DrawMode = DrawMode.OwnerDrawVariable;
+            cb.MeasureItem -= AcilirListeOlc;
+            cb.MeasureItem += AcilirListeOlc;
+            cb.ItemHeight = cb.Font.Height + 1;   // kapalı kutunun boyu: çerçevesi diğer kutularla aynı (34 px) olur
             cb.DrawItem -= AcilirListeCiz;
             cb.DrawItem += AcilirListeCiz;
+            cb.DropDown -= AcilirListeAciliyor;
+            cb.DropDown += AcilirListeAciliyor;
         }
+
+        /// <summary>Açılan listenin boyu 28 px satırlara göre verilir; yoksa kapalı kutunun satır boyuyla hesaplanıp kısa kalabilir.</summary>
+        private static void AcilirListeAciliyor(object sender, EventArgs e)
+        {
+            ComboBox cb = (ComboBox)sender;
+            cb.DropDownHeight = Math.Min(Math.Max(cb.Items.Count, 1), cb.MaxDropDownItems) * ListeSatiri + 2;
+        }
+
+        private static void AcilirListeOlc(object sender, MeasureItemEventArgs e) { e.ItemHeight = ListeSatiri; }
 
         private static void AcilirListeCiz(object sender, DrawItemEventArgs e)
         {
             ComboBox cb = (ComboBox)sender;
-            bool secili = (e.State & DrawItemState.Selected) != 0 && (e.State & DrawItemState.ComboBoxEdit) == 0;
-            using (SolidBrush b = new SolidBrush(secili ? AcikVurgu : cb.Enabled ? Yuzey : SatirZemini))
-                e.Graphics.FillRectangle(b, e.Bounds);
-            if (e.Index >= 0)
-                TextRenderer.DrawText(e.Graphics, cb.GetItemText(cb.Items[e.Index]), cb.Font, e.Bounds,
-                    cb.Enabled ? Metin : IkincilMetin, TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+            bool kapaliKutu = (e.State & DrawItemState.ComboBoxEdit) != 0;
+            bool secili = !kapaliKutu && (e.State & DrawItemState.Selected) != 0;
+            string yazi = e.Index >= 0 && e.Index < cb.Items.Count ? cb.GetItemText(cb.Items[e.Index]) : "";
+            ListeSatiriCiz(e.Graphics, e.Bounds, yazi, cb.Font, secili ? AcikVurgu : cb.BackColor,
+                cb.Enabled ? cb.ForeColor : IkincilMetin, kapaliKutu ? 0 : 8);
+        }
+
+        /// <summary>Liste kutusu (ör. fotoğraf listesi): 28 px satır, seçili satır açık yeşil.</summary>
+        internal static void ListeKutusuBoya(ListBox lb)
+        {
+            KutuBoya(lb, false);
+            if (lb is CheckedListBox) return;   // kendi kutucuklarını çizer
+            lb.IntegralHeight = false;          // satır boyu değişince kutunun boyu değişmesin
+            lb.DrawMode = DrawMode.OwnerDrawFixed;
+            lb.ItemHeight = ListeSatiri;
+            lb.DrawItem -= ListeKutusuCiz;
+            lb.DrawItem += ListeKutusuCiz;
+        }
+
+        private static void ListeKutusuCiz(object sender, DrawItemEventArgs e)
+        {
+            ListBox lb = (ListBox)sender;
+            if (e.Index < 0 || e.Index >= lb.Items.Count) return;
+            bool secili = (e.State & DrawItemState.Selected) != 0;
+            ListeSatiriCiz(e.Graphics, e.Bounds, lb.GetItemText(lb.Items[e.Index]), lb.Font, secili ? AcikVurgu : lb.BackColor,
+                lb.Enabled ? lb.ForeColor : IkincilMetin, 6);
+        }
+
+        private static void ListeSatiriCiz(Graphics g, Rectangle r, string yazi, Font font, Color zemin, Color renk, int solBosluk)
+        {
+            using (SolidBrush b = new SolidBrush(zemin)) g.FillRectangle(b, r);
+            TextRenderer.DrawText(g, yazi, font, new Rectangle(r.X + solBosluk, r.Y, r.Width - solBosluk, r.Height), renk,
+                TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+        }
+
+        // ---------------- Onay kutusu ----------------
+
+        /// <summary>Onay kutusunun kenar uzunluğu.</summary>
+        internal const int OnayBoyu = 18;
+
+        /// <summary>
+        /// Onay kutusunu çizer (<see cref="CheckBox"/> ve tablolardaki seçim sütunu ortak kullanır).
+        /// <paramref name="durum"/>: 0 boş, 1 yarım, 2 işaretli. Çizim ayarları geri alınır.
+        /// </summary>
+        internal static void OnayKutusuCiz(Graphics g, Point konum, int durum, bool etkin)
+        {
+            GraphicsState onceki = g.Save();
+            try
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                float x = konum.X, y = konum.Y;
+                using (GraphicsPath yol = YuvarlakYol(new RectangleF(x + 0.75f, y + 0.75f, OnayBoyu - 1.5f, OnayBoyu - 1.5f), 4.5f))
+                {
+                    Color dolgu = durum == 0 ? Yuzey : Ana, kenar = durum == 0 ? GirisKenari : Ana;
+                    if (!etkin) { dolgu = durum == 0 ? SatirZemini : Karistir(dolgu, Yuzey, 0.5f); kenar = Karistir(kenar, Yuzey, 0.5f); }
+                    using (SolidBrush b = new SolidBrush(dolgu)) g.FillPath(b, yol);
+                    using (Pen p = new Pen(kenar, 1.5f)) g.DrawPath(p, yol);
+                }
+                if (durum == 0) return;
+                using (Pen p = new Pen(Color.White, 2.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+                {
+                    if (durum == 2)
+                        g.DrawLines(p, new[] { new PointF(x + 4.5f, y + 9.5f), new PointF(x + 7.8f, y + 12.8f), new PointF(x + 13.5f, y + 5.5f) });
+                    else
+                        g.DrawLine(p, x + 5, y + OnayBoyu / 2f, x + OnayBoyu - 5, y + OnayBoyu / 2f);
+                }
+            }
+            finally { g.Restore(onceki); }
+        }
+
+        /// <summary>Onay kutusunu 18 px yeşil çizimle gösterir; dolgu, büyüyen kutu için yazıya yer bırakır.</summary>
+        private static void OnayKutusuBoya(CheckBox c)
+        {
+            if (c.Appearance == Appearance.Button) return;
+            c.Cursor = Cursors.Hand;
+            c.Padding = new Padding(10, 2, 2, 2);
+            c.Paint -= OnayKutusuPaint;
+            c.Paint += OnayKutusuPaint;
+        }
+
+        private static void OnayKutusuPaint(object sender, PaintEventArgs e)
+        {
+            CheckBox c = (CheckBox)sender;
+            using (SolidBrush b = new SolidBrush(c.BackColor.A == 255 ? c.BackColor : c.Parent != null ? c.Parent.BackColor : Yuzey))
+                e.Graphics.FillRectangle(b, c.ClientRectangle);
+            int durum = c.CheckState == CheckState.Checked ? 2 : c.CheckState == CheckState.Indeterminate ? 1 : 0;
+            OnayKutusuCiz(e.Graphics, new Point(1, (c.Height - OnayBoyu) / 2), durum, c.Enabled || KutuCercevesi.KilitliMi(c));
+            Rectangle yazi = new Rectangle(OnayBoyu + 6, 0, c.Width - OnayBoyu - 6, c.Height);
+            TextRenderer.DrawText(e.Graphics, c.Text, c.Font, yazi, c.Enabled || KutuCercevesi.KilitliMi(c) ? c.ForeColor : IkincilMetin,
+                TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.NoPadding | TextFormatFlags.WordBreak);
+            if (c.Focused && (bool)OdakIpucu.GetValue(c, null))
+                using (Pen p = new Pen(Ana, 2f)) e.Graphics.DrawRectangle(p, 1, 1, c.Width - 2, c.Height - 2);
         }
 
         private static void KutuBoya(Control c, bool saltOkunur)
@@ -279,11 +421,25 @@ namespace SigortaPoliceYonetimi.Forms
             if (c is TextBox && !KutuCercevesi.Kayitli(c)) ((TextBox)c).BorderStyle = BorderStyle.FixedSingle;   // yuvarlak çerçeveli kutuya dokunma
         }
 
-        /// <summary>Butonun görünüm türü: adına göre belirlenir.</summary>
-        private enum ButonTuru { Ikincil, Birincil, Tehlike }
+        /// <summary>Butonun görünüm türü: elle verilmediyse adına göre belirlenir.</summary>
+        public enum ButonTuru { Ikincil, Birincil, Tehlike }
+
+        /// <summary>Türü adından değil elle verilen butonlar (ör. onay pencerelerinin düğmeleri).</summary>
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Button, object> elleTur =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<Button, object>();
+
+        /// <summary>Butonu adına bakmadan verilen türde boyar; ikon koymaz.</summary>
+        public static void ButonBoya(Button b, ButonTuru tur)
+        {
+            elleTur.Remove(b);
+            elleTur.Add(b, tur);
+            ButonBoya(b);
+        }
 
         private static ButonTuru TurBul(Button b)
         {
+            object elle;
+            if (elleTur.TryGetValue(b, out elle)) return (ButonTuru)elle;
             if (Array.IndexOf(BirincilButonlar, b.Name) >= 0) return ButonTuru.Birincil;
             if (Array.IndexOf(TehlikeliButonlar, b.Name) >= 0) return ButonTuru.Tehlike;
             return ButonTuru.Ikincil;
@@ -319,7 +475,8 @@ namespace SigortaPoliceYonetimi.Forms
             b.EnabledChanged -= ButonYenile; b.EnabledChanged += ButonYenile;
 
             char ikon;
-            if (ButonIkonlari.TryGetValue(b.Name, out ikon)) ButonaIkonKoy(b, ikon);
+            object elle;
+            if (!elleTur.TryGetValue(b, out elle) && ButonIkonlari.TryGetValue(b.Name, out ikon)) ButonaIkonKoy(b, ikon);
         }
 
         private static void ButonYenile(object sender, EventArgs e) { ((Control)sender).Invalidate(); }
@@ -402,9 +559,9 @@ namespace SigortaPoliceYonetimi.Forms
             }
             if (b.Focused && (bool)OdakIpucu.GetValue(b, null))   // yalnız klavyeyle gezinirken
             {
-                RectangleF ic = RectangleF.Inflate(r, -2f, -2f);
-                using (GraphicsPath yol = YuvarlakYol(ic, 6.5f * olcek))
-                using (Pen p = new Pen(tur == ButonTuru.Ikincil ? H("#BFE6D5") : Color.FromArgb(150, Color.White), 2f))
+                RectangleF ic = RectangleF.Inflate(r, tur == ButonTuru.Ikincil ? -0.5f : -2f, tur == ButonTuru.Ikincil ? -0.5f : -2f);
+                using (GraphicsPath yol = YuvarlakYol(ic, (tur == ButonTuru.Ikincil ? 7.5f : 6.5f) * olcek))
+                using (Pen p = new Pen(tur == ButonTuru.Ikincil ? Ana : Color.White, 2f))
                     g.DrawPath(p, yol);
             }
 
@@ -480,12 +637,64 @@ namespace SigortaPoliceYonetimi.Forms
             typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
                 .SetValue(g, true, null);
 
+            g.DefaultCellStyle.FormatProvider = Tr;   // sayı ve tarihler bilgisayarın dilinden bağımsız Türkçe yazılsın
+
+            g.CellPainting -= SeciliYaziRengi;
+            g.CellPainting += SeciliYaziRengi;
+            g.RowPostPaint -= SeciliSatirSeridi;
+            g.RowPostPaint += SeciliSatirSeridi;
+            g.DataBindingComplete -= SutunBicimleri;
+            g.DataBindingComplete += SutunBicimleri;
             g.CellFormatting -= DurumHucresi;
             g.CellFormatting += DurumHucresi;
             g.CellPainting -= DurumRozeti;
             g.CellPainting += DurumRozeti;
             g.DataBindingComplete -= DurumSutunuGenislet;
             g.DataBindingComplete += DurumSutunuGenislet;
+        }
+
+        private static readonly System.Globalization.CultureInfo Tr = new System.Globalization.CultureInfo("tr-TR");
+
+        /// <summary>
+        /// Biçimi verilmemiş sütunları veri türüne göre biçimler: tarih gg.aa.yyyy (değerlerde saat varsa saatiyle),
+        /// para (decimal) iki ondalıklı. Formun elle verdiği biçime dokunmaz. Liste boşken tarih sütununda saat
+        /// olup olmadığı bilinemediği için karar dolu listeye bırakılır.
+        /// </summary>
+        private static void SutunBicimleri(object sender, DataGridViewBindingCompleteEventArgs e)
+        {
+            DataGridView g = (DataGridView)sender;
+            foreach (DataGridViewColumn c in g.Columns)
+            {
+                if (c.ValueType == null || !string.IsNullOrEmpty(c.DefaultCellStyle.Format)) continue;
+                Type tur = Nullable.GetUnderlyingType(c.ValueType) ?? c.ValueType;
+                if (tur == typeof(decimal)) c.DefaultCellStyle.Format = "N2";
+                else if (tur == typeof(DateTime) && g.Rows.Count > 0)
+                {
+                    bool saatVar = false;
+                    foreach (DataGridViewRow r in g.Rows)
+                    {
+                        object v = r.Cells[c.Index].Value;
+                        if (v is DateTime && ((DateTime)v).TimeOfDay != TimeSpan.Zero) { saatVar = true; break; }
+                    }
+                    c.DefaultCellStyle.Format = saatVar ? "dd.MM.yyyy HH:mm" : "dd.MM.yyyy";
+                }
+            }
+        }
+
+        /// <summary>Renkli yazılmış hücre (ör. kırmızı kalan gün) satır seçilince de rengini korur.</summary>
+        private static void SeciliYaziRengi(object sender, DataGridViewCellPaintingEventArgs e)
+        {
+            if (e.RowIndex >= 0) e.CellStyle.SelectionForeColor = e.CellStyle.ForeColor;
+        }
+
+        /// <summary>Seçili satırın solunda 3 px yeşil şerit. Seçimi göstermeyen tablolarda (seçim rengi = zemin) çizilmez.</summary>
+        private static void SeciliSatirSeridi(object sender, DataGridViewRowPostPaintEventArgs e)
+        {
+            DataGridView g = (DataGridView)sender;
+            if ((e.State & DataGridViewElementStates.Selected) == 0) return;
+            if (g.DefaultCellStyle.SelectionBackColor.ToArgb() == g.DefaultCellStyle.BackColor.ToArgb()) return;
+            using (SolidBrush b = new SolidBrush(Ana))
+                e.Graphics.FillRectangle(b, g.DisplayRectangle.Left, e.RowBounds.Top, 3, e.RowBounds.Height - 1);
         }
 
         /// <summary>
@@ -616,11 +825,24 @@ namespace SigortaPoliceYonetimi.Forms
             if (e.ColumnIndex < 0 || e.RowIndex < 0 || e.Value == null) return;
             if (g.Columns[e.ColumnIndex].HeaderText != "Durum") return;
 
-            string d = e.Value.ToString();
-            if (d == "Iptal") { e.Value = "İptal"; e.FormattingApplied = true; }
-            else if (d == "SuresiDoldu") { e.Value = "Süresi doldu"; e.FormattingApplied = true; }
-            else if (d == "Onaylandi") { e.Value = "Onaylandı"; e.FormattingApplied = true; }
+            string d = e.Value.ToString(), ad = DurumAdi(d);
+            if (ad != d) { e.Value = ad; e.FormattingApplied = true; }
         }
+
+        /// <summary>Durum kodunun ekranda görünen Türkçe adı ("SuresiDoldu" → "Süresi doldu"); kod değilse aynısı.</summary>
+        public static string DurumAdi(string kod)
+        {
+            switch (kod)
+            {
+                case "Iptal": return "İptal";
+                case "SuresiDoldu": return "Süresi doldu";
+                case "Onaylandi": return "Onaylandı";
+                default: return kod;
+            }
+        }
+
+        /// <summary>Rozetin ince çerçevesi: zemin renginin yazı rengine doğru koyulaşmış tonu.</summary>
+        internal static Color RozetKenari(Color zemin, Color yazi) { return Karistir(zemin, yazi, 0.25f); }
 
         /// <summary>
         /// "Durum" hücresini hap şeklinde renkli rozet olarak çizer (Aktif yeşil, Beklemede turuncu, İptal kırmızı…).
@@ -645,8 +867,10 @@ namespace SigortaPoliceYonetimi.Forms
             {
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
                 using (GraphicsPath yol = YuvarlakYol(r, yuk / 2f))
-                using (SolidBrush b = new SolidBrush(zemin))
-                    e.Graphics.FillPath(b, yol);
+                {
+                    using (SolidBrush b = new SolidBrush(zemin)) e.Graphics.FillPath(b, yol);
+                    using (Pen p = new Pen(RozetKenari(zemin, yaziRengi))) e.Graphics.DrawPath(p, yol);
+                }
             }
             finally
             {
@@ -669,6 +893,12 @@ namespace SigortaPoliceYonetimi.Forms
             t.Resize += SekmeKirp;
             t.HandleCreated -= SekmeKirp;
             t.HandleCreated += SekmeKirp;
+            // Sekme sayısı ve boyu sonradan değişince bölge eski kalıp gri çizgiyi gösteriyordu
+            t.Layout -= SekmeKirpYerlesim;
+            t.Layout += SekmeKirpYerlesim;
+            t.SelectedIndexChanged -= SekmeKirp;
+            t.SelectedIndexChanged += SekmeKirp;
+            SekmeKirp(t, EventArgs.Empty);
             t.Disposed -= BolgeyiKapat;
             t.Disposed += BolgeyiKapat;
         }
@@ -679,6 +909,8 @@ namespace SigortaPoliceYonetimi.Forms
             Region bolge = ((Control)sender).Region;
             if (bolge != null) bolge.Dispose();
         }
+
+        private static void SekmeKirpYerlesim(object sender, LayoutEventArgs e) { SekmeKirp(sender, e); }
 
         /// <summary>Sekme kontrolünün Windows'un çizdiği açık renkli dış çerçevesini görünmez yapar (yalnızca sekmeler ve sayfa kalır).</summary>
         private static void SekmeKirp(object sender, EventArgs e)
@@ -715,7 +947,10 @@ namespace SigortaPoliceYonetimi.Forms
                 e.Graphics.FillRectangle(zemin, r);
             if (secili)
                 using (SolidBrush cizgi = new SolidBrush(Ana))
-                    e.Graphics.FillRectangle(cizgi, r.X + 2, r.Bottom - 5, r.Width - 4, 3);
+                    {
+                    Rectangle sekme = t.GetTabRect(e.Index);   // kırpılan alanın içinde kalsın (seçili sekmenin çizim alanı daha büyük gelir)
+                    e.Graphics.FillRectangle(cizgi, sekme.X + 2, sekme.Bottom - 5, sekme.Width - 4, 3);
+                }
 
             TextRenderer.DrawText(e.Graphics, t.TabPages[e.Index].Text, secili ? KalinYazi : Yazi, r,
                 secili ? KoyuAna : IkincilMetin, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);

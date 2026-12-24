@@ -1,6 +1,8 @@
 using System;
+using System.Data;
 using System.Windows.Forms;
 using SigortaPoliceYonetimi.Data;
+using SigortaPoliceYonetimi.Models;
 
 namespace SigortaPoliceYonetimi.Forms
 {
@@ -9,7 +11,8 @@ namespace SigortaPoliceYonetimi.Forms
     {
         private readonly MusteriIslemleri islemler = new MusteriIslemleri();
         private readonly SatirSecimi secim;
-        private string kayitYazisi = "";   // "8 müşteri"; seçim sayısı başına eklenir
+        private string kayitYazisi = "";   // "8 müşteri" ya da hata mesajı; işaretli sayısı başına eklenir
+        private bool yuklendi;             // sayfa açılmadan arama sorgu çalıştırmasın
 
         public MusteriListeForm()
         {
@@ -19,10 +22,17 @@ namespace SigortaPoliceYonetimi.Forms
             FiltreleriDiz();
             DisariAktarma.ButonEkle(pnlAlt, "Musteriler", () => new[] { new AktarilacakTablo("Müşteriler", dgvMusteriler) });
             secim = SatirSecimi.Ekle(dgvMusteriler);
-            // Tablo Fill ile boyutlandığı için seçim sütunu genişlemesin, sabit 42 px kalsın.
-            dgvMusteriler.Columns[SatirSecimi.SutunAdi].AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
-            dgvMusteriler.Columns[SatirSecimi.SutunAdi].Width = 42;
             secim.SecimDegisti += KayitSayisiniGoster;
+
+            // Müşteri kayıtlarını acente (ve yönetici) değiştirir.
+            bool acente = Oturum.Yetkili(KullaniciRolu.Acente);
+            btnYeni.Visible = btnDuzenle.Visible = btnSil.Visible = acente;
+
+            ListeYardimcisi.GecikmeliArama(txtAra, Listele);
+            ListeYardimcisi.Kisayollar(this, dgvMusteriler, txtAra, Listele,
+                acente ? (Action)MusteriyiAc : null, acente ? (Action)MusteriyiSil : null);
+            dgvMusteriler.SelectionChanged += (s, e) => DugmeleriAyarla();
+            DugmeleriAyarla();
         }
 
         /// <summary>
@@ -40,96 +50,118 @@ namespace SigortaPoliceYonetimi.Forms
             pnlUst.Height = orta + yarim + kenar;
         }
 
+        // ---------------- Listeleme ----------------
+
         private void MusteriListeForm_Load(object sender, EventArgs e)
         {
+            yuklendi = true;
             Listele();
         }
 
         private void Listele()
         {
+            if (!yuklendi) return;
             try
             {
-                dgvMusteriler.DataSource = islemler.Listele(txtAra.Text);
-                dgvMusteriler.Columns["MusteriId"].Visible = false;
-                kayitYazisi = dgvMusteriler.Rows.Count + " müşteri";
-                KayitSayisiniGoster();
+                DataTable t = islemler.Listele(txtAra.Text);
+                bool aramaVar = txtAra.Text.Trim() != "";
+                ListeYardimcisi.BosDurum(dgvMusteriler, aramaVar ? "Müşteri bulunamadı" : "Henüz müşteri yok",
+                    aramaVar ? "Farklı bir ad ya da TC'nin tamamını deneyin veya aramayı temizleyin." : "İlk kaydı \"Yeni müşteri\" ile ekleyin.");
+                ListeYardimcisi.Bagla(dgvMusteriler, t, "MusteriId");
+                SutunlariBicimle();
+                kayitYazisi = t.Rows.Count + " müşteri";
+                lblKayitSayisi.ForeColor = Tema.Metin;
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Müşteriler yüklenemedi:\n" + ex.Message, "Veritabanı hatası",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                kayitYazisi = ListeBicimi.Yuklenemedi(dgvMusteriler, "Müşteriler", ex);
+                lblKayitSayisi.ForeColor = Tema.Hata;
             }
+            KayitSayisiniGoster();
+            DugmeleriAyarla();
         }
 
-        /// <summary>Alt çubuktaki sayı: işaretli satır varsa başına "n seçili  ·  " eklenir.</summary>
+        private void SutunlariBicimle()
+        {
+            DataGridView g = dgvMusteriler;
+            ListeBicimi.Gizle(g, "MusteriId");
+            ListeBicimi.Basliklar(g);
+            ListeBicimi.Esnek(g, "Ad", 70, 70);
+            ListeBicimi.Esnek(g, "Soyad", 70, 70);
+            ListeBicimi.Esnek(g, "TC Kimlik No", 96, 80);
+            ListeBicimi.Esnek(g, "Telefon", 96, 80);
+            ListeBicimi.Esnek(g, "E-posta", 120, 130);
+            ListeBicimi.Esnek(g, "Adres", 150, 220);
+        }
+
+        /// <summary>Alt çubuktaki sayı: işaretli satır varsa başına "n işaretli · " eklenir.</summary>
         private void KayitSayisiniGoster()
         {
-            int n = secim.SeciliSayisi;
-            lblKayitSayisi.Text = (n > 0 ? n + " seçili  ·  " : "") + kayitYazisi;
+            lblKayitSayisi.Text = ListeBicimi.IsaretliOneki(secim) + kayitYazisi;
         }
 
-        private int? SeciliMusteriId()
+        // ---------------- Seçili müşteri ----------------
+
+        /// <summary>Düğmeler seçili satıra uygulanır; seçim yoksa pasiftir. İşaret kutuları yalnız dışa aktarma içindir.</summary>
+        private void DugmeleriAyarla()
         {
-            if (dgvMusteriler.CurrentRow == null) return null;
-            return Convert.ToInt32(dgvMusteriler.CurrentRow.Cells["MusteriId"].Value);
+            btnDuzenle.Enabled = btnSil.Enabled = ListeBicimi.SeciliSatir(dgvMusteriler) != null;
         }
 
-        private void txtAra_TextChanged(object sender, EventArgs e)
+        private static int MusteriId(DataGridViewRow r) { return Convert.ToInt32(r.Cells["MusteriId"].Value); }
+
+        private void MusteriyiAc()
         {
-            Listele();
+            DataGridViewRow r = ListeBicimi.SeciliSatir(dgvMusteriler);
+            if (r != null) FormAc("Müşteri açılamadı", () => new MusteriDetayForm(MusteriId(r)));
+        }
+
+        /// <summary>Müşteri penceresini açar; kaydedilirse listeyi yeniler.</summary>
+        private void FormAc(string hataBasligi, Func<Form> olustur)
+        {
+            ListeBicimi.Calistir(this, hataBasligi, () =>
+            {
+                using (Form frm = olustur())
+                    if (frm.ShowDialog(this) == DialogResult.OK) Listele();
+            });
         }
 
         private void btnYeni_Click(object sender, EventArgs e)
         {
-            using (MusteriDetayForm frm = new MusteriDetayForm())
-            {
-                if (frm.ShowDialog(this) == DialogResult.OK) Listele();
-            }
+            FormAc("Yeni müşteri açılamadı", () => new MusteriDetayForm());
         }
 
         private void btnDuzenle_Click(object sender, EventArgs e)
         {
-            int? id = SeciliMusteriId();
-            if (id == null)
-            {
-                MessageBox.Show("Lütfen bir müşteri seçin.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            using (MusteriDetayForm frm = new MusteriDetayForm(id.Value))
-            {
-                if (frm.ShowDialog(this) == DialogResult.OK) Listele();
-            }
+            MusteriyiAc();
         }
 
         private void dgvMusteriler_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
         {
-            if (secim.SecimSutunu(e.ColumnIndex)) return;   // onay kutusu sütunu düzenleme açmaz
-            if (e.RowIndex >= 0) btnDuzenle_Click(sender, e);
+            if (secim.SecimSutunu(e.ColumnIndex)) return;   // işaret kutusu sütunu müşteriyi açmaz
+            if (e.RowIndex >= 0 && Oturum.Yetkili(KullaniciRolu.Acente)) MusteriyiAc();
         }
 
         private void btnSil_Click(object sender, EventArgs e)
         {
-            int? id = SeciliMusteriId();
-            if (id == null) return;
+            MusteriyiSil();
+        }
 
-            string adSoyad = dgvMusteriler.CurrentRow.Cells["Ad"].Value + " " + dgvMusteriler.CurrentRow.Cells["Soyad"].Value;
-            if (MessageBox.Show(adSoyad + " silinsin mi?", "Silme onayı",
-                    MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+        private void MusteriyiSil()
+        {
+            DataGridViewRow r = ListeBicimi.SeciliSatir(dgvMusteriler);
+            if (r == null) return;
+
+            int id = MusteriId(r);
+            string adSoyad = r.Cells["Ad"].Value + " " + r.Cells["Soyad"].Value;
+            if (!Mesaj.Onay(this, "Müşteri silinsin mi?", adSoyad + " adlı müşterinin kaydı kalıcı olarak silinecek.", "Müşteriyi sil", true))
                 return;
 
-            try
+            if (ListeBicimi.Calistir(this, "Müşteri silinemedi", () => islemler.Sil(id)))
             {
-                islemler.Sil(id.Value);
+                secim.Kaldir(id);
                 Listele();
-            }
-            catch (InvalidOperationException ex)
-            {
-                MessageBox.Show(ex.Message, "Silinemedi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Silme sırasında hata:\n" + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Mesaj.Bilgi(this, adSoyad + " silindi.");
             }
         }
 

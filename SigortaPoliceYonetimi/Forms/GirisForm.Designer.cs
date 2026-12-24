@@ -36,6 +36,8 @@ namespace SigortaPoliceYonetimi.Forms
             this.btnGoogle = new System.Windows.Forms.Button();
             this.btnQr = new System.Windows.Forms.Button();
             this.lblIpucu = new System.Windows.Forms.Label();
+            this.lnkUnuttum = new SigortaPoliceYonetimi.Forms.BaglantiYazisi("Şifremi unuttum", "Şifremi unuttum");
+            this.lnkKayit = new SigortaPoliceYonetimi.Forms.BaglantiYazisi("Hesabınız yok mu? Kayıt olun", "Kayıt olun");
             ((System.ComponentModel.ISupportInitialize)(this.picLogo)).BeginInit();
             this.pnlBaslik.SuspendLayout();
             this.pnlForm.SuspendLayout();
@@ -81,6 +83,8 @@ namespace SigortaPoliceYonetimi.Forms
             this.pnlForm.Controls.Add(this.btnGoogle);
             this.pnlForm.Controls.Add(this.btnQr);
             this.pnlForm.Controls.Add(this.lblIpucu);
+            this.pnlForm.Controls.Add(this.lnkUnuttum);
+            this.pnlForm.Controls.Add(this.lnkKayit);
             this.pnlForm.Dock = System.Windows.Forms.DockStyle.Fill;
             this.pnlForm.Name = "pnlForm";
             this.pnlForm.TabIndex = 0;
@@ -101,12 +105,12 @@ namespace SigortaPoliceYonetimi.Forms
             //
             this.lblKullanici.Font = new System.Drawing.Font("Segoe UI Semibold", 9.75F);
             this.lblKullanici.Name = "lblKullanici";
-            this.lblKullanici.Text = "Kullanıcı adı";
+            this.lblKullanici.Text = "Kullanıcı adı veya e-posta";
             //
             // txtKullanici (kenarlıksız; yuvarlak çerçeveli GirisKutusu içine konur)
             //
             this.txtKullanici.Font = new System.Drawing.Font("Segoe UI", 10.5F);
-            this.txtKullanici.MaxLength = 30;
+            this.txtKullanici.MaxLength = 100;
             this.txtKullanici.Name = "txtKullanici";
             this.txtKullanici.TabIndex = 0;
             //
@@ -135,7 +139,7 @@ namespace SigortaPoliceYonetimi.Forms
             //
             this.btnGiris.Font = new System.Drawing.Font("Segoe UI Semibold", 10.5F);
             this.btnGiris.Name = "btnGiris";
-            this.btnGiris.TabIndex = 2;
+            this.btnGiris.TabIndex = 3;
             this.btnGiris.Text = "Giriş yap";
             this.btnGiris.UseVisualStyleBackColor = true;
             this.btnGiris.Click += new System.EventHandler(this.btnGiris_Click);
@@ -151,7 +155,7 @@ namespace SigortaPoliceYonetimi.Forms
             //
             this.btnGoogle.Font = new System.Drawing.Font("Segoe UI Semibold", 10.5F);
             this.btnGoogle.Name = "btnGoogle";
-            this.btnGoogle.TabIndex = 3;
+            this.btnGoogle.TabIndex = 4;
             this.btnGoogle.Text = "Google ile giriş";
             this.btnGoogle.UseVisualStyleBackColor = true;
             this.btnGoogle.Click += new System.EventHandler(this.btnGoogle_Click);
@@ -160,7 +164,7 @@ namespace SigortaPoliceYonetimi.Forms
             //
             this.btnQr.Font = new System.Drawing.Font("Segoe UI Semibold", 10.5F);
             this.btnQr.Name = "btnQr";
-            this.btnQr.TabIndex = 4;
+            this.btnQr.TabIndex = 5;
             this.btnQr.Text = "Telefonla giriş (QR + Bluetooth)";
             this.btnQr.UseVisualStyleBackColor = true;
             this.btnQr.Click += new System.EventHandler(this.btnQr_Click);
@@ -171,6 +175,18 @@ namespace SigortaPoliceYonetimi.Forms
             this.lblIpucu.Name = "lblIpucu";
             this.lblIpucu.Text = "Demo kullanıcıları: acente · uzman · yonetici   (şifre: 1234)";
             this.lblIpucu.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            //
+            // lnkUnuttum
+            //
+            this.lnkUnuttum.Name = "lnkUnuttum";
+            this.lnkUnuttum.TabIndex = 2;
+            this.lnkUnuttum.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+            //
+            // lnkKayit
+            //
+            this.lnkKayit.Name = "lnkKayit";
+            this.lnkKayit.TabIndex = 6;
+            this.lnkKayit.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             //
             // GirisForm
             //
@@ -212,5 +228,7 @@ namespace SigortaPoliceYonetimi.Forms
         private System.Windows.Forms.Button btnGoogle;
         private System.Windows.Forms.Button btnQr;
         private System.Windows.Forms.Label lblIpucu;
+        private SigortaPoliceYonetimi.Forms.BaglantiYazisi lnkUnuttum;
+        private SigortaPoliceYonetimi.Forms.BaglantiYazisi lnkKayit;
     }
 }

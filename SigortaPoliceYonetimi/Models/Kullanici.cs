@@ -7,7 +7,9 @@ namespace SigortaPoliceYonetimi.Models
     {
         Acente,
         HasarUzmani,
-        Yonetici
+        Yonetici,
+        /// <summary>Kendi hesabını açan müşteri; yalnız kendi poliçe, hasar ve ödemelerini görür.</summary>
+        Musteri
     }
 
     /// <summary>Sisteme giriş yapan kullanıcı (acente, hasar uzmanı veya yönetici).</summary>
@@ -17,8 +19,10 @@ namespace SigortaPoliceYonetimi.Models
         public string KullaniciAdi { get; private set; }
         public string AdSoyad { get; private set; }
         public KullaniciRolu Rol { get; private set; }
+        /// <summary>Müşteri hesabının bağlı olduğu müşteri kaydı (personelde ve bağlanmamış hesapta null).</summary>
+        public int? MusteriId { get; private set; }
 
-        public Kullanici(int kullaniciId, string kullaniciAdi, string adSoyad, string rol)
+        public Kullanici(int kullaniciId, string kullaniciAdi, string adSoyad, string rol, int? musteriId = null)
         {
             if (kullaniciId <= 0)
                 throw new ArgumentException("Geçersiz kullanıcı numarası.", nameof(kullaniciId));
@@ -33,6 +37,7 @@ namespace SigortaPoliceYonetimi.Models
             KullaniciAdi = kullaniciAdi;
             AdSoyad = adSoyad;
             Rol = r;
+            MusteriId = musteriId;
         }
 
         /// <summary>Kullanıcının rolü verilen rollerden biri mi? Yönetici her şeye yetkilidir.</summary>
@@ -51,6 +56,7 @@ namespace SigortaPoliceYonetimi.Models
                 {
                     case KullaniciRolu.HasarUzmani: return "Hasar Uzmanı";
                     case KullaniciRolu.Yonetici: return "Yönetici";
+                    case KullaniciRolu.Musteri: return "Müşteri";
                     default: return "Acente";
                 }
             }
@@ -82,6 +88,22 @@ namespace SigortaPoliceYonetimi.Models
         public static void Kapat()
         {
             Aktif = null;
+        }
+
+        /// <summary>Oturumdaki kişi müşteri mi? (Yetkili(Musteri) yöneticide de true döndüğü için ayrı denetlenir.)</summary>
+        public static bool MusteriMi
+        {
+            get { return Aktif != null && Aktif.Rol == KullaniciRolu.Musteri; }
+        }
+
+        /// <summary>
+        /// Veri değiştiren işlemlerin başında çağrılır: oturum yoksa ya da rol uygun değilse
+        /// <see cref="UnauthorizedAccessException"/> fırlatır. Düğmeyi gizlemek tek başına yetki denetimi değildir.
+        /// </summary>
+        public static void YetkiIste(params KullaniciRolu[] roller)
+        {
+            if (Aktif == null) throw new UnauthorizedAccessException("Bu işlem için giriş yapmanız gerekiyor.");
+            if (!Aktif.Yetkili(roller)) throw new UnauthorizedAccessException("Bu işlem için yetkiniz yok (" + Aktif.RolAdi + ").");
         }
 
         /// <summary>Oturumdaki kullanıcı verilen rollerden birine sahip mi?</summary>

@@ -11,14 +11,20 @@ namespace SigortaPoliceYonetimi.Models
     /// </summary>
     public class KonutPolice : Police
     {
-        public const decimal MuafiyetOrani = 0.02m;       // teminatın %2'si altındaki hasarlar karşılanmaz (DASK muafiyeti)
+        /// <summary>Teminatın bu oranının altındaki hasarlar karşılanmaz (tarife: Konut | MuafiyetOrani).</summary>
+        public static decimal MuafiyetOrani
+        {
+            get { return Tarife.Deger("Konut", "MuafiyetOrani"); }
+        }
+
         public const string VarsayilanYapiTarzi = "Betonarme";
 
         public string KonutAdresi { get; private set; }
         public int Metrekare { get; private set; }
         /// <summary>DASK risk grubu: 1 en riskli, 7 en az riskli.</summary>
         public int DepremBolgesi { get; private set; }
-        public int BinaYasi { get; private set; }
+        /// <summary>Binanın yapım yılı. Veritabanında bu saklanır; böylece yıl değişince prim kaymaz.</summary>
+        public int YapimYili { get; private set; }
         /// <summary>Betonarme veya Diger (yığma vb.).</summary>
         public string YapiTarzi { get; private set; }
 
@@ -42,7 +48,7 @@ namespace SigortaPoliceYonetimi.Models
             KonutAdresi = konutAdresi.Trim();
             Metrekare = metrekare;
             DepremBolgesi = depremBolgesi;
-            BinaYasi = binaYasi;
+            YapimYili = DateTime.Today.Year - binaYasi;
             YapiTarzi = yapiTarzi;
         }
 
@@ -67,10 +73,10 @@ namespace SigortaPoliceYonetimi.Models
             return (bedel > azami ? azami : bedel).Tutar;        // Prim karşılaştırma operatörü
         }
 
-        /// <summary>Binanın yapım yılı (bugünkü yıl − bina yaşı).</summary>
-        public int YapimYili
+        /// <summary>Binanın bugünkü yaşı (bugünkü yıl − yapım yılı).</summary>
+        public int BinaYasi
         {
-            get { return DateTime.Today.Year - BinaYasi; }
+            get { return DateTime.Today.Year - YapimYili; }
         }
 
         /// <summary>Sigorta bedeli × binde oran; eski yönetmelik dönemi binalarına sürprim.</summary>
@@ -83,10 +89,40 @@ namespace SigortaPoliceYonetimi.Models
             return prim;
         }
 
-        /// <summary>Konutta muafiyet vardır: teminatın %2'sinin altındaki küçük hasarlar karşılanmaz.</summary>
+        /// <summary>Konutta muafiyet vardır: teminatın belirli oranının altındaki küçük hasarlar karşılanmaz.</summary>
         public override bool HasarKarsilanirMi(Prim hasarTutari)
         {
-            return base.HasarKarsilanirMi(hasarTutari) && hasarTutari >= Teminat * MuafiyetOrani;
+            return base.HasarKarsilanirMi(hasarTutari) && hasarTutari >= Muafiyet;
+        }
+
+        /// <summary>Muafiyet tutarı: bunun altındaki hasar karşılanmaz.</summary>
+        public Prim Muafiyet
+        {
+            get { return Teminat * MuafiyetOrani; }
+        }
+
+        /// <summary>Ortak kurallara ek olarak muafiyet sınırını denetler.</summary>
+        public override string KapsamDisiNedeni(Prim hasarTutari, DateTime hasarTarihi)
+        {
+            string neden = base.KapsamDisiNedeni(hasarTutari, hasarTarihi);
+            if (neden == null && hasarTutari < Muafiyet)
+                neden = "Muafiyet sınırının (" + Muafiyet + ") altında";
+            return neden;
+        }
+
+        /// <summary>Konut primini alan, risk grubu, yapım yılı ve yapı tarzı belirler (teminat da bunlardan hesaplanır).</summary>
+        public override bool PrimBilgisiAyniMi(Police diger)
+        {
+            KonutPolice k = diger as KonutPolice;
+            return k != null && k.Metrekare == Metrekare && k.DepremBolgesi == DepremBolgesi
+                && k.YapimYili == YapimYili && k.YapiTarzi == YapiTarzi;
+        }
+
+        /// <summary>Teminat tarifedeki birim bedelden geldiği için primle birlikte düzenlendiği günkü değeri korunur.</summary>
+        public override void KayitliDegerleriKoru(Police kayitli)
+        {
+            base.KayitliDegerleriKoru(kayitli);
+            TeminatTutari = kayitli.TeminatTutari;
         }
 
         public override List<KeyValuePair<string, string>> TureOzelBilgiler()

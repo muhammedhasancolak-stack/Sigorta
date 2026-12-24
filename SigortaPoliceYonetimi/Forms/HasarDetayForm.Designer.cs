@@ -47,7 +47,6 @@ namespace SigortaPoliceYonetimi.Forms
             this.txtNot = new System.Windows.Forms.TextBox();
             this.btnOnayla = new System.Windows.Forms.Button();
             this.btnReddet = new System.Windows.Forms.Button();
-            this.lblDurumBilgi = new System.Windows.Forms.Label();
             this.btnKapat = new System.Windows.Forms.Button();
             this.grpBildirim.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.nudTalep)).BeginInit();
@@ -84,7 +83,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.lblPolice.Name = "lblPolice";
             this.lblPolice.Size = new System.Drawing.Size(40, 13);
             this.lblPolice.TabIndex = 0;
-            this.lblPolice.Text = "Poliçe";
+            this.lblPolice.Text = "Poliçe *";
             //
             // cmbPolice
             //
@@ -94,7 +93,6 @@ namespace SigortaPoliceYonetimi.Forms
             this.cmbPolice.Name = "cmbPolice";
             this.cmbPolice.Size = new System.Drawing.Size(500, 21);
             this.cmbPolice.TabIndex = 1;
-            this.cmbPolice.SelectedIndexChanged += new System.EventHandler(this.PoliceSecildi);
             //
             // lblPoliceBilgi
             //
@@ -110,15 +108,17 @@ namespace SigortaPoliceYonetimi.Forms
             this.lblTarih.Name = "lblTarih";
             this.lblTarih.Size = new System.Drawing.Size(67, 13);
             this.lblTarih.TabIndex = 3;
-            this.lblTarih.Text = "Hasar tarihi";
+            this.lblTarih.Text = "Hasar tarihi *";
             //
             // dtpTarih
             //
-            this.dtpTarih.Format = System.Windows.Forms.DateTimePickerFormat.Short;
+            this.dtpTarih.Format = System.Windows.Forms.DateTimePickerFormat.Custom;
+            this.dtpTarih.CustomFormat = "dd.MM.yyyy";
             this.dtpTarih.Location = new System.Drawing.Point(120, 76);
             this.dtpTarih.Name = "dtpTarih";
             this.dtpTarih.Size = new System.Drawing.Size(130, 20);
             this.dtpTarih.TabIndex = 4;
+            this.dtpTarih.ValueChanged += new System.EventHandler(this.KapsamGoster);
             //
             // lblTalep
             //
@@ -127,14 +127,14 @@ namespace SigortaPoliceYonetimi.Forms
             this.lblTalep.Name = "lblTalep";
             this.lblTalep.Size = new System.Drawing.Size(95, 13);
             this.lblTalep.TabIndex = 5;
-            this.lblTalep.Text = "Talep tutarı (TL)";
+            this.lblTalep.Text = "Talep tutarı (TL) *";
             //
             // nudTalep
             //
             this.nudTalep.DecimalPlaces = 2;
             this.nudTalep.Increment = new decimal(new int[] { 1000, 0, 0, 0 });
             this.nudTalep.Location = new System.Drawing.Point(390, 76);
-            this.nudTalep.Maximum = new decimal(new int[] { 100000000, 0, 0, 0 });
+            this.nudTalep.Maximum = new decimal(new int[] { 1410065407, 2, 0, 0 });
             this.nudTalep.Name = "nudTalep";
             this.nudTalep.Size = new System.Drawing.Size(150, 20);
             this.nudTalep.TabIndex = 6;
@@ -149,13 +149,14 @@ namespace SigortaPoliceYonetimi.Forms
             this.lblAciklama.Name = "lblAciklama";
             this.lblAciklama.Size = new System.Drawing.Size(53, 13);
             this.lblAciklama.TabIndex = 7;
-            this.lblAciklama.Text = "Açıklama";
+            this.lblAciklama.Text = "Açıklama *";
             //
             // txtAciklama
             //
             this.txtAciklama.Location = new System.Drawing.Point(120, 107);
             this.txtAciklama.MaxLength = 500;
             this.txtAciklama.Multiline = true;
+            this.txtAciklama.AcceptsReturn = true;
             this.txtAciklama.Name = "txtAciklama";
             this.txtAciklama.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
             this.txtAciklama.Size = new System.Drawing.Size(500, 66);
@@ -174,7 +175,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.btnBildir.Name = "btnBildir";
             this.btnBildir.Size = new System.Drawing.Size(110, 32);
             this.btnBildir.TabIndex = 10;
-            this.btnBildir.Text = "Hasarı Bildir";
+            this.btnBildir.Text = "Hasarı bildir";
             this.btnBildir.UseVisualStyleBackColor = true;
             this.btnBildir.Click += new System.EventHandler(this.btnBildir_Click);
             //
@@ -218,7 +219,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.btnFotoEkle.Name = "btnFotoEkle";
             this.btnFotoEkle.Size = new System.Drawing.Size(110, 30);
             this.btnFotoEkle.TabIndex = 2;
-            this.btnFotoEkle.Text = "Fotoğraf Ekle";
+            this.btnFotoEkle.Text = "Fotoğraf ekle";
             this.btnFotoEkle.UseVisualStyleBackColor = true;
             this.btnFotoEkle.Click += new System.EventHandler(this.btnFotoEkle_Click);
             //
@@ -277,7 +278,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.nudOnaylanan.DecimalPlaces = 2;
             this.nudOnaylanan.Increment = new decimal(new int[] { 1000, 0, 0, 0 });
             this.nudOnaylanan.Location = new System.Drawing.Point(160, 60);
-            this.nudOnaylanan.Maximum = new decimal(new int[] { 100000000, 0, 0, 0 });
+            this.nudOnaylanan.Maximum = new decimal(new int[] { 1410065407, 2, 0, 0 });
             this.nudOnaylanan.Name = "nudOnaylanan";
             this.nudOnaylanan.Size = new System.Drawing.Size(150, 20);
             this.nudOnaylanan.TabIndex = 2;
@@ -298,6 +299,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.txtNot.Location = new System.Drawing.Point(160, 90);
             this.txtNot.MaxLength = 500;
             this.txtNot.Multiline = true;
+            this.txtNot.AcceptsReturn = true;
             this.txtNot.Name = "txtNot";
             this.txtNot.Size = new System.Drawing.Size(460, 36);
             this.txtNot.TabIndex = 4;
@@ -322,14 +324,6 @@ namespace SigortaPoliceYonetimi.Forms
             this.btnReddet.UseVisualStyleBackColor = true;
             this.btnReddet.Click += new System.EventHandler(this.btnReddet_Click);
             //
-            // lblDurumBilgi
-            //
-            this.lblDurumBilgi.Font = new System.Drawing.Font("Segoe UI Semibold", 9F);
-            this.lblDurumBilgi.Location = new System.Drawing.Point(12, 598);
-            this.lblDurumBilgi.Name = "lblDurumBilgi";
-            this.lblDurumBilgi.Size = new System.Drawing.Size(500, 20);
-            this.lblDurumBilgi.TabIndex = 3;
-            //
             // btnKapat
             //
             this.btnKapat.Location = new System.Drawing.Point(548, 592);
@@ -344,11 +338,11 @@ namespace SigortaPoliceYonetimi.Forms
             //
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.CancelButton = this.btnKapat;
             this.ClientSize = new System.Drawing.Size(660, 634);
             this.Controls.Add(this.grpBildirim);
             this.Controls.Add(this.grpFotograf);
             this.Controls.Add(this.grpKarar);
-            this.Controls.Add(this.lblDurumBilgi);
             this.Controls.Add(this.btnKapat);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;
             this.MaximizeBox = false;
@@ -397,7 +391,6 @@ namespace SigortaPoliceYonetimi.Forms
         private System.Windows.Forms.TextBox txtNot;
         private System.Windows.Forms.Button btnOnayla;
         private System.Windows.Forms.Button btnReddet;
-        private System.Windows.Forms.Label lblDurumBilgi;
         private System.Windows.Forms.Button btnKapat;
     }
 }

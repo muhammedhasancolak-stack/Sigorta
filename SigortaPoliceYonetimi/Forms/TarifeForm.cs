@@ -1,6 +1,5 @@
 using System;
 using System.Data;
-using System.Globalization;
 using System.Windows.Forms;
 using SigortaPoliceYonetimi.Data;
 
@@ -15,7 +14,7 @@ namespace SigortaPoliceYonetimi.Forms
         private readonly TarifeIslemleri islemler = new TarifeIslemleri();
         private bool yuklendi;
         private readonly SatirSecimi secim;
-        /// <summary>Kayıt sayısı yazısının seçim öneki olmadan hâli.</summary>
+        /// <summary>Kayıt sayısı yazısının işaretli öneki olmadan hâli.</summary>
         private string kayitMetni = "";
 
         public TarifeForm()
@@ -27,10 +26,12 @@ namespace SigortaPoliceYonetimi.Forms
             secim.SecimDegisti += KayitYaz;
             DisariAktarma.ButonEkle(pnlAlt, "Tarifeler", () => new[] { new AktarilacakTablo("Prim tarifeleri", dgvTarifeler) });
             lblBilgi.ForeColor = Tema.IkincilMetin;
-            cmbTur.Items.Add("Tümü");
-            foreach (DataRow r in islemler.SigortaTurleri().Rows)
-                cmbTur.Items.Add(r["TurKodu"].ToString());
+            cmbTur.Items.Add("Tümü");   // türler sayfa açılırken tablodan gelir
             cmbTur.SelectedIndex = 0;
+
+            ListeYardimcisi.Kisayollar(this, dgvTarifeler, null, Listele, DegeriGuncelle, null);
+            dgvTarifeler.SelectionChanged += (s, e) => DugmeleriAyarla();
+            DugmeleriAyarla();
         }
 
         /// <summary>
@@ -69,86 +70,143 @@ namespace SigortaPoliceYonetimi.Forms
             Listele();
         }
 
+        /// <summary>Tür kutusunu bir kez SigortaTurleri tablosundan doldurur (veritabanı yoksa sonraki yenilemede dener).</summary>
+        private void TurleriDoldur()
+        {
+            if (cmbTur.Items.Count > 1) return;
+            foreach (DataRow r in islemler.SigortaTurleri().Rows)
+                cmbTur.Items.Add(r["TurKodu"].ToString());
+        }
+
         private void Listele()
         {
+            if (!yuklendi) return;
             try
             {
+                TurleriDoldur();
                 string tur = cmbTur.SelectedIndex <= 0 ? "" : cmbTur.SelectedItem.ToString();
-                dgvTarifeler.DataSource = islemler.Listele(tur);
-                dgvTarifeler.Columns["TarifeId"].Visible = false;
-                dgvTarifeler.Columns["Değer"].DefaultCellStyle.Format = "#,##0.######";
-                dgvTarifeler.Columns["Değer"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
-                dgvTarifeler.Columns["Açıklama"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-                kayitMetni = dgvTarifeler.Rows.Count + " değer";
-                KayitYaz();
+                DataTable t = islemler.Listele(tur);
+                ListeYardimcisi.BosDurum(dgvTarifeler, "Tarife değeri bulunamadı",
+                    tur == "" ? "Bu tabloda kayıt yok." : "Tür filtresini \"Tümü\" yapın.");
+                ListeYardimcisi.Bagla(dgvTarifeler, t, "TarifeId");
+                SutunlariBicimle();
+                kayitMetni = t.Rows.Count + " değer";
+                lblKayit.ForeColor = Tema.Metin;
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Tarifeler yüklenemedi:\n" + ex.Message, "Veritabanı hatası",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                kayitMetni = ListeBicimi.Yuklenemedi(dgvTarifeler, "Tarifeler", ex);
+                lblKayit.ForeColor = Tema.Hata;
             }
+            KayitYaz();
+            DugmeleriAyarla();
         }
 
-        /// <summary>Kayıt sayısını yazar; işaretli satır varsa başına "n seçili  ·  " eklenir.</summary>
+        /// <summary>Anlaşılır açıklama başta durur; tarife kodu gri yazıyla ikinci sütundadır.</summary>
+        private void SutunlariBicimle()
+        {
+            DataGridView g = dgvTarifeler;
+            ListeBicimi.Gizle(g, "TarifeId");
+            ListeBicimi.Basliklar(g);
+            g.Columns["Parametre"].HeaderText = "Kod";
+            g.Columns["Güncelleme"].HeaderText = "Güncellendi";
+
+            int sira = 1;   // 0: işaret kutusu
+            foreach (string ad in new[] { "Açıklama", "Parametre", "Tür", "Değer", "Kaynak", "Güncelleme" })
+                g.Columns[ad].DisplayIndex = sira++;
+
+            ListeBicimi.Esnek(g, "Açıklama", 240, 150);
+            ListeBicimi.Sabit(g, "Parametre", 170);
+            ListeBicimi.Sabit(g, "Tür", 70);
+            ListeBicimi.Sabit(g, "Değer", 100);
+            ListeBicimi.Esnek(g, "Kaynak", 160, 70);
+            ListeBicimi.Sabit(g, "Güncelleme", 100);
+            ListeBicimi.Tarih(g, "Güncelleme");
+            g.Columns["Değer"].DefaultCellStyle.Format = "#,##0.######";
+            Tema.SutunHizala(g, DataGridViewContentAlignment.MiddleRight, "Değer");
+        }
+
+        /// <summary>Tarife kodu ikinci planda kalsın diye gri yazılır.</summary>
+        private void dgvTarifeler_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (e.RowIndex >= 0 && dgvTarifeler.Columns[e.ColumnIndex].Name == "Parametre") ListeBicimi.Renk(e, Tema.IkincilMetin);
+        }
+
+        /// <summary>Kayıt sayısını yazar; işaretli satır varsa başına "n işaretli · " eklenir.</summary>
         private void KayitYaz()
         {
-            int n = secim.SeciliSayisi;
-            lblKayit.Text = (n > 0 ? n + " seçili  ·  " : "") + kayitMetni;
+            lblKayit.Text = ListeBicimi.IsaretliOneki(secim) + kayitMetni;
         }
 
         private void cmbTur_SelectedIndexChanged(object sender, EventArgs e)
         {
-            if (yuklendi) Listele();
+            Listele();
+        }
+
+        /// <summary>Düğme seçili satıra uygulanır; seçim yoksa pasiftir.</summary>
+        private void DugmeleriAyarla()
+        {
+            btnGuncelle.Enabled = ListeBicimi.SeciliSatir(dgvTarifeler) != null;
         }
 
         private void btnGuncelle_Click(object sender, EventArgs e)
         {
-            if (dgvTarifeler.CurrentRow == null)
-            {
-                MessageBox.Show("Lütfen bir tarife satırı seçin.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
+            DegeriGuncelle();
+        }
 
-            DataGridViewRow satir = dgvTarifeler.CurrentRow;
+        /// <summary>Seçili tarife değerini sorar, aralığını denetler ve "eski → yeni" onayından sonra kaydeder.</summary>
+        private void DegeriGuncelle()
+        {
+            DataGridViewRow satir = ListeBicimi.SeciliSatir(dgvTarifeler);
+            if (satir == null) return;
+
             int id = Convert.ToInt32(satir.Cells["TarifeId"].Value);
             decimal eski = Convert.ToDecimal(satir.Cells["Değer"].Value);
-            string ad = satir.Cells["Tür"].Value + " · " + satir.Cells["Parametre"].Value;
+            string tur = satir.Cells["Tür"].Value.ToString(), parametre = satir.Cells["Parametre"].Value.ToString();
+            string aciklama = Convert.ToString(satir.Cells["Açıklama"].Value);
+            string ad = tur + " · " + (aciklama == "" ? parametre : aciklama);
 
-            string girdi = Microsoft.VisualBasic.Interaction.InputBox(
-                ad + "\n" + satir.Cells["Açıklama"].Value + "\n\nYeni değer:", "Tarife güncelle",
-                eski.ToString("0.######", CultureInfo.CurrentCulture));
-            if (string.IsNullOrWhiteSpace(girdi)) return;   // vazgeçildi
+            string girdi = Mesaj.Girdi(this, "Tarife değerini güncelle",
+                ad + "\n" + TarifeIslemleri.AralikAciklamasi(tur, parametre) + "\nYeni değer:", "Devam et",
+                eski.ToString("0.######", ListeBicimi.Tr), yazi => DegerHatasi(tur, parametre, yazi));
+            if (girdi == null) return;   // vazgeçildi
 
-            decimal yeni;
-            if (!decimal.TryParse(girdi.Trim(), NumberStyles.Number, CultureInfo.CurrentCulture, out yeni))
+            ListeBicimi.Calistir(this, "Tarife güncellenemedi", () =>
             {
-                MessageBox.Show("Geçerli bir sayı girin (ör. 20092 veya 0,95).", "Hatalı değer",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
+                decimal yeni = TarifeIslemleri.DegerOku(tur, parametre, girdi);
+                if (yeni == eski)
+                {
+                    Mesaj.Bilgi(this, "Değer aynı; değişiklik yapılmadı.");
+                    return;
+                }
+                if (!Mesaj.Onay(this, "Tarife değeri değişsin mi?",
+                        ad + "\n" + DegerYaz(eski) + " → " + DegerYaz(yeni)
+                        + "\n\nYeni poliçeler bu değerle hesaplanır; kayıtlı poliçelerin primi değişmez.", "Değeri güncelle"))
+                    return;
 
-            try
-            {
                 islemler.Guncelle(id, yeni);
                 Listele();
-                MessageBox.Show(ad + " güncellendi. Yeni poliçeler bu değerle hesaplanır;\n"
-                    + "kayıtlı poliçelerin primi değişmez.", "Tarife güncellendi",
-                    MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
-            catch (ArgumentException ex)
+                Mesaj.Bilgi(this, "Tarife güncellendi: " + DegerYaz(eski) + " → " + DegerYaz(yeni));
+            });
+        }
+
+        private static string DegerYaz(decimal deger) { return deger.ToString("#,##0.######", ListeBicimi.Tr); }
+
+        /// <summary>Yazılan değer sayı değilse ya da bu parametrenin aralığı dışındaysa açıklama, uygunsa null döner.</summary>
+        private static string DegerHatasi(string tur, string parametre, string yazi)
+        {
+            try
             {
-                MessageBox.Show(ex.Message.Split('\r', '\n')[0], "Hatalı değer", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                TarifeIslemleri.DegerOku(tur, parametre, yazi);
+                return null;
             }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Güncelleme sırasında hata:\n" + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+            catch (ArgumentException ex) { return ListeBicimi.IlkSatir(ex.Message); }
         }
 
         private void dgvTarifeler_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
         {
-            // Onay kutusuna hızlı iki tıklama güncelleme penceresini açmasın.
-            if (e.RowIndex >= 0 && !secim.SecimSutunu(e.ColumnIndex)) btnGuncelle_Click(sender, e);
+            // İşaret kutusuna hızlı iki tıklama güncelleme penceresini açmasın.
+            if (e.RowIndex >= 0 && !secim.SecimSutunu(e.ColumnIndex)) DegeriGuncelle();
         }
 
         private void btnKapat_Click(object sender, EventArgs e)

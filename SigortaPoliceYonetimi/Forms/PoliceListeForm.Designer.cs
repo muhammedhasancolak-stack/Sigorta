@@ -34,6 +34,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.lblKayitSayisi = new System.Windows.Forms.Label();
             this.btnKapat = new System.Windows.Forms.Button();
             this.btnIptal = new System.Windows.Forms.Button();
+            this.btnPoliceYenile = new System.Windows.Forms.Button();
             this.pnlUst.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.dgvPoliceler)).BeginInit();
             this.pnlAlt.SuspendLayout();
@@ -91,7 +92,6 @@ namespace SigortaPoliceYonetimi.Forms
             this.txtAra.Name = "txtAra";
             this.txtAra.Size = new System.Drawing.Size(220, 20);
             this.txtAra.TabIndex = 3;
-            this.txtAra.TextChanged += new System.EventHandler(this.Filtre_Changed);
             //
             // chkTarih
             //
@@ -131,20 +131,20 @@ namespace SigortaPoliceYonetimi.Forms
             // btnYeni
             //
             this.btnYeni.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnYeni.Location = new System.Drawing.Point(760, 12);
+            this.btnYeni.Location = new System.Drawing.Point(760, 11);
             this.btnYeni.Name = "btnYeni";
-            this.btnYeni.Size = new System.Drawing.Size(100, 27);
+            this.btnYeni.Size = new System.Drawing.Size(100, 30);
             this.btnYeni.TabIndex = 4;
-            this.btnYeni.Text = "Yeni Poliçe";
+            this.btnYeni.Text = "Yeni poliçe";
             this.btnYeni.UseVisualStyleBackColor = true;
             this.btnYeni.Click += new System.EventHandler(this.btnYeni_Click);
             //
             // btnDuzenle
             //
             this.btnDuzenle.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnDuzenle.Location = new System.Drawing.Point(866, 12);
+            this.btnDuzenle.Location = new System.Drawing.Point(866, 11);
             this.btnDuzenle.Name = "btnDuzenle";
-            this.btnDuzenle.Size = new System.Drawing.Size(100, 27);
+            this.btnDuzenle.Size = new System.Drawing.Size(100, 30);
             this.btnDuzenle.TabIndex = 5;
             this.btnDuzenle.Text = "Düzenle";
             this.btnDuzenle.UseVisualStyleBackColor = true;
@@ -153,9 +153,9 @@ namespace SigortaPoliceYonetimi.Forms
             // btnSil
             //
             this.btnSil.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnSil.Location = new System.Drawing.Point(972, 12);
+            this.btnSil.Location = new System.Drawing.Point(972, 11);
             this.btnSil.Name = "btnSil";
-            this.btnSil.Size = new System.Drawing.Size(100, 27);
+            this.btnSil.Size = new System.Drawing.Size(100, 30);
             this.btnSil.TabIndex = 6;
             this.btnSil.Text = "Sil";
             this.btnSil.UseVisualStyleBackColor = true;
@@ -165,7 +165,7 @@ namespace SigortaPoliceYonetimi.Forms
             //
             this.dgvPoliceler.AllowUserToAddRows = false;
             this.dgvPoliceler.AllowUserToDeleteRows = false;
-            this.dgvPoliceler.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.AllCells;
+            this.dgvPoliceler.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.None;
             this.dgvPoliceler.BackgroundColor = System.Drawing.Color.White;
             this.dgvPoliceler.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             this.dgvPoliceler.Dock = System.Windows.Forms.DockStyle.Fill;
@@ -178,22 +178,24 @@ namespace SigortaPoliceYonetimi.Forms
             this.dgvPoliceler.Size = new System.Drawing.Size(1084, 421);
             this.dgvPoliceler.TabIndex = 1;
             this.dgvPoliceler.CellDoubleClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvPoliceler_CellDoubleClick);
+            this.dgvPoliceler.CellFormatting += new System.Windows.Forms.DataGridViewCellFormattingEventHandler(this.dgvPoliceler_CellFormatting);
             //
             // pnlAlt
             //
             this.pnlAlt.Controls.Add(this.lblKayitSayisi);
             this.pnlAlt.Controls.Add(this.btnKapat);
             this.pnlAlt.Controls.Add(this.btnIptal);
+            this.pnlAlt.Controls.Add(this.btnPoliceYenile);
             this.pnlAlt.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.pnlAlt.Location = new System.Drawing.Point(0, 471);
             this.pnlAlt.Name = "pnlAlt";
-            this.pnlAlt.Size = new System.Drawing.Size(1084, 40);
+            this.pnlAlt.Size = new System.Drawing.Size(1084, 44);
             this.pnlAlt.TabIndex = 2;
             //
             // lblKayitSayisi
             //
             this.lblKayitSayisi.AutoSize = true;
-            this.lblKayitSayisi.Location = new System.Drawing.Point(12, 14);
+            this.lblKayitSayisi.Location = new System.Drawing.Point(12, 16);
             this.lblKayitSayisi.Name = "lblKayitSayisi";
             this.lblKayitSayisi.Size = new System.Drawing.Size(0, 13);
             this.lblKayitSayisi.TabIndex = 0;
@@ -201,20 +203,31 @@ namespace SigortaPoliceYonetimi.Forms
             // btnIptal
             //
             this.btnIptal.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnIptal.Location = new System.Drawing.Point(836, 7);
+            this.btnIptal.Location = new System.Drawing.Point(836, 8);
             this.btnIptal.Name = "btnIptal";
-            this.btnIptal.Size = new System.Drawing.Size(128, 27);
+            this.btnIptal.Size = new System.Drawing.Size(128, 28);
             this.btnIptal.TabIndex = 2;
-            this.btnIptal.Text = "Poliçeyi İptal Et";
+            this.btnIptal.Text = "Poliçeyi iptal et";
             this.btnIptal.UseVisualStyleBackColor = true;
             this.btnIptal.Click += new System.EventHandler(this.btnIptal_Click);
+            //
+            // btnPoliceYenile
+            //
+            this.btnPoliceYenile.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.btnPoliceYenile.Location = new System.Drawing.Point(700, 8);
+            this.btnPoliceYenile.Name = "btnPoliceYenile";
+            this.btnPoliceYenile.Size = new System.Drawing.Size(128, 28);
+            this.btnPoliceYenile.TabIndex = 3;
+            this.btnPoliceYenile.Text = "Poliçeyi yenile";
+            this.btnPoliceYenile.UseVisualStyleBackColor = true;
+            this.btnPoliceYenile.Click += new System.EventHandler(this.btnPoliceYenile_Click);
             //
             // btnKapat
             //
             this.btnKapat.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnKapat.Location = new System.Drawing.Point(972, 7);
+            this.btnKapat.Location = new System.Drawing.Point(972, 8);
             this.btnKapat.Name = "btnKapat";
-            this.btnKapat.Size = new System.Drawing.Size(100, 27);
+            this.btnKapat.Size = new System.Drawing.Size(100, 28);
             this.btnKapat.TabIndex = 1;
             this.btnKapat.Text = "Kapat";
             this.btnKapat.UseVisualStyleBackColor = true;
@@ -260,5 +273,6 @@ namespace SigortaPoliceYonetimi.Forms
         private System.Windows.Forms.Label lblKayitSayisi;
         private System.Windows.Forms.Button btnKapat;
         private System.Windows.Forms.Button btnIptal;
+        private System.Windows.Forms.Button btnPoliceYenile;
     }
 }

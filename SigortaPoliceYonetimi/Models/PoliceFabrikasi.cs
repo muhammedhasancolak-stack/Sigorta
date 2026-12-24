@@ -37,7 +37,7 @@ namespace SigortaPoliceYonetimi.Models
                 case "Konut":
                     police = new KonutPolice(no, musteriId, bas, bit,
                         r["KonutAdresi"].ToString(), IntDeger(r, "Metrekare"),
-                        IntDeger(r, "DepremBolgesi"), IntDeger(r, "BinaYasi"),
+                        IntDeger(r, "DepremBolgesi"), BinaYasi(r),
                         r["YapiTarzi"] == DBNull.Value ? KonutPolice.VarsayilanYapiTarzi : r["YapiTarzi"].ToString());
                     // Kayıtlı poliçenin teminatı, düzenlendiği günkü bedeldir; tarife sonradan değişse de korunur.
                     police.TeminatTutari = teminat;
@@ -54,6 +54,13 @@ namespace SigortaPoliceYonetimi.Models
                 police.MusteriAdi = r["MusteriAdi"].ToString();
 
             return police;
+        }
+
+        /// <summary>Bina yaşı yapım yılından hesaplanır; yapım yılı boş olan eski kayıtta saklanan yaş kullanılır.</summary>
+        private static int BinaYasi(DataRow r)
+        {
+            int yapimYili = IntDeger(r, "YapimYili");
+            return yapimYili > 0 ? DateTime.Today.Year - yapimYili : IntDeger(r, "BinaYasi");
         }
 
         private static int IntDeger(DataRow r, string sutun)

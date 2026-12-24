@@ -32,7 +32,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.lblAdres = new System.Windows.Forms.Label();
             this.txtAdres = new System.Windows.Forms.TextBox();
             this.btnKaydet = new System.Windows.Forms.Button();
-            this.btnIptal = new System.Windows.Forms.Button();
+            this.btnVazgec = new System.Windows.Forms.Button();
             this.SuspendLayout();
             //
             // lblAd
@@ -76,7 +76,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.lblTc.Name = "lblTc";
             this.lblTc.Size = new System.Drawing.Size(80, 13);
             this.lblTc.TabIndex = 4;
-            this.lblTc.Text = "TC Kimlik No *";
+            this.lblTc.Text = "TC kimlik no *";
             //
             // txtTc
             //
@@ -132,7 +132,8 @@ namespace SigortaPoliceYonetimi.Forms
             // dtpDogum
             //
             this.dtpDogum.Checked = false;
-            this.dtpDogum.Format = System.Windows.Forms.DateTimePickerFormat.Short;
+            this.dtpDogum.Format = System.Windows.Forms.DateTimePickerFormat.Custom;
+            this.dtpDogum.CustomFormat = "dd.MM.yyyy";
             this.dtpDogum.Location = new System.Drawing.Point(130, 180);
             this.dtpDogum.Name = "dtpDogum";
             this.dtpDogum.ShowCheckBox = true;
@@ -153,6 +154,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.txtAdres.Location = new System.Drawing.Point(130, 212);
             this.txtAdres.MaxLength = 250;
             this.txtAdres.Multiline = true;
+            this.txtAdres.AcceptsReturn = true;
             this.txtAdres.Name = "txtAdres";
             this.txtAdres.Size = new System.Drawing.Size(250, 60);
             this.txtAdres.TabIndex = 13;
@@ -167,22 +169,22 @@ namespace SigortaPoliceYonetimi.Forms
             this.btnKaydet.UseVisualStyleBackColor = true;
             this.btnKaydet.Click += new System.EventHandler(this.btnKaydet_Click);
             //
-            // btnIptal
+            // btnVazgec
             //
-            this.btnIptal.Location = new System.Drawing.Point(280, 290);
-            this.btnIptal.Name = "btnIptal";
-            this.btnIptal.Size = new System.Drawing.Size(100, 30);
-            this.btnIptal.TabIndex = 15;
-            this.btnIptal.Text = "İptal";
-            this.btnIptal.UseVisualStyleBackColor = true;
-            this.btnIptal.Click += new System.EventHandler(this.btnIptal_Click);
+            this.btnVazgec.Location = new System.Drawing.Point(280, 290);
+            this.btnVazgec.Name = "btnVazgec";
+            this.btnVazgec.Size = new System.Drawing.Size(100, 30);
+            this.btnVazgec.TabIndex = 15;
+            this.btnVazgec.Text = "Vazgeç";
+            this.btnVazgec.UseVisualStyleBackColor = true;
+            this.btnVazgec.Click += new System.EventHandler(this.btnVazgec_Click);
             //
             // MusteriDetayForm
             //
             this.AcceptButton = this.btnKaydet;
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.CancelButton = this.btnIptal;
+            this.CancelButton = this.btnVazgec;
             this.ClientSize = new System.Drawing.Size(404, 336);
             this.Controls.Add(this.lblAd);
             this.Controls.Add(this.txtAd);
@@ -199,7 +201,7 @@ namespace SigortaPoliceYonetimi.Forms
             this.Controls.Add(this.lblAdres);
             this.Controls.Add(this.txtAdres);
             this.Controls.Add(this.btnKaydet);
-            this.Controls.Add(this.btnIptal);
+            this.Controls.Add(this.btnVazgec);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;
             this.MaximizeBox = false;
             this.MinimizeBox = false;
@@ -229,6 +231,6 @@ namespace SigortaPoliceYonetimi.Forms
         private System.Windows.Forms.Label lblAdres;
         private System.Windows.Forms.TextBox txtAdres;
         private System.Windows.Forms.Button btnKaydet;
-        private System.Windows.Forms.Button btnIptal;
+        private System.Windows.Forms.Button btnVazgec;
     }
 }

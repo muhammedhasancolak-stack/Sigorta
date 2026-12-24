@@ -68,13 +68,13 @@ namespace SigortaPoliceYonetimi.Forms
             hizli.Padding = Padding.Empty;
             hizli.Margin = Padding.Empty;
             hizli.BackColor = Tema.SayfaZemini;
-            bool acente = Oturum.Aktif == null || Oturum.Yetkili(KullaniciRolu.Acente);
+            bool acente = Oturum.Yetkili(KullaniciRolu.Acente);
             if (acente)
             {
-                hizli.Controls.Add(HizliButon("btnYeni", "Yeni poliçe", 140, (s, e) => Ac(new PoliceDetayForm())));
-                hizli.Controls.Add(HizliButon("btnMusteri", "Yeni müşteri", 140, (s, e) => Ac(new MusteriDetayForm())));
-                hizli.Controls.Add(HizliButon("btnHasarBildir", "Hasar bildir", 140, (s, e) => Ac(new HasarDetayForm())));
-                hizli.Controls.Add(HizliButon("btnTelefon", "Telefonla bildir (QR)", 190, (s, e) => { QrForm.HasarBildirimIcin(FindForm()); Yenile(); }));
+                hizli.Controls.Add(HizliButon("btnYeni", "Yeni poliçe", 140, (s, e) => Ac(() => new PoliceDetayForm())));
+                hizli.Controls.Add(HizliButon("btnMusteri", "Yeni müşteri", 140, (s, e) => Ac(() => new MusteriDetayForm())));
+                hizli.Controls.Add(HizliButon("btnHasarBildir", "Hasar bildir", 140, (s, e) => Ac(() => new HasarDetayForm())));
+                hizli.Controls.Add(HizliButon("btnTelefon", "Telefonla bildir (QR)", 190, (s, e) => TelefonlaBildir()));
             }
             else
             {
@@ -89,13 +89,19 @@ namespace SigortaPoliceYonetimi.Forms
             kartYaklasan = new SayiKarti(Tema.Ikon.Takvim, "30 gün içinde bitecek", Tema.Hata, Tema.HataZemini);
             kartPolice.Click += (s, e) => SayfaIste("Poliçeler");
             kartHasar.Click += (s, e) => SayfaIste("Hasarlar");
-            kartPolice.Cursor = kartHasar.Cursor = Cursors.Hand;
+            kartPrim.Click += (s, e) => SayfaIste("Prim listesi");
+            kartYaklasan.Click += (s, e) => { PoliceListeForm.YaklasanlarlaAc(); SayfaIste("Poliçeler"); };
             foreach (SayiKarti k in new[] { kartPolice, kartHasar, kartPrim, kartYaklasan }) Controls.Add(k);
 
             // Listeler ve grafik
             kutuYaklasan = ListeKutusu("Bitişi yaklaşan poliçeler (30 gün)", dgvYaklasan);
             kutuHasar = ListeKutusu("Bekleyen hasarlar", dgvHasar);
-            dgvHasar.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0) HasarAc(e.RowIndex); };
+            SatirAcilir(dgvYaklasan, YaklasanAc);
+            SatirAcilir(dgvHasar, HasarAc);
+            dgvYaklasan.CellFormatting += (s, e) =>
+            {
+                if (e.RowIndex >= 0 && dgvYaklasan.Columns[e.ColumnIndex].Name == "Kalan Gün") ListeBicimi.KalanGun(e);
+            };
             kutuGrafik = GrafikKutusu();
             Controls.Add(kutuYaklasan);
             Controls.Add(kutuHasar);
@@ -147,12 +153,13 @@ namespace SigortaPoliceYonetimi.Forms
             kutuHasar.SetBounds(kenar + sx, kutuYaklasan.Bottom - sy + aralik + sy, solGen, ListeYuksekligi(dgvHasar));
             kutuGrafik.SetBounds(kenar + solGen + aralik + sx, y + sy, grafikGen, GrafikYuksekligi());
             AutoScrollMinSize = new Size(0, Math.Max(kutuHasar.Bottom, kutuGrafik.Bottom) - sy + 24);
+            KaydirmaDuzeni.YatayiTemizle(this, genislik + 2 * kenar);
         }
 
-        /// <summary>Başlık (52) + tablo başlığı (40) + satırlar (44'er, en az 1) + alt boşluk.</summary>
+        /// <summary>Başlık (52) + tablo başlığı (40) + satırlar (44'er; boşken açıklama için 96) + alt boşluk.</summary>
         private static int ListeYuksekligi(DataGridView g)
         {
-            return 52 + 40 + Math.Max(1, g.Rows.Count) * 44 + 14;
+            return 52 + 40 + (g.Rows.Count == 0 ? 96 : g.Rows.Count * 44) + 14;
         }
 
         private int GrafikYuksekligi()
@@ -167,6 +174,7 @@ namespace SigortaPoliceYonetimi.Forms
         {
             lblMerhaba.Text = Oturum.Aktif == null ? "Hoş geldiniz" : "Hoş geldiniz, " + Oturum.Aktif.AdSoyad;
             lblTarih.Text = DateTime.Today.ToString("d MMMM yyyy, dddd", Tr);
+            lblTarih.ForeColor = Tema.IkincilMetin;
 
             try
             {
@@ -176,36 +184,35 @@ namespace SigortaPoliceYonetimi.Forms
                 int telefon = Convert.ToInt32(o["TelefonHasar"]), yaklasan = Convert.ToInt32(o["YaklasanPolice"]);
                 kartPolice.Ayarla(aktif.ToString(), Convert.ToInt32(o["ToplamPolice"]) + " poliçeden", Tema.Ana);
                 kartHasar.Ayarla(bekleyen.ToString(), bekleyen == 0 ? "Bekleyen yok" : "Telefondan gelen: " + telefon, Tema.Uyari);
-                kartPrim.Ayarla("₺" + Convert.ToDecimal(o["ToplamPrim"]).ToString("N0", Tr), aktif + " aktif poliçe", Tema.Ana);
+                kartPrim.Ayarla(ListeBicimi.ParaYaz(Convert.ToDecimal(o["ToplamPrim"])), aktif + " aktif poliçe", Tema.Ana);
                 kartYaklasan.Ayarla(yaklasan.ToString(), yaklasan == 0 ? "Yaklaşan yok" : "Yenileme gerekli", Tema.Hata);
 
                 DataTable bitecek = rapor.BitisiYaklasanlar(30, false);
-                foreach (string sutun in new[] { "Telefon", "Sigorta Konusu", "Tür" })
-                    if (bitecek.Columns.Contains(sutun)) bitecek.Columns.Remove(sutun);
-                dgvYaklasan.DataSource = bitecek;
+                ListeYardimcisi.BosDurum(dgvYaklasan, "Bitişi yaklaşan poliçe yok", "30 gün içinde bitecek poliçeler burada görünür.");
+                ListeYardimcisi.Bagla(dgvYaklasan, bitecek, "PoliceId");
+                ListeBicimi.Gizle(dgvYaklasan, "PoliceId", "Telefon", "Sigorta Konusu", "Tür");
+                ListeBicimi.Basliklar(dgvYaklasan);
+                ListeBicimi.Tarih(dgvYaklasan, "Bitiş");
+                ListeBicimi.Para(dgvYaklasan, "Prim");
+                Tema.SutunHizala(dgvYaklasan, DataGridViewContentAlignment.MiddleRight, "Kalan Gün");
 
-                DataTable hasarlar = new HasarIslemleri().Listele(Hasar.Beklemede, "");
-                dgvHasar.DataSource = hasarlar;
+                ListeYardimcisi.BosDurum(dgvHasar, "Bekleyen hasar yok", "Karar bekleyen hasar bildirimleri burada görünür.");
+                ListeYardimcisi.Bagla(dgvHasar, new HasarIslemleri().Listele(Hasar.Beklemede, ""), "HasarId");
                 foreach (DataGridViewColumn c in dgvHasar.Columns)
                     c.Visible = c.Name == "Poliçe No" || c.Name == "Müşteri" || c.Name == "Talep" || c.Name == "Kaynak";
-
-                foreach (DataGridView g in new[] { dgvYaklasan, dgvHasar })
-                    foreach (DataGridViewColumn c in g.Columns)
-                    {
-                        if (c.ValueType == typeof(decimal))
-                        {
-                            c.DefaultCellStyle.Format = "N2";
-                            c.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
-                        }
-                        else if (c.ValueType == typeof(DateTime)) c.DefaultCellStyle.Format = "dd.MM.yyyy";
-                    }
+                ListeBicimi.Basliklar(dgvHasar);
+                ListeBicimi.Para(dgvHasar, "Talep");
+                dgvYaklasan.ClearSelection();   // özet listelerinde açılışta seçili satır olmaz
+                dgvHasar.ClearSelection();
 
                 GrafigiDoldur(rapor.TurDagilimi());
             }
             catch (Exception ex)
             {
                 foreach (SayiKarti k in new[] { kartPolice, kartHasar, kartPrim, kartYaklasan }) k.Ayarla("–", "", Tema.IkincilMetin);
-                lblTarih.Text = "Özet yüklenemedi: " + ex.Message;
+                lblTarih.Text = ListeBicimi.Yuklenemedi(dgvYaklasan, "Özet", ex);
+                lblTarih.ForeColor = Tema.Hata;
+                ListeBicimi.Yuklenemedi(dgvHasar, "Hasarlar", null);
             }
             Yerlestir();
         }
@@ -245,23 +252,49 @@ namespace SigortaPoliceYonetimi.Forms
 
         // ---------------- Parçalar ----------------
 
+        /// <summary>Sayfa değişince bu panel kapatılır; tıklama olayı bitsin diye istek hemen ardından iletilir.</summary>
         private void SayfaIste(string sayfa)
         {
-            if (SayfaIstendi != null) SayfaIstendi(sayfa);
+            BeginInvoke(new Action(() => { if (SayfaIstendi != null) SayfaIstendi(sayfa); }));
         }
 
         /// <summary>Ekle formunu ayrı pencerede açar (hocanın şartı), kapanınca özeti yeniler.</summary>
-        private void Ac(Form frm)
+        private void Ac(Func<Form> olustur)
         {
-            using (frm) frm.ShowDialog(FindForm());
-            Yenile();
+            ListeBicimi.Calistir(FindForm(), "Pencere açılamadı", () =>
+            {
+                using (Form frm = olustur()) frm.ShowDialog(FindForm());
+                Yenile();
+            });
         }
 
-        private void HasarAc(int satir)
+        private void TelefonlaBildir()
         {
-            object id = dgvHasar.Rows[satir].Cells["HasarId"].Value;
-            if (id == null) return;
-            Ac(new HasarDetayForm(Convert.ToInt32(id)));
+            ListeBicimi.Calistir(FindForm(), "Telefonla bildirim açılamadı", () => { QrForm.HasarBildirimIcin(FindForm()); Yenile(); });
+        }
+
+        /// <summary>Bitişi yaklaşan poliçeyi Poliçeler sayfasında gösterir; yenileme oradan yapılır.</summary>
+        private void YaklasanAc(DataGridViewRow satir)
+        {
+            PoliceListeForm.AramaylaAc(satir.Cells["Poliçe No"].Value.ToString());
+            SayfaIste("Poliçeler");
+        }
+
+        private void HasarAc(DataGridViewRow satir)
+        {
+            int id = Convert.ToInt32(satir.Cells["HasarId"].Value);
+            Ac(() => new HasarDetayForm(id));
+        }
+
+        /// <summary>Satır çift tıklamayla ya da Enter ile açılır; F5 özeti yeniler.</summary>
+        private void SatirAcilir(DataGridView g, Action<DataGridViewRow> ac)
+        {
+            g.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0) ac(g.Rows[e.RowIndex]); };
+            ListeYardimcisi.Kisayollar(this, g, null, Yenile, () =>
+            {
+                DataGridViewRow r = ListeBicimi.SeciliSatir(g);
+                if (r != null) ac(r);
+            }, null);
         }
 
         private static Button HizliButon(string ad, string yazi, int genislik, EventHandler tiklaninca)
@@ -327,7 +360,10 @@ namespace SigortaPoliceYonetimi.Forms
             return kutu;
         }
 
-        /// <summary>İkon kutulu sayı kartı: başlık, büyük sayı ve altında renkli kısa açıklama.</summary>
+        /// <summary>
+        /// İkon kutulu sayı kartı: başlık, büyük sayı ve altında renkli kısa açıklama. Düğme gibi davranır:
+        /// tıklanır, Tab ile odaklanır, Enter ya da boşluk tuşuyla açılır.
+        /// </summary>
         private class SayiKarti : KartPanel
         {
             private readonly char ikon;
@@ -345,13 +381,37 @@ namespace SigortaPoliceYonetimi.Forms
                 this.vurgu = vurgu;
                 this.ikonZemin = ikonZemin;
                 altRenk = vurgu;
+                SetStyle(ControlStyles.Selectable, true);
+                TabStop = true;
+                Cursor = Cursors.Hand;
+                AccessibleRole = AccessibleRole.PushButton;
+                AccessibleName = baslik;
             }
+
+            protected override bool IsInputKey(Keys tus)
+            {
+                return tus == Keys.Enter || tus == Keys.Space || base.IsInputKey(tus);
+            }
+
+            protected override void OnKeyDown(KeyEventArgs e)
+            {
+                base.OnKeyDown(e);
+                if (e.KeyCode != Keys.Enter && e.KeyCode != Keys.Space) return;
+                e.Handled = true;
+                OnClick(EventArgs.Empty);
+            }
+
+            protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); Cerceve = Tema.Ana; Invalidate(); }
+            protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); Cerceve = Color.Empty; Invalidate(); }
+            protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
+            protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
 
             public void Ayarla(string deger, string alt, Color altRenk)
             {
                 this.deger = deger;
                 this.alt = alt;
                 this.altRenk = altRenk;
+                AccessibleName = baslik + ": " + deger + (alt == "" ? "" : ", " + alt);
                 Invalidate();
             }
 
@@ -372,8 +432,29 @@ namespace SigortaPoliceYonetimi.Forms
 
                 int x = 80;
                 TextRenderer.DrawText(g, baslik, Tema.Yazi, new Point(x, 16), Tema.IkincilMetin);
-                TextRenderer.DrawText(g, deger, sayiFont, new Point(x - 3, 33), Tema.Metin);
+                DegeriCiz(g, x - 3);
                 TextRenderer.DrawText(g, alt, kucukFont, new Point(x, 70), altRenk);
+
+                if (Focused && ShowFocusCues)   // yalnız klavyeyle gezinirken
+                {
+                    using (var yol = Tema.YuvarlakYol(new RectangleF(2.5f, 2.5f, Width - 6f, Height - 6f), 12f))
+                    using (Pen p = new Pen(Tema.Ana, 2f)) g.DrawPath(p, yol);
+                }
+            }
+
+            /// <summary>Uzun tutar (ör. "171.250,00 TL") karta sığana kadar yazı küçültülür; alt çizgisi yerinde kalır.</summary>
+            private void DegeriCiz(Graphics g, int x)
+            {
+                int yer = Width - x - 10;
+                int tamBoy = TextRenderer.MeasureText(g, deger, sayiFont).Height;
+                for (float punto = sayiFont.Size; ; punto -= 1f)
+                    using (Font f = new Font(sayiFont.FontFamily, punto))
+                    {
+                        Size boy = TextRenderer.MeasureText(g, deger, f);
+                        if (boy.Width > yer && punto > 10f) continue;
+                        TextRenderer.DrawText(g, deger, f, new Point(x, 33 + (tamBoy - boy.Height) / 2), Tema.Metin);
+                        return;
+                    }
             }
         }
     }

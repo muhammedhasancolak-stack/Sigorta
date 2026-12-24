@@ -10,7 +10,12 @@ namespace SigortaPoliceYonetimi.Models
     /// </summary>
     public class TrafikPolice : Police
     {
-        public const decimal VarsayilanTeminat = 300000m;
+        /// <summary>Teminat girilmezse kullanılan tutar (tarife: Trafik | Teminat).</summary>
+        public static decimal VarsayilanTeminat
+        {
+            get { return Tarife.Deger("Trafik", "Teminat"); }
+        }
+
         public const string VarsayilanIl = "Diğer";
         public const int BaslangicBasamagi = 4;   // ilk kez sigorta yaptıran araç 4. basamaktan başlar
 
@@ -64,6 +69,13 @@ namespace SigortaPoliceYonetimi.Models
             return new Prim(Tarife.Deger("Trafik", "Tavan." + AracTuru))
                    * Tarife.Deger("Trafik", "Il." + Il)
                    * Tarife.Deger("Trafik", "Basamak." + Basamak);
+        }
+
+        /// <summary>Trafik primini araç türü, il ve basamak belirler; teminat primi etkilemez.</summary>
+        public override bool PrimBilgisiAyniMi(Police diger)
+        {
+            TrafikPolice t = diger as TrafikPolice;
+            return t != null && t.AracTuru == AracTuru && t.Il == Il && t.Basamak == Basamak;
         }
 
         public override List<KeyValuePair<string, string>> TureOzelBilgiler()

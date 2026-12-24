@@ -53,9 +53,20 @@ namespace SigortaPoliceYonetimi.Models
             get
             {
                 if (HasarsizlikYili == 0) return 0m;
-                int kademe = Math.Min(HasarsizlikYili, EnFazlaHasarsizlikKademesi);
-                return Tarife.Deger("Kasko", "Hasarsizlik." + kademe);
+                return Tarife.Deger("Kasko", "Hasarsizlik." + HasarsizlikKademesi);
             }
+        }
+
+        private int HasarsizlikKademesi
+        {
+            get { return Math.Min(HasarsizlikYili, EnFazlaHasarsizlikKademesi); }
+        }
+
+        /// <summary>Kasko primini araç değeri ve hasarsızlık kademesi belirler (5 ve üzeri yıl aynı kademedir).</summary>
+        public override bool PrimBilgisiAyniMi(Police diger)
+        {
+            KaskoPolice k = diger as KaskoPolice;
+            return k != null && k.AracDegeri == AracDegeri && k.HasarsizlikKademesi == HasarsizlikKademesi;
         }
 
         /// <summary>Araç değeri × piyasa oranı × (1 − hasarsızlık indirimi).</summary>
@@ -81,13 +92,22 @@ namespace SigortaPoliceYonetimi.Models
                 Plaka, MarkaModel, ModelYili, AracDegeri, HasarsizlikYili);
         }
 
-        /// <summary>Türk plaka biçimi: 2 rakam (il kodu) + 1-3 harf + 2-4 rakam.</summary>
+        /// <summary>
+        /// Türk plaka biçimi: 2 rakam (il kodu) + 1-3 harf + 2-4 rakam. Boşluklu, boşluksuz ya da küçük harfli
+        /// yazılsa da hep "34 ABC 123" biçiminde döner.
+        /// </summary>
         internal static string PlakaKontrol(string plaka)
         {
-            string temiz = Regex.Replace((plaka ?? "").ToUpperInvariant(), @"\s+", " ").Trim();
-            if (!Regex.IsMatch(temiz, @"^(0[1-9]|[1-7][0-9]|8[01]) ?[A-Z]{1,3} ?\d{2,4}$"))
+            Match m = Regex.Match(PlakaSade(plaka), @"^(0[1-9]|[1-7][0-9]|8[01])([A-Z]{1,3})([0-9]{2,4})$");
+            if (!m.Success)
                 throw new ArgumentException("Geçersiz plaka. Örnek: 34 ABC 123", nameof(plaka));
-            return temiz;
+            return m.Groups[1].Value + " " + m.Groups[2].Value + " " + m.Groups[3].Value;
+        }
+
+        /// <summary>Karşılaştırma ve arama için plaka: boşluksuz, büyük harf (34ABC123).</summary>
+        internal static string PlakaSade(string plaka)
+        {
+            return Regex.Replace(plaka ?? "", @"\s+", "").Replace('ı', 'I').Replace('İ', 'I').ToUpperInvariant();
         }
     }
 }
