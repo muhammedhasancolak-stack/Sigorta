@@ -18,7 +18,7 @@ namespace SigortaPoliceYonetimi.Forms
     public partial class AnaForm : Form
     {
         /// <summary>Uygulama sürümü (Hesap ayarları ve Hakkında'da görünür).</summary>
-        public const string Surum = "3.0";
+        public const string Surum = "1.0";
 
         /// <summary>Kullanıcı "Oturumu kapat" dediyse true; Program giriş ekranına döner.</summary>
         public bool OturumKapatildi { get; private set; }

@@ -1,7 +1,7 @@
-// v3 ödeme ve taksit denemesi (E4). Yalnız SigortaDB_TestC veritabanında çalışır.
-//   bash testdb.sh C && bash derle.sh C ; sonra csc /r:SigortaPoliceYonetimi.exe v3_odeme.cs  (C# 5 sözdizimi)
-//   v3_odeme.exe            → kurallar
-//   v3_odeme.exe resim KLASÖR → pencereleri göstermeden resme çizer
+// Sürüm 1.0 ödeme ve taksit denemesi (E4). Yalnız SigortaDB_TestC veritabanında çalışır.
+//   bash testdb.sh C && bash derle.sh C ; sonra csc /r:SigortaPoliceYonetimi.exe test_odeme.cs  (C# 5 sözdizimi)
+//   test_odeme.exe            → kurallar
+//   test_odeme.exe resim KLASÖR → pencereleri göstermeden resme çizer
 using System;
 using System.Collections.Generic;
 using System.Data;

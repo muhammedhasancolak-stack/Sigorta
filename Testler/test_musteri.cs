@@ -1,7 +1,7 @@
-// v3 müşteri paneli denemesi (E7). Yalnız SigortaDB_TestE veritabanında çalışır.
-//   bash testdb.sh E && bash derle.sh E ; sonra csc /r:SigortaPoliceYonetimi.exe v3_musteri.cs  (C# 5 sözdizimi)
-//   v3_musteri.exe              → kurallar
-//   v3_musteri.exe resim KLASÖR → pencereleri göstermeden resme çizer
+// Sürüm 1.0 müşteri paneli denemesi (E7). Yalnız SigortaDB_TestE veritabanında çalışır.
+//   bash testdb.sh E && bash derle.sh E ; sonra csc /r:SigortaPoliceYonetimi.exe test_musteri.cs  (C# 5 sözdizimi)
+//   test_musteri.exe              → kurallar
+//   test_musteri.exe resim KLASÖR → pencereleri göstermeden resme çizer
 using System;
 using System.Collections.Generic;
 using System.Data;

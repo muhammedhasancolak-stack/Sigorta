@@ -15,7 +15,7 @@ namespace SigortaPoliceYonetimi.Forms
 
         #region Windows Form Designer generated code
 
-        // Not (v3): konum ve boyutlar QrForm.KartDuzeni() içinde verilir (kart düzeni).
+        // Not (1.0): konum ve boyutlar QrForm.KartDuzeni() içinde verilir (kart düzeni).
         private void InitializeComponent()
         {
             this.components = new System.ComponentModel.Container();

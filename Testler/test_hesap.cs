@@ -1,6 +1,6 @@
-// v3 hesap ve kullanıcı yönetimi denemesi (E3, E6). Yalnız SigortaDB_TestB veritabanında çalışır.
-//   bash testdb.sh B && bash derle.sh B ; sonra csc /r:SigortaPoliceYonetimi.exe v3_hesap.cs  (C# 5 sözdizimi)
-//   v3_hesap.exe → kurallar ;  v3_hesap.exe resim KLASÖR → pencereleri göstermeden resme çizer
+// Sürüm 1.0 hesap ve kullanıcı yönetimi denemesi (E3, E6). Yalnız SigortaDB_TestB veritabanında çalışır.
+//   bash testdb.sh B && bash derle.sh B ; sonra csc /r:SigortaPoliceYonetimi.exe test_hesap.cs  (C# 5 sözdizimi)
+//   test_hesap.exe → kurallar ;  test_hesap.exe resim KLASÖR → pencereleri göstermeden resme çizer
 using System;
 using System.Data;
 using System.Drawing;

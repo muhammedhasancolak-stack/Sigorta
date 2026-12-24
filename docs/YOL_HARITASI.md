@@ -2,7 +2,7 @@
 
 Gelecek sürümlerde planlanan özellikler. Ders planı (6 hafta) için: [`PLAN.md`](PLAN.md).
 Yayındaki sürüm **0.9** (`main` ve `v2`): 0.7 yeni görünüm, 0.8 hocanın istekleri ve 0.9 modern görünüm tamamlandı.
-`v3` branch'i **Sürüm 3.0**'dır (yerelde geliştiriliyor); aşağıdaki 1.0–1.3 maddelerinden v3'te yapılanlar ✅ ile işaretlidir.
+`surum-1.0` branch'i **Sürüm 1.0**'dır (yerelde geliştiriliyor). Aşağıdaki 1.1–1.3 maddelerinden ✅ ile işaretli olanlar da 1.0 ile birlikte geldi.
 Sıra ve kapsam değişebilir; ad, renk ve logo geçicidir.
 
 ## Sürüm 0.8 – Hocanın istekleri ✅ (tamamlandı)

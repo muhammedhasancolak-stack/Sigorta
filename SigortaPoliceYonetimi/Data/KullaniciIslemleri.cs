@@ -54,7 +54,7 @@ namespace SigortaPoliceYonetimi.Data
             if (string.IsNullOrWhiteSpace(kullaniciAdi) || string.IsNullOrEmpty(sifre))
                 throw new ArgumentException("Kullanıcı adınızı (veya e-postanızı) ve şifrenizi yazın.");
 
-            bool kilitVar = V3SutunlariVar();
+            bool kilitVar = YeniSutunlarVar();
             DataTable t = vt.ExecuteQuery("SELECT TOP 1 KullaniciId, SifreHash, "
                 + (kilitVar ? "DATEDIFF(SECOND, GETDATE(), KilitBitis)" : "NULL") + " AS KilitSaniye "
                 + "FROM Kullanicilar WHERE KullaniciAdi = @ad OR Eposta = @eposta "
@@ -103,7 +103,7 @@ namespace SigortaPoliceYonetimi.Data
                 throw new ArgumentException("E-posta boş olamaz.", nameof(eposta));
 
             object id = vt.ExecuteScalar("SELECT KullaniciId FROM Kullanicilar WHERE Eposta = @eposta"
-                + (V3SutunlariVar() ? " AND EpostaDogrulandi = 1" : ""),
+                + (YeniSutunlarVar() ? " AND EpostaDogrulandi = 1" : ""),
                 VeriTabani.Parametre("@eposta", eposta.Trim().ToLowerInvariant()));
             if (id == null)
             {
@@ -120,9 +120,9 @@ namespace SigortaPoliceYonetimi.Data
         /// <param name="logIslem">Log adı: "Giris", "GirisGoogle" veya "GirisQr".</param>
         public Kullanici OturumuBaslat(int kullaniciId, string logIslem)
         {
-            bool v3 = V3SutunlariVar();
+            bool yeniSema = YeniSutunlarVar();
             DataTable t = vt.ExecuteQuery("SELECT KullaniciAdi, AdSoyad, Rol, Aktif, "
-                + (v3 ? "MusteriId, SilmeIstegiTarihi, Eposta, EpostaDogrulandi"
+                + (yeniSema ? "MusteriId, SilmeIstegiTarihi, Eposta, EpostaDogrulandi"
                     : "NULL AS MusteriId, NULL AS SilmeIstegiTarihi, Eposta, CAST(1 AS BIT) AS EpostaDogrulandi")
                 + " FROM Kullanicilar WHERE KullaniciId = @id",
                 VeriTabani.Parametre("@id", kullaniciId));
@@ -139,7 +139,7 @@ namespace SigortaPoliceYonetimi.Data
             if (k.Rol == KullaniciRolu.Musteri && !Convert.ToBoolean(r["EpostaDogrulandi"]))
                 throw new EpostaDogrulanmadiException(kullaniciId, r["Eposta"] as string);
 
-            if (v3)
+            if (yeniSema)
                 vt.ExecuteNonQuery(@"UPDATE Kullanicilar SET HataliGirisSayisi = 0, KilitBitis = NULL, SilmeIstegiTarihi = NULL
                                      WHERE KullaniciId = @id", VeriTabani.Parametre("@id", kullaniciId));
 
@@ -211,7 +211,7 @@ namespace SigortaPoliceYonetimi.Data
         }
 
         /// <summary>Sürüm 3 sütunları eklenmiş mi? Güncelleme çalıştırılmamış veritabanında giriş kilitsiz de olsa çalışır.</summary>
-        private bool V3SutunlariVar()
+        private bool YeniSutunlarVar()
         {
             return vt.ExecuteScalar("SELECT COL_LENGTH(N'dbo.Kullanicilar', N'KilitBitis')") != DBNull.Value;
         }
@@ -396,7 +396,7 @@ namespace SigortaPoliceYonetimi.Data
                 throw new InvalidOperationException("Bu Google hesabı başka bir kullanıcıya bağlı.");
 
             // Adresi Google doğruladığı için e-posta doğrulanmış sayılır.
-            vt.ExecuteNonQuery("UPDATE Kullanicilar SET Eposta = @eposta" + (V3SutunlariVar() ? ", EpostaDogrulandi = 1" : "")
+            vt.ExecuteNonQuery("UPDATE Kullanicilar SET Eposta = @eposta" + (YeniSutunlarVar() ? ", EpostaDogrulandi = 1" : "")
                 + " WHERE KullaniciId = @id",
                 VeriTabani.Parametre("@eposta", eposta), VeriTabani.Parametre("@id", kullaniciId));
             Logla("GoogleBagla", "Kullanıcı #" + kullaniciId + " Google hesabını bağladı.", kullaniciId);

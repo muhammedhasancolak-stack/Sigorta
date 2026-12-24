@@ -1,6 +1,6 @@
-# Sigorta360 – v3 Eksik, Hata ve İyileştirme Listesi
+# Sigorta360 – Sürüm 1.0 Eksik, Hata ve İyileştirme Listesi
 
-23 Aralık 2026'da 5 denetim ajanı (Opus 5.6) projeyi yalnız okuyarak inceledi; tekrar eden bulgular birleştirildi. Uygulama `v3` branch'inde.
+23 Aralık 2026'da 5 denetim ajanı (Opus 5.6) projeyi yalnız okuyarak inceledi; tekrar eden bulgular birleştirildi. Uygulama `surum-1.0` branch'inde (ilk adı `v3`).
 Önem: **Y** yüksek, **O** orta, **D** düşük. Her tur bittikçe "Durum" sütunu güncellenir.
 
 ## 1. İş kuralları ve veri

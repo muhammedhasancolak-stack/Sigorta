@@ -6,7 +6,7 @@ yöneten sigorta uygulaması. Öğrenci: Muhammet Hasan Ali ÇOLAK · 363425016.
 ## Teknoloji
 - C# · Windows Forms · .NET Framework 4.8 · SQL Server Express (`.\SQLEXPRESS`, veritabanı `SigortaDB`)
 - Çözüm: `SigortaPoliceYonetimi.sln` → `Models/` (sınıflar), `Data/` (veri erişimi), `Forms/` (ekranlar)
-- Veritabanı scripti: `Veritabani/SigortaDB.sql` (tekrar çalıştırılabilir; tabloları silip yeniden kurar)
+- Veritabanı scripti: `Veritabani/SigortaDB.sql` (yalnız boş veritabanına kurar; dolu veritabanında kendini durdurur)
 - Komut satırından SQL: `sqlcmd -S 'np:\\.\pipe\MSSQL$SQLEXPRESS\sql\query' -E -C` (yeni sqlcmd `.\SQLEXPRESS` ile bağlanamıyor)
 
 ## Hocanın asgari teknik koşulları (her değişiklikte korunmalı)
@@ -31,6 +31,6 @@ yöneten sigorta uygulaması. Öğrenci: Muhammet Hasan Ali ÇOLAK · 363425016.
 - Kapsam `docs/PLAN.md`'de. Planda olmayan özellik/bölüm eklemeden önce Hiro'ya sor.
 - Her anlamlı adımdan sonra `docs/GUNLUK.md`'ye bir satır ekle (tarih, ne yapıldı, nerede).
 - Alt ajan (Sonnet) ve danışman (Fable) çağrılarını `docs/AJAN_LOG.md`'ye yaz: tarih-saat, ajan/model, verilen görev, yaptığı işlemler, sonuç ve kontrol.
-- Git: geliştirme `v2` branch'inde; `main` v1 olarak korunur. Commit mesajı Türkçe ve kısa.
+- Git: geliştirme `surum-1.0` branch'inde; `main` yayındaki son sürümdür (0.9). Commit mesajı Türkçe ve kısa.
   Push, PR, issue gibi dışarı giden adımlardan önce onay al.
 - Gerçek kişi verisi kullanma; örnek veriler kurgusal.

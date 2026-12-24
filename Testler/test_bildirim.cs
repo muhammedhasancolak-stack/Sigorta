@@ -1,7 +1,7 @@
-// v3 bildirim denemesi (E5). Yalnız SigortaDB_TestD veritabanında çalışır.
-//   bash testdb.sh D && bash derle.sh D ; sonra csc /r:SigortaPoliceYonetimi.exe v3_bildirim.cs  (C# 5 sözdizimi)
-//   v3_bildirim.exe              → kurallar
-//   v3_bildirim.exe resim KLASÖR → panel ve pencereyi göstermeden resme çizer (kurallardan sonra çalıştırın)
+// Sürüm 1.0 bildirim denemesi (E5). Yalnız SigortaDB_TestD veritabanında çalışır.
+//   bash testdb.sh D && bash derle.sh D ; sonra csc /r:SigortaPoliceYonetimi.exe test_bildirim.cs  (C# 5 sözdizimi)
+//   test_bildirim.exe              → kurallar
+//   test_bildirim.exe resim KLASÖR → panel ve pencereyi göstermeden resme çizer (kurallardan sonra çalıştırın)
 using System;
 using System.Collections.Generic;
 using System.Drawing;

@@ -14,7 +14,7 @@ Ek olarak **telefon kamerasıyla hasar fotoğrafı yükleme** içerir. **Yapay z
 | **Veritabanı** | Microsoft SQL Server (`SigortaDB`) |
 | **IDE** | Visual Studio |
 | **Uygulama adı** | Sigorta360 (geçici ad) |
-| **Güncel sürüm** | `v3` branch'i – Sürüm 3.0 (yerelde geliştiriliyor): iş kuralları, güvenlik, kayıt, ödemeler, bildirimler, kullanıcı yönetimi, müşteri paneli · `main` ve `v2` branch'leri – Sürüm 0.9 |
+| **Güncel sürüm** | `surum-1.0` branch'i – Sürüm 1.0 (yerelde geliştiriliyor): iş kuralları, güvenlik, kayıt, ödemeler, bildirimler, kullanıcı yönetimi, müşteri paneli · `main` ve `v2` branch'leri – Sürüm 0.9 |
 
 ---
 
@@ -130,7 +130,7 @@ erDiagram
 | Hasar tutarı ile teminat karşılaştırması `<` / `>` ile (`HasarKarsilanirMi(Prim)`, `Hasar.TeminatiAsiyor`) | `Models/Police.cs`, [`Models/Hasar.cs`](SigortaPoliceYonetimi/Models/Hasar.cs) |
 | `IDisposable` + yıkıcı (`~LogYazici`): bağlantıyı açık tutan log sınıfı; poliçe kapanırken (iptal) `using` ile log yazılır | [`Data/LogYazici.cs`](SigortaPoliceYonetimi/Data/LogYazici.cs), `PoliceIslemleri.IptalEt` |
 | Hasar bildirimi ve onay/red ekranı: liste (durum filtresi, arama), bildirim, fotoğraf, uzman kararı | `Forms/HasarListeForm`, `Forms/HasarDetayForm` |
-| Giriş ekranı (v2'de SHA-256, v3'te tuzlu PBKDF2 şifre özeti) ve rol bazlı menü (acente, hasar uzmanı, yönetici; v3'te müşteri) | `Forms/GirisForm`, [`Models/Kullanici.cs`](SigortaPoliceYonetimi/Models/Kullanici.cs) |
+| Giriş ekranı (v2'de SHA-256, 1.0'da tuzlu PBKDF2 şifre özeti) ve rol bazlı menü (acente, hasar uzmanı, yönetici; 1.0'da müşteri) | `Forms/GirisForm`, [`Models/Kullanici.cs`](SigortaPoliceYonetimi/Models/Kullanici.cs) |
 | Tema tüm formlarda (v0.7'de "Kurumsal lacivert"; 0.9'dan beri yeşil ve yalnız açık mod), sol menü ve özet ekranı | [`Forms/Tema.cs`](SigortaPoliceYonetimi/Forms/Tema.cs), [`docs/DESIGN.md`](docs/DESIGN.md) |
 
 ## ✅ Hafta 5 – İş kuralları ve raporlar (v2)
@@ -144,7 +144,7 @@ erDiagram
 | Tür, müşteri ve tarihe göre filtre: poliçe listesine bitiş tarihi aralığı eklendi (aşırı yüklenmiş `Listele`) | `Forms/PoliceListeForm`, `PoliceIslemleri.Listele` |
 | Doğrulama: bitiş tarihi başlangıçtan önce olamaz, TC algoritma kontrolü, ters tarih aralığı engeli | `Police.TarihleriAyarla`, `Musteri.TcGecerliMi` |
 
-## ✨ Ek geliştirmeler (v2 ve v3)
+## ✨ Ek geliştirmeler (v2 ve 1.0)
 
 | Özellik | Nerede? |
 |---|---|
@@ -157,14 +157,14 @@ erDiagram
 | **Yeni görünüm (0.9):** yeşil açık tema, yuvarlak butonlar ve giriş kutuları, tablolarda renkli durum rozetleri, gruplu sol menü, kart düzeninde poliçe / müşteri / hasar pencereleri, Özet'te poliçe dağılımı grafiği | `Forms/Tema.cs`, `Forms/Parcalar.cs`, `Forms/AnaForm.cs`, `Forms/OzetPaneli.cs` |
 | **Hesap menüsü ve Hesap ayarları (0.9):** sol alttaki hesap kartından açılır; Google hesabı ve telefon bağlama bu sayfadadır | `Forms/HesapKarti.cs`, `Forms/HesapAyarlariPaneli.cs` |
 | **Seçerek dışa aktarma (0.9):** liste, tarife ve rapor tablolarında satırlar kutucukla işaretlenir; işaretli satır varsa o tablodan Excel/PDF'e yalnız işaretliler yazılır | `Forms/SatirSecimi.cs`, `Forms/DisariAktarma.cs` |
-| **İş kuralları (3.0):** prime etki eden bilgi değişmedikçe kayıtlı prim korunur; aynı plakaya aynı türde çakışan poliçe açılamaz; onaylanan hasarların toplamı teminatı aşamaz; kapsam dışı hasarı onaylamak için karar notu zorunludur; süresi içinde olan hasar bitişten sonra en çok 10 gün içinde bildirilebilir; iptal edilen poliçe geri açılamaz; poliçe yenileme | `Models/Police.cs`, `Models/Hasar.cs`, `Data/PoliceIslemleri.cs`, `Data/HasarIslemleri.cs` |
-| **Güvenlik (3.0):** TC kimlik no veritabanında AES-256 ile şifreli, arama anahtarlı özetle yapılır, anahtar veritabanının dışında durur (`Data/TcSifreleme`, `Data/TcIslemleri`); tuzlu PBKDF2 şifre özeti (eski SHA-256 kayıtlar ilk başarılı girişte dönüşür); 5 hatalı denemede 15 dakika hesap kilidi (masaüstü ve telefonda ortak); veri değiştiren işlemlerde rol denetimi; TC ekranda ve çıktıda maskeli (veritabanında şifreli değil); telefon sayfalarında deneme sınırı | `Data/KullaniciIslemleri.cs`, `Models/Kullanici.cs`, `Models/Musteri.cs`, `Mobil/Program.cs` |
-| **Kayıt ol, KVKK onayı ve şifre sıfırlama (3.0):** müşteri kendi hesabını açar; KVKK ve sözleşme onayı zorunludur ve kaydedilir; e-posta 6 haneli kodla doğrulanır; "Şifremi unuttum" aynı yolla çalışır. E-posta ayarı yoksa test modu: kod ekranda gösterilir, personel şifresi bu yolla sıfırlanamaz | `Forms/KayitForm.cs`, `Forms/KodDogrulamaForm.cs`, `Forms/SifreSifirlaForm.cs`, `Data/KayitIslemleri.cs`, `Data/DogrulamaIslemleri.cs`, `Data/EpostaGonderici.cs` |
-| **Hesap işlemleri (3.0):** şifre değiştirme, giriş geçmişi, hesap silme isteği (istek yalnız işaretlenir, veri silinmez; 30 gün içinde giriş yapılırsa iptal olur) | `Data/HesapIslemleri.cs`, `Forms/HesapAyarlariPaneli.cs` |
-| **Ödemeler (3.0):** kalan borcu taksitlere bölme (en çok 12), ödeme alma, geciken / bekleyen / bu ay tahsil edilen toplamları | `Models/Odeme.cs`, `Data/OdemeIslemleri.cs`, `Forms/OdemeListeForm.cs`, `Forms/TaksitPlaniForm.cs`, `Forms/OdemeAlForm.cs` |
-| **Bildirimler (3.0):** zilde okunmamış sayısı; yeni hasar, hasar kararı, yaklaşan poliçe bitişi (30/7/1 gün), geciken taksit ve şifre değişikliği. Yalnız uygulama içi, e-posta gönderilmez | `Data/BildirimIslemleri.cs`, `Forms/BildirimPaneli.cs`, `Forms/TumBildirimlerForm.cs` |
-| **Kullanıcı yönetimi (3.0):** yönetici personel hesabı açar ve kapatır, rol verir, kilidi kaldırır, şifre sıfırlar | `Data/KullaniciYonetimi.cs`, `Forms/KullaniciListeForm.cs` |
-| **Müşteri paneli (3.0):** müşteri kendi poliçe, hasar ve ödemelerini görür, hasar bildirir, ön teklif alır; hesabını TC + poliçe no ile müşteri kaydına bağlar | `Data/MusteriPanelIslemleri.cs`, `Forms/MusteriOzetPaneli.cs`, `Forms/MusteriKayitlarPaneli.cs` |
+| **İş kuralları (1.0):** prime etki eden bilgi değişmedikçe kayıtlı prim korunur; aynı plakaya aynı türde çakışan poliçe açılamaz; onaylanan hasarların toplamı teminatı aşamaz; kapsam dışı hasarı onaylamak için karar notu zorunludur; süresi içinde olan hasar bitişten sonra en çok 10 gün içinde bildirilebilir; iptal edilen poliçe geri açılamaz; poliçe yenileme | `Models/Police.cs`, `Models/Hasar.cs`, `Data/PoliceIslemleri.cs`, `Data/HasarIslemleri.cs` |
+| **Güvenlik (1.0):** TC kimlik no veritabanında AES-256 ile şifreli, arama anahtarlı özetle yapılır, anahtar veritabanının dışında durur (`Data/TcSifreleme`, `Data/TcIslemleri`); tuzlu PBKDF2 şifre özeti (eski SHA-256 kayıtlar ilk başarılı girişte dönüşür); 5 hatalı denemede 15 dakika hesap kilidi (masaüstü ve telefonda ortak); veri değiştiren işlemlerde rol denetimi; TC ekranda ve çıktıda maskeli (veritabanında şifreli değil); telefon sayfalarında deneme sınırı | `Data/KullaniciIslemleri.cs`, `Models/Kullanici.cs`, `Models/Musteri.cs`, `Mobil/Program.cs` |
+| **Kayıt ol, KVKK onayı ve şifre sıfırlama (1.0):** müşteri kendi hesabını açar; KVKK ve sözleşme onayı zorunludur ve kaydedilir; e-posta 6 haneli kodla doğrulanır; "Şifremi unuttum" aynı yolla çalışır. E-posta ayarı yoksa test modu: kod ekranda gösterilir, personel şifresi bu yolla sıfırlanamaz | `Forms/KayitForm.cs`, `Forms/KodDogrulamaForm.cs`, `Forms/SifreSifirlaForm.cs`, `Data/KayitIslemleri.cs`, `Data/DogrulamaIslemleri.cs`, `Data/EpostaGonderici.cs` |
+| **Hesap işlemleri (1.0):** şifre değiştirme, giriş geçmişi, hesap silme isteği (istek yalnız işaretlenir, veri silinmez; 30 gün içinde giriş yapılırsa iptal olur) | `Data/HesapIslemleri.cs`, `Forms/HesapAyarlariPaneli.cs` |
+| **Ödemeler (1.0):** kalan borcu taksitlere bölme (en çok 12), ödeme alma, geciken / bekleyen / bu ay tahsil edilen toplamları | `Models/Odeme.cs`, `Data/OdemeIslemleri.cs`, `Forms/OdemeListeForm.cs`, `Forms/TaksitPlaniForm.cs`, `Forms/OdemeAlForm.cs` |
+| **Bildirimler (1.0):** zilde okunmamış sayısı; yeni hasar, hasar kararı, yaklaşan poliçe bitişi (30/7/1 gün), geciken taksit ve şifre değişikliği. Yalnız uygulama içi, e-posta gönderilmez | `Data/BildirimIslemleri.cs`, `Forms/BildirimPaneli.cs`, `Forms/TumBildirimlerForm.cs` |
+| **Kullanıcı yönetimi (1.0):** yönetici personel hesabı açar ve kapatır, rol verir, kilidi kaldırır, şifre sıfırlar | `Data/KullaniciYonetimi.cs`, `Forms/KullaniciListeForm.cs` |
+| **Müşteri paneli (1.0):** müşteri kendi poliçe, hasar ve ödemelerini görür, hasar bildirir, ön teklif alır; hesabını TC + poliçe no ile müşteri kaydına bağlar | `Data/MusteriPanelIslemleri.cs`, `Forms/MusteriOzetPaneli.cs`, `Forms/MusteriKayitlarPaneli.cs` |
 
 > Tarife değerleri haber ve karşılaştırma sitelerinden derlenmiştir; resmî SEDDK ve DASK tablolarıyla doğrulanmalıdır.
 > Kaynaklar Tarifeler ekranındaki "Kaynak" sütununda yazar.
@@ -199,10 +199,10 @@ Yeni eklenen fotoğraflar veritabanında (`HasarFotograflari.Veri`) saklanır. T
 |---|---|
 | ✅ **0.8** | Excel ve PDF çıktısı, QR + Bluetooth ile giriş (tamamlandı) |
 | ✅ **0.9** | Modern SaaS görünüm: yuvarlak butonlar, renkli durum rozetleri, hesap menüsü (Hesap ayarları, Oturumu kapat), seçerek dışa aktarma (tamamlandı) |
-| **1.0** | ✅ v3'te: e-posta ile giriş, müşteri kaydı, KVKK onayı, e-posta doğrulama kodu, şifremi unuttum, hesap kilidi, giriş geçmişi, şifre değiştirme, hesap silme isteği, TC maskeleme · Kalan: TC'nin veritabanında şifrelenmesi, tema seçimi |
-| **1.1** | ✅ v3'te: müşteri paneli, profil tamamlama kartı, sigorta türü kartları, ön teklif · Kalan: kasko ek teminatları ve teklif karşılaştırma |
-| **1.2** | ✅ v3'te: uygulama içi bildirimler, yenileme hatırlatması, ödemeler / taksit takibi · Kalan: e-posta ile bildirim |
-| **1.3** | ✅ v3'te: kullanıcı yönetimi (yönetici) |
+| **1.0** | ✅ 1.0'da: e-posta ile giriş, müşteri kaydı, KVKK onayı, e-posta doğrulama kodu, şifremi unuttum, hesap kilidi, giriş geçmişi, şifre değiştirme, hesap silme isteği, TC maskeleme · Kalan: TC'nin veritabanında şifrelenmesi, tema seçimi |
+| **1.1** | ✅ 1.0'da: müşteri paneli, profil tamamlama kartı, sigorta türü kartları, ön teklif · Kalan: kasko ek teminatları ve teklif karşılaştırma |
+| **1.2** | ✅ 1.0'da: uygulama içi bildirimler, yenileme hatırlatması, ödemeler / taksit takibi · Kalan: e-posta ile bildirim |
+| **1.3** | ✅ 1.0'da: kullanıcı yönetimi (yönetici) |
 
 Ayrıntılar: [`docs/YOL_HARITASI.md`](docs/YOL_HARITASI.md)
 
@@ -214,9 +214,9 @@ Ayrıntılar: [`docs/YOL_HARITASI.md`](docs/YOL_HARITASI.md)
    telefon sayfaları için ayrıca .NET 10 SDK.
 2. **Veritabanı:** `Veritabani/SigortaDB.sql` dosyasını SQL Server Management Studio'da açıp çalıştırın (F5).
    `SigortaDB` zaten kuruluysa script veriler silinmesin diye kendini durdurur; her şeyi silip sıfırdan kurmak için scriptin başındaki `SifirdanKur` satırı açılır.
-   Eski bir `SigortaDB` kullanılıyorsa önce yedek alın, sonra verileri silmeden `Veritabani/Guncelleme_01_GoogleEposta.sql`, `Guncelleme_02_Bluetooth.sql` ve `Guncelleme_03_V3.sql` sırayla çalıştırılır.
+   Eski bir `SigortaDB` kullanılıyorsa önce yedek alın, sonra verileri silmeden `Veritabani/Guncelleme_01_GoogleEposta.sql`, `Guncelleme_02_Bluetooth.sql` ve `Guncelleme_03.sql` sırayla çalıştırılır.
    03'ün içinde veritabanı adı yoktur: SSMS'te üstteki listeden `SigortaDB`'yi seçin ya da komut satırında adını verin:
-   `sqlcmd -S SUNUCU_ADI -E -C -d SigortaDB -i Veritabani\Guncelleme_03_V3.sql`
+   `sqlcmd -S SUNUCU_ADI -E -C -d SigortaDB -i Veritabani\Guncelleme_03.sql`
 3. **Bağlantı dizesi:** `SigortaPoliceYonetimi/App.config` içindeki `Data Source` değerini kendi sunucunuza göre düzenleyin
    (`.\SQLEXPRESS` veya `(localdb)\MSSQLLocalDB`). Telefon projesinin bağlantı dizesi ayrıdır:
    `SigortaPoliceYonetimi.Mobil/appsettings.json` içindeki `Server` değeri de aynı sunucuyu göstermelidir.

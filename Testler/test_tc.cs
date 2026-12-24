@@ -68,7 +68,7 @@ static class TcTesti
         Bak("açık sütun boş", Say("SELECT COUNT(*) FROM Musteriler WHERE TcKimlikNo IS NOT NULL") == 0);
         Bak("hiçbir yazı sütununda TC yok", AcikTcSayisi(tcler) == 0);
         Bak("ikinci çağrı bir şey yapmaz", TcIslemleri.Hazirla() == 0);
-        Bak("şema güncel sayılır", vt.V3Guncel());
+        Bak("şema güncel sayılır", vt.SemaGuncel());
 
         new KullaniciIslemleri().GirisYap("yonetici", "1234");
         Bak("TC'ler aynen açılıyor", once.AsEnumerable().All(r => mi.Getir((int)r["MusteriId"]).TcKimlikNo == r["TcKimlikNo"].ToString()));

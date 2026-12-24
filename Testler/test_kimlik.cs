@@ -1,6 +1,6 @@
-// v3 kayıt, doğrulama kodu, giriş ve şifre sıfırlama denemesi (E1, E2). Yalnız SigortaDB_TestA veritabanında çalışır;
+// Sürüm 1.0 kayıt, doğrulama kodu, giriş ve şifre sıfırlama denemesi (E1, E2). Yalnız SigortaDB_TestA veritabanında çalışır;
 // e-posta ayarlıysa da durur (hiç e-posta gönderilmez). Yalnız kendi açtığı kullanıcıları siler.
-//   bash testdb.sh A && bash derle.sh A ; sonra csc /r:SigortaPoliceYonetimi.exe v3_kimlik.cs  (C# 5 sözdizimi)
+//   bash testdb.sh A && bash derle.sh A ; sonra csc /r:SigortaPoliceYonetimi.exe test_kimlik.cs  (C# 5 sözdizimi)
 using System;
 using System.Collections.Generic;
 using System.Linq;

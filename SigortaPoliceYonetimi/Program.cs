@@ -30,7 +30,7 @@ namespace SigortaPoliceYonetimi
             bool? guncel = VeritabaniGuncelMi();
             if (guncel == false)
             {
-                Mesaj.Hata(null, "Veritabanı güncellenmeli", "Veritabanı v3 için güncellenmeli: Veritabani\\Guncelleme_03_V3.sql\n\n"
+                Mesaj.Hata(null, "Veritabanı güncellenmeli", "Veritabanı 1.0 sürümü için güncellenmeli: Veritabani\\Guncelleme_03.sql\n\n"
                     + "Bu dosyayı SQL Server Management Studio'da açıp SigortaDB veritabanında çalıştırın, sonra uygulamayı yeniden açın. Kayıtlarınız silinmez.");
                 return;
             }
@@ -77,10 +77,10 @@ namespace SigortaPoliceYonetimi
             }
         }
 
-        /// <summary>Veritabanında v3 güncellemesi var mı? Veritabanına ulaşılamadıysa null.</summary>
+        /// <summary>Veritabanında 1.0 güncellemesi var mı? Veritabanına ulaşılamadıysa null.</summary>
         private static bool? VeritabaniGuncelMi()
         {
-            try { return new VeriTabani().V3Guncel(); }
+            try { return new VeriTabani().SemaGuncel(); }
             catch (Exception ex)
             {
                 LogYazici.HataYaz(ex);

@@ -1,9 +1,9 @@
 ﻿/* =====================================================================
-   GÜNCELLEME 03 – Sürüm 3 (hesap, taksit, bildirim, müşteri paneli)
+   GÜNCELLEME 03 – Sürüm 1.0 (hesap, taksit, bildirim, müşteri paneli)
    Mevcut kayıtları silmez; yalnız ekler. Tekrar çalıştırılabilir.
    Veritabanı adı script içinde YOKTUR: hangi veritabanında çalıştığına dikkat edin.
      SSMS     : üstteki listeden veritabanını seçip F5
-     sqlcmd   : sqlcmd ... -d SigortaDB -i Guncelleme_03_V3.sql
+     sqlcmd   : sqlcmd ... -d SigortaDB -i Guncelleme_03.sql
    (Sıfırdan kurulumda gerek yok: SigortaDB.sql bunları zaten içerir.)
    ===================================================================== */
 SET NOCOUNT ON;
@@ -177,7 +177,7 @@ FROM    dbo.Policeler  p
 JOIN    dbo.Musteriler m ON m.MusteriId = p.MusteriId;
 GO
 
-PRINT N'Güncelleme 03 (v3) tamamlandı: ' + DB_NAME();
+PRINT N'Güncelleme 03 (1.0) tamamlandı: ' + DB_NAME();
 GO
 SET NOEXEC OFF;
 GO

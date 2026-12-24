@@ -1,5 +1,5 @@
-// v3 iş kuralları denemesi (V1–V18, G11). Yalnız SigortaDB_TestA veritabanında çalışır.
-//   bash testdb.sh A && bash derle.sh A ; sonra csc /r:SigortaPoliceYonetimi.exe v3_kurallar.cs
+// Sürüm 1.0 iş kuralları denemesi (V1–V18, G11). Yalnız SigortaDB_TestA veritabanında çalışır.
+//   bash testdb.sh A && bash derle.sh A ; sonra csc /r:SigortaPoliceYonetimi.exe test_kurallar.cs
 // Eski csc ile derlendiği için C# 5 sözdizimi kullanılır.
 using System;
 using System.Collections.Generic;
@@ -105,15 +105,15 @@ class V3Kurallar
 
     static void Tur3()   // Tur 3 inceleme düzeltmeleri
     {
-        Bak("T3 güncel veritabanı tanınır", vt.V3Guncel());
+        Bak("T3 güncel veritabanı tanınır", vt.SemaGuncel());
         Sql("EXEC sp_rename N'dbo.Bildirimler', N'Bildirimler_x'");
-        Bak("T3 eksik tablo tanınır", !vt.V3Guncel());
+        Bak("T3 eksik tablo tanınır", !vt.SemaGuncel());
         Sql("EXEC sp_rename N'dbo.Bildirimler_x', N'Bildirimler'");
         Sql("UPDATE PrimTarifeleri SET Parametre=N'MuafiyetX' WHERE Parametre=N'MuafiyetOrani'");
-        Bak("T3 eksik tarife değeri tanınır", !vt.V3Guncel());
+        Bak("T3 eksik tarife değeri tanınır", !vt.SemaGuncel());
         Sql("UPDATE PrimTarifeleri SET Parametre=N'MuafiyetOrani' WHERE Parametre=N'MuafiyetX'");
         Hata<System.Data.SqlClient.SqlException>("T3 veritabanı yoksa hata verir (açılışta denetim atlanır)",
-            () => new VeriTabani(vt.BaglantiDizesi.Replace("SigortaDB_TestA", "SigortaDB_YokBoyle")).V3Guncel(), "");
+            () => new VeriTabani(vt.BaglantiDizesi.Replace("SigortaDB_TestA", "SigortaDB_YokBoyle")).SemaGuncel(), "");
 
         KaskoPolice k = Kasko("06 TUR 301", Bugun.AddDays(-20), Bugun.AddDays(345)); pi.Ekle(k);
         Bak("T3 100 milyon talep kabul", new Hasar(k, Bugun, new Prim(100000000m), "on karakterden uzun").TalepTutari.Tutar == Hasar.EnBuyukTalep);
