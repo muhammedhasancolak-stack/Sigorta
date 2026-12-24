@@ -14,7 +14,7 @@ Ek olarak **telefon kamerasıyla hasar fotoğrafı yükleme** içerir. **Yapay z
 | **Veritabanı** | Microsoft SQL Server (`SigortaDB`) |
 | **IDE** | Visual Studio |
 | **Uygulama adı** | Sigorta360 (geçici ad) |
-| **Güncel sürüm** | `surum-1.0` branch'i – Sürüm 1.0 (yerelde geliştiriliyor): iş kuralları, güvenlik, kayıt, ödemeler, bildirimler, kullanıcı yönetimi, müşteri paneli · `main` ve `v2` branch'leri – Sürüm 0.9 |
+| **Güncel sürüm** | **1.0** (`main` ve `v2`): iş kuralları, güvenlik, kayıt, ödemeler, bildirimler, kullanıcı yönetimi, müşteri paneli |
 
 ---
 
